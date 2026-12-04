@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-26T17:45:39Z",
+  "built_at": "2026-12-04T14:04:39Z",
   "package": {
     "name": "voxy",
-    "version": "0.0.82",
+    "version": "0.0.83",
     "display_name": "voxy",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "f779e9da8be6188762ada994505f06b74c9ea381",
-    "short_commit": "f779e9d",
+    "commit": "1860e1ed93b7f6fecdc2e9ccd4c83de032017d08",
+    "short_commit": "1860e1e",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/voxy",
-    "commit_url": "https://github.com/thorwhalen/voxy/commit/f779e9da8be6188762ada994505f06b74c9ea381",
+    "commit_url": "https://github.com/thorwhalen/voxy/commit/1860e1ed93b7f6fecdc2e9ccd4c83de032017d08",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/voxy",
-    "sha": "f779e9da8be6188762ada994505f06b74c9ea381",
+    "sha": "1860e1ed93b7f6fecdc2e9ccd4c83de032017d08",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "45870037243",
-    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/45870037243",
+    "run_id": "47349652145",
+    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/47349652145",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.25",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -55,19 +55,21 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 50,
-    "objects_documented": 556
+    "modules_documented": 51,
+    "objects_documented": 573
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.82",
-    "relation": "same",
+    "latest": "0.0.84",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout f779e9da8be6188762ada994505f06b74c9ea381\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 1860e1ed93b7f6fecdc2e9ccd4c83de032017d08\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.83) is behind the latest release on PyPI (0.0.84): `pip install voxy` gives newer code than these docs describe."
+    ]
   }
 }

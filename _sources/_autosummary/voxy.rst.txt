@@ -42,6 +42,7 @@
    speechtext
    splice
    stores
+   takes
    textsplit
    voicestudio_model
    wavutil

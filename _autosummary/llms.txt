@@ -38,6 +38,7 @@
 - [voxy.speechtext](voxy.speechtext.html.md): Display text vs speech text, and spotting words a model may misread.
 - [voxy.splice](voxy.splice.html.md): Correct words in a recording, in the speaker’s voice: find, render, splice, check.
 - [voxy.stores](voxy.stores.html.md): Where voxy keeps its data: voice records and audio, as &#96;MutableMapping&#96; stores.
+- [voxy.takes](voxy.takes.html.md): Takes: spoken clips kept for good, so a text said once in a voice is never paid for twice.
 - [voxy.textsplit](voxy.textsplit.html.md): Split long text (a chapter) into chunks a speech model can say in one breath.
 - [voxy.voicestudio_model](voxy.voicestudio_model.html.md): Local description-prompted speech through VoiceStudio (Parler-TTS and friends).
 - [voxy.wavutil](voxy.wavutil.html.md): Mono PCM WAV in and out as float arrays, plus the few edits narration needs.

@@ -1,0 +1,29 @@
+voxy.takes
+==========
+
+.. automodule:: voxy.takes
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      KEY_VERSION
+      KEY_HEX_CHARS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      first
+      latest
+      segment_key
+      takes_store
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Take
+      Takes
+   

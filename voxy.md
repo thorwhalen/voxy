@@ -1,4 +1,4 @@
-> built 2026-11-26 17:45 UTC from f779e9d (main) · voxy 0.0.82. Details: build_info.json
+> built 2026-12-04 14:04 UTC from 1860e1e (main) · voxy 0.0.83. Details: build_info.json
 
 # index.html.md
 
@@ -85,6 +85,20 @@ voxy.dialect_for(
 ```
 
 Say the language once with `language=`: voxy sends it in each engine’s own option and spelling (Seed Speech `language`, ElevenLabs flash/turbo v2.5 and v3 `language_code`, Qwen3-TTS `"English"`; `voxy.language_option` says which, `voxy.register_language_option` adds a model), passes it through unchanged to a model nobody registered, drops it with a `LanguageIgnoredWarning` on a model known to take none (OpenAI, older ElevenLabs models), and gives a `LanguageUnsetWarning` when you leave it unset on a model that guesses the language per request.
+
+## Takes: a paid line is rendered once, then reused
+
+`cache=` keeps one result per request in `~/.cache`. When the audio is worth keeping (a paid voice, lines that recur across documents), keep it as *takes* instead: each segment (text, backend, voice, model, settings) is rendered once, can hold several takes with their metadata (created, duration, characters billed), and a render uses the pinned take or, by default, the latest. The store is any `MutableMapping` of bytes (default `~/.local/share/voxy/takes/`; the same keys work on S3).
+
+<!-- wads-docs: skip - calls ElevenLabs (API key, spends characters) -->
+```python
+takes = voxy.Takes()
+args = dict(backend="elevenlabs", voice="EXAVITQu4vr4xnSDxMaL", model="eleven_multilingual_v2")
+takes.missing(["Round 1 of 5", "Swing"], **args)  # what would be billed
+take = takes.speak("Round 1 of 5", **args)  # renders once; later calls reuse it
+takes.speak("Round 1 of 5", new_take=True, **args)  # another take, now the default
+takes.pin(take.key, take.take_id)  # or keep using the first one
+```
 
 ## Characters: a stock voice plus an acting direction
 
@@ -2615,6 +2629,7 @@ True
 | [`speechtext`](_autosummary/voxy.speechtext.html.md#module-voxy.speechtext)               | Display text vs speech text, and spotting words a model may misread.                                                                               |
 | [`splice`](_autosummary/voxy.splice.html.md#module-voxy.splice)                       | Correct words in a recording, in the speaker's voice: find, render, splice, check.                                                                 |
 | [`stores`](_autosummary/voxy.stores.html.md#module-voxy.stores)                       | Where voxy keeps its data: voice records and audio, as `MutableMapping` stores.                                                                    |
+| [`takes`](_autosummary/voxy.takes.html.md#module-voxy.takes)                         | Takes: spoken clips kept for good, so a text said once in a voice is never paid for twice.                                                         |
 | [`textsplit`](_autosummary/voxy.textsplit.html.md#module-voxy.textsplit)                 | Split long text (a chapter) into chunks a speech model can say in one breath.                                                                      |
 | [`voicestudio_model`](_autosummary/voxy.voicestudio_model.html.md#module-voxy.voicestudio_model) | Local description-prompted speech through VoiceStudio (Parler-TTS and friends).                                                                    |
 | [`wavutil`](_autosummary/voxy.wavutil.html.md#module-voxy.wavutil)                     | Mono PCM WAV in and out as float arrays, plus the few edits narration needs.                                                                       |
@@ -7470,6 +7485,224 @@ The data root: `$VOXY_DATA_DIR` if set, else the platform’s app-data folder.
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
 
+# _autosummary/voxy.takes.html.md
+
+# voxy.takes
+
+Takes: spoken clips kept for good, so a text said once in a voice is never paid for twice.
+
+A *segment* is one text in one voice: the text, the backend, the voice, the model and
+the synthesis settings. Its key is a hash of those, so the same line (“Round 2 of 5”,
+“Breathe out on the swing”) reached from any document resolves to the same segment
+and reuses its audio. A segment holds one or more *takes* (renders of it), each with
+its metadata: backend, voice, model, settings, when it was made, its duration and its
+character count (what a paid backend bills). A segment can pin the take renders use;
+otherwise a chooser picks one (default: the latest).
+
+Unlike [`voxy.speech_cache`](_autosummary/voxy.speech_cache.html.md#module-voxy.speech_cache) (one take per request, a disposable cache under
+`~/.cache`), takes are kept data: they live under the data root
+(`$VOXY_DATA_DIR/takes`, default `~/.local/share/voxy/takes`), in any
+`MutableMapping` from relative path to bytes. The layout is flat keys, so the same
+keys work on S3 or any other byte store:
+
+```default
+{key}/segment.json             text, backend, voice, model, settings, take ids, pin
+{key}/{take_id}.json           one take's metadata (written after its audio)
+{key}/{take_id}.{format}       the take's audio
+```
+
+```pycon
+>>> import tempfile
+>>> from voxy.base import Speech
+>>> takes = Takes(rootdir=tempfile.mkdtemp())
+>>> calls = []
+>>> def fake_tts(text, voice, **kw):
+...     calls.append(text)
+...     return Speech(text.encode(), format="mp3", backend="fake", voice=voice)
+>>> a = takes.speak("Round one", backend="fake", voice="v", synthesize=fake_tts)
+>>> b = takes.speak("Round one", backend="fake", voice="v", synthesize=fake_tts)
+>>> a == b, len(calls), a.characters
+(True, 1, 9)
+>>> takes.audio(a)
+b'Round one'
+```
+
+### Module Attributes
+
+| [`KEY_VERSION`](_autosummary/voxy.takes.html.md#voxy.takes.KEY_VERSION)   | Bump when the meaning of a key changes, so old segments stop matching.   |
+|----------------------------------------------------------------|--------------------------------------------------------------------------|
+| [`KEY_HEX_CHARS`](_autosummary/voxy.takes.html.md#voxy.takes.KEY_HEX_CHARS) | no collision in any real library).                                       |
+
+### Functions
+
+| [`first`](_autosummary/voxy.takes.html.md#voxy.takes.first)(takes)                                 | The oldest take.                                                                   |
+|-----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`latest`](_autosummary/voxy.takes.html.md#voxy.takes.latest)(takes)                                | The most recent take (the default chooser).                                        |
+| [`segment_key`](_autosummary/voxy.takes.html.md#voxy.takes.segment_key)(text, \*, backend, voice[, ...]) | The segment's key: a hash of everything that reaches the audio.                    |
+| [`takes_store`](_autosummary/voxy.takes.html.md#voxy.takes.takes_store)(\*[, rootdir])                   | The default byte store: `takes/` under the voxy data root (folders made on write). |
+
+### Classes
+
+| [`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)(key, take_id, text, backend, voice, model)   | One render of a segment (metadata only; the audio is `Takes.audio(take)`).   |
+|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`Takes`](_autosummary/voxy.takes.html.md#voxy.takes.Takes)([store, rootdir, choose, clock, ...])       | Segments and their takes over a byte store.                                  |
+
+### voxy.takes.KEY_HEX_CHARS *= 20*
+
+no collision in any real library).
+
+* **Type:**
+  Hex characters kept of the segment hash (80 bits
+
+### voxy.takes.KEY_VERSION *= 1*
+
+Bump when the meaning of a key changes, so old segments stop matching.
+
+### *class* voxy.takes.Take(key, take_id, text, backend, voice, model, settings=dict(), format='mp3', created='', duration=None, characters=0, sample_rate=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One render of a segment (metadata only; the audio is `Takes.audio(take)`).
+
+### *class* voxy.takes.Takes(store=None, \*, rootdir=None, choose=<function latest>, clock=<function \_utc_now>, synthesize=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Segments and their takes over a byte store.
+
+* **Parameters:**
+  * **store** ([`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `MutableMapping` from relative path to bytes (default
+    [`takes_store()`](_autosummary/voxy.takes.html.md#voxy.takes.takes_store), a folder under the data root).
+  * **rootdir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`PathLike`](https://docs.python.org/3/library/os.html#os.PathLike) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Data root for the default store (tests pass a temporary folder).
+  * **choose** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)]], [`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)]) – Picks the take to use among a segment’s takes when none is pinned
+    (default [`latest()`](_autosummary/voxy.takes.html.md#voxy.takes.latest)).
+  * **clock** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`datetime`](https://docs.python.org/3/library/datetime.html#datetime.datetime)]) – `() -> datetime`, for the `created` stamp.
+  * **synthesize** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Speech`](_autosummary/voxy.base.html.md#voxy.base.Speech)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `(text, voice, **options) -> Speech` used by [`speak()`](_autosummary/voxy.takes.html.md#voxy.takes.Takes.speak)
+    when the call gives none (default voxy’s `text_to_speech`).
+
+#### add(speech, , text, backend, voice, model=None, settings=None, duration=None)
+
+Keep `speech` as a new take of its segment (made if new); return it.
+
+* **Return type:**
+  [`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)
+
+#### chosen(key)
+
+The take renders use: the pinned one, else `choose(takes)`; None if none.
+
+* **Return type:**
+  [`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### *static* key(text, , backend, voice, model=None, settings=None)
+
+The segment’s key: a hash of everything that reaches the audio.
+
+Whitespace runs in `text` count as one space, so reflowed text still matches.
+
+```pycon
+>>> k = segment_key("Go", backend="elevenlabs", voice="v1", model="m")
+>>> k == segment_key(" Go ", backend="elevenlabs", voice="v1", model="m"), len(k)
+(True, 20)
+>>> k == segment_key("Go", backend="elevenlabs", voice="v2", model="m")
+False
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### missing(texts, , backend, voice, model=None, settings=None)
+
+The texts with no take yet: what [`speak()`](_autosummary/voxy.takes.html.md#voxy.takes.Takes.speak) would render (and bill).
+
+```pycon
+>>> import tempfile
+>>> Takes(rootdir=tempfile.mkdtemp()).missing(["a", "bb"], backend="x", voice="v")
+['a', 'bb']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### pin(key, take_id)
+
+Make renders use `take_id` for this segment (None: back to `choose`).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### segment(key)
+
+The segment record: text, backend, voice, model, settings, takes, pinned.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### speak(text, , backend, voice, model=None, settings=None, synthesize=None, new_take=False)
+
+The segment’s chosen take, rendering (and keeping) one only if it has none.
+
+`new_take=True` renders another take even if some exist. `synthesize`
+is `(text, voice, **options) -> Speech`, default the store’s own
+(voxy’s [`text_to_speech()`](_autosummary/voxy.facade.html.md#voxy.facade.text_to_speech)), called with `backend`,
+`model` and `settings`; it is the only thing here that can spend money.
+
+* **Return type:**
+  [`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)
+
+#### speech(take)
+
+The take as a [`Speech`](_autosummary/voxy.base.html.md#voxy.base.Speech) (`cached=True`: no spend).
+
+* **Return type:**
+  [`Speech`](_autosummary/voxy.base.html.md#voxy.base.Speech)
+
+#### takes(key)
+
+The segment’s takes, oldest first (empty if the segment is unknown).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)]
+
+### voxy.takes.first(takes)
+
+The oldest take.
+
+* **Return type:**
+  [`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)
+
+### voxy.takes.latest(takes)
+
+The most recent take (the default chooser).
+
+* **Return type:**
+  [`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)
+
+### voxy.takes.segment_key(text, , backend, voice, model=None, settings=None)
+
+The segment’s key: a hash of everything that reaches the audio.
+
+Whitespace runs in `text` count as one space, so reflowed text still matches.
+
+```pycon
+>>> k = segment_key("Go", backend="elevenlabs", voice="v1", model="m")
+>>> k == segment_key(" Go ", backend="elevenlabs", voice="v1", model="m"), len(k)
+(True, 20)
+>>> k == segment_key("Go", backend="elevenlabs", voice="v2", model="m")
+False
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### voxy.takes.takes_store(, rootdir=None)
+
+The default byte store: `takes/` under the voxy data root (folders made on write).
+
+* **Return type:**
+  [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+
+
 # _autosummary/voxy.textsplit.html.md
 
 # voxy.textsplit
@@ -8391,16 +8624,18 @@ XTTS-v2 (Coqui, maintained by idiap as coqui-tts): GPT-style cloning from a shor
 
 # About this build
 
-This documentation was built on **2026-11-26 17:45 UTC** from commit <a href="https://github.com/thorwhalen/voxy/commit/f779e9da8be6188762ada994505f06b74c9ea381"><code>f779e9d</code></a> on branch <code>main</code>, for **voxy 0.0.82** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 14:04 UTC** from commit <a href="https://github.com/thorwhalen/voxy/commit/1860e1ed93b7f6fecdc2e9ccd4c83de032017d08"><code>1860e1e</code></a> on branch <code>main</code>, for **voxy 0.0.83** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.83) is behind the latest release on PyPI (0.0.84): `pip install voxy` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/voxy/commit/f779e9da8be6188762ada994505f06b74c9ea381"><code>f779e9da8be6188762ada994505f06b74c9ea381</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/voxy/commit/1860e1ed93b7f6fecdc2e9ccd4c83de032017d08"><code>1860e1ed93b7f6fecdc2e9ccd4c83de032017d08</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -8411,15 +8646,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/voxy</code>                                                               |
-| Run          | <a href="https://github.com/thorwhalen/voxy/actions/runs/45870037243">45870037243</a>      |
+| Run          | <a href="https://github.com/thorwhalen/voxy/actions/runs/47349652145">47349652145</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>f779e9da8be6188762ada994505f06b74c9ea381</code> (in the history of the built commit) |
+| Event commit | <code>1860e1ed93b7f6fecdc2e9ccd4c83de032017d08</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -8438,14 +8673,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/voxy/0.0.82/">0.0.82</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/voxy/0.0.84/">0.0.84</a>, newer than the documented version (0.0.83).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout f779e9da8be6188762ada994505f06b74c9ea381
-pip install "epythet==0.2.25"
+git checkout 1860e1ed93b7f6fecdc2e9ccd4c83de032017d08
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

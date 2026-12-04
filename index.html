@@ -115,6 +115,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.speechtext.html">voxy.speechtext</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.splice.html">voxy.splice</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.stores.html">voxy.stores</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.takes.html">voxy.takes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.textsplit.html">voxy.textsplit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.voicestudio_model.html">voxy.voicestudio_model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.wavutil.html">voxy.wavutil</a></li>
@@ -210,6 +211,19 @@
 </span></code></pre></div>
 </div>
 <p>Say the language once with <code class="docutils literal notranslate"><span class="pre">language=</span></code>: voxy sends it in each engine’s own option and spelling (Seed Speech <code class="docutils literal notranslate"><span class="pre">language</span></code>, ElevenLabs flash/turbo v2.5 and v3 <code class="docutils literal notranslate"><span class="pre">language_code</span></code>, Qwen3-TTS <code class="docutils literal notranslate"><span class="pre">"English"</span></code>; <code class="docutils literal notranslate"><span class="pre">voxy.language_option</span></code> says which, <code class="docutils literal notranslate"><span class="pre">voxy.register_language_option</span></code> adds a model), passes it through unchanged to a model nobody registered, drops it with a <code class="docutils literal notranslate"><span class="pre">LanguageIgnoredWarning</span></code> on a model known to take none (OpenAI, older ElevenLabs models), and gives a <code class="docutils literal notranslate"><span class="pre">LanguageUnsetWarning</span></code> when you leave it unset on a model that guesses the language per request.</p>
+</section>
+<section id="takes-a-paid-line-is-rendered-once-then-reused">
+<h2>Takes: a paid line is rendered once, then reused<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#takes-a-paid-line-is-rendered-once-then-reused" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#takes-a-paid-line-is-rendered-once-then-reused'">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">cache=</span></code> keeps one result per request in <code class="docutils literal notranslate"><span class="pre">~/.cache</span></code>. When the audio is worth keeping (a paid voice, lines that recur across documents), keep it as <em>takes</em> instead: each segment (text, backend, voice, model, settings) is rendered once, can hold several takes with their metadata (created, duration, characters billed), and a render uses the pinned take or, by default, the latest. The store is any <code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> of bytes (default <code class="docutils literal notranslate"><span class="pre">~/.local/share/voxy/takes/</span></code>; the same keys work on S3).</p>
+
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="n">takes</span> <span class="o">=</span> <span class="n">voxy</span><span class="o">.</span><span class="n">Takes</span><span class="p">()</span>
+</span><span id="line-2"><span class="n">args</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"elevenlabs"</span><span class="p">,</span> <span class="n">voice</span><span class="o">=</span><span class="s2">"EXAVITQu4vr4xnSDxMaL"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"eleven_multilingual_v2"</span><span class="p">)</span>
+</span><span id="line-3"><span class="n">takes</span><span class="o">.</span><span class="n">missing</span><span class="p">([</span><span class="s2">"Round 1 of 5"</span><span class="p">,</span> <span class="s2">"Swing"</span><span class="p">],</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>  <span class="c1"># what would be billed</span>
+</span><span id="line-4"><span class="n">take</span> <span class="o">=</span> <span class="n">takes</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">"Round 1 of 5"</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>  <span class="c1"># renders once; later calls reuse it</span>
+</span><span id="line-5"><span class="n">takes</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">"Round 1 of 5"</span><span class="p">,</span> <span class="n">new_take</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>  <span class="c1"># another take, now the default</span>
+</span><span id="line-6"><span class="n">takes</span><span class="o">.</span><span class="n">pin</span><span class="p">(</span><span class="n">take</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">take</span><span class="o">.</span><span class="n">take_id</span><span class="p">)</span>  <span class="c1"># or keep using the first one</span>
+</span></code></pre></div>
+</div>
 </section>
 <section id="characters-a-stock-voice-plus-an-acting-direction">
 <h2>Characters: a stock voice plus an acting direction<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#characters-a-stock-voice-plus-an-acting-direction" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#characters-a-stock-voice-plus-an-acting-direction'">¶</a></h2>
@@ -594,12 +608,13 @@
 </section>
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-26 17:45 UTC from <a href="https://github.com/thorwhalen/voxy/commit/f779e9da8be6188762ada994505f06b74c9ea381">f779e9d</a> (main) · voxy 0.0.82 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-04 14:04 UTC from <a href="https://github.com/thorwhalen/voxy/commit/1860e1ed93b7f6fecdc2e9ccd4c83de032017d08">1860e1e</a> (main) · voxy 0.0.83 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#designing-a-voice-from-a-description'" class="reference internal" href="#designing-a-voice-from-a-description">Designing a voice from a description</a></li>
 <li><a :data-current="activeSection === '#delivery-directions-dryly-beat-on-any-backend'" class="reference internal" href="#delivery-directions-dryly-beat-on-any-backend">Delivery directions: <code class="docutils literal notranslate"><span class="pre">[dryly]</span></code>, <code class="docutils literal notranslate"><span class="pre">[beat]</span></code>, on any backend</a></li>
+<li><a :data-current="activeSection === '#takes-a-paid-line-is-rendered-once-then-reused'" class="reference internal" href="#takes-a-paid-line-is-rendered-once-then-reused">Takes: a paid line is rendered once, then reused</a></li>
 <li><a :data-current="activeSection === '#characters-a-stock-voice-plus-an-acting-direction'" class="reference internal" href="#characters-a-stock-voice-plus-an-acting-direction">Characters: a stock voice plus an acting direction</a></li>
 <li><a :data-current="activeSection === '#pauses-ssml-breaks-on-any-backend'" class="reference internal" href="#pauses-ssml-breaks-on-any-backend">Pauses: SSML breaks, on any backend</a></li>
 <li><a :data-current="activeSection === '#features'" class="reference internal" href="#features">Features</a></li>
@@ -647,7 +662,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=cfefb2bf"></script>
+<script src="_static/documentation_options.js?v=6b9736a6"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>
