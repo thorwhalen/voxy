@@ -182,7 +182,8 @@ class Takes:
     def __iter__(self) -> Iterator[str]:
         """Segment keys."""
         suffix = "/" + SEGMENT_FILE
-        return (k[: -len(suffix)] for k in self.store if k.endswith(suffix))
+        keys = (k.replace("\\", "/") for k in self.store)  # Files lists "\\" on Windows
+        return (k[: -len(suffix)] for k in keys if k.endswith(suffix))
 
     def __contains__(self, key: str) -> bool:
         return f"{key}/{SEGMENT_FILE}" in self.store

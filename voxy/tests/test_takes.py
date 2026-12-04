@@ -88,3 +88,10 @@ def test_any_byte_store_works():
     assert Takes(store).missing(["Hi", "Bye"], **ARGS) == ["Bye"]
     assert Takes(store).speech(t).cached
     assert Takes(store, synthesize=_fake(calls)).speak("Bye", **ARGS).text == "Bye"
+
+
+def test_segments_are_listed_from_a_store_with_windows_separators():
+    store = {}
+    t = Takes(store).speak("Hi", synthesize=_fake([]), **ARGS)
+    windows = {k.replace("/", "\\"): v for k, v in store.items()}
+    assert list(Takes(windows)) == [t.key]
