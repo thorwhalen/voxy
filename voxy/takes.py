@@ -193,6 +193,11 @@ class Takes:
             return json.loads(self.store[f"{key}/{SEGMENT_FILE}"])
         except KeyError:
             raise KeyError(f"no segment {key!r}") from None
+        except ValueError as e:
+            raise ValueError(
+                f"segment {key!r} has an unreadable {SEGMENT_FILE} (an interrupted "
+                "write?): its takes are still there, rewrite or remove that file"
+            ) from e
 
     def takes(self, key: str) -> list[Take]:
         """The segment's takes, oldest first (empty if the segment is unknown)."""
@@ -202,7 +207,7 @@ class Takes:
         for take_id in self.segment(key).get("takes", []):
             try:
                 out.append(Take(**json.loads(self.store[f"{key}/{take_id}.json"])))
-            except KeyError:  # a take whose metadata never landed: incomplete, skip
+            except (KeyError, ValueError):  # metadata missing or half-written: skip
                 continue
         return sorted(out, key=lambda t: (t.created, t.take_id))
 
@@ -253,16 +258,16 @@ class Takes:
         now = self.clock()
         take = Take(
             key=key,
-            take_id=f"{now:%Y%m%dT%H%M%S}-{secrets.token_hex(3)}",
+            take_id=f"{now:%Y%m%dT%H%M%S%f}-{secrets.token_hex(3)}",
             text=" ".join(text.split()),
             backend=backend,
             voice=voice,
             model=model,
             settings=settings,
             format=speech.format,
-            created=now.isoformat(timespec="seconds"),
+            created=now.isoformat(timespec="microseconds"),
             duration=duration if duration is not None else _seconds(speech),
-            characters=len(text),
+            characters=len(" ".join(text.split())),  # what the engine is sent
             sample_rate=speech.sample_rate,
         )
         # audio, then its metadata, then the segment's list: each write makes the
