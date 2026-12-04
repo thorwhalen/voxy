@@ -66,6 +66,7 @@ from voxy.speech_cache import (
     default_speech_cache_dir,
     speaking_rate_check,
 )
+from voxy.takes import Take, Takes, segment_key, takes_store
 from voxy.facade import (
     text_to_speech,
     speech_to_speech,

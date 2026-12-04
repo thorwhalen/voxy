@@ -80,6 +80,20 @@ voxy.dialect_for(
 
 Say the language once with `language=`: voxy sends it in each engine's own option and spelling (Seed Speech `language`, ElevenLabs flash/turbo v2.5 and v3 `language_code`, Qwen3-TTS `"English"`; `voxy.language_option` says which, `voxy.register_language_option` adds a model), passes it through unchanged to a model nobody registered, drops it with a `LanguageIgnoredWarning` on a model known to take none (OpenAI, older ElevenLabs models), and gives a `LanguageUnsetWarning` when you leave it unset on a model that guesses the language per request.
 
+### Takes: a paid line is rendered once, then reused
+
+`cache=` keeps one result per request in `~/.cache`. When the audio is worth keeping (a paid voice, lines that recur across documents), keep it as *takes* instead: each segment (text, backend, voice, model, settings) is rendered once, can hold several takes with their metadata (created, duration, characters billed), and a render uses the pinned take or, by default, the latest. The store is any `MutableMapping` of bytes (default `~/.local/share/voxy/takes/`; the same keys work on S3).
+
+<!-- wads-docs: skip - calls ElevenLabs (API key, spends characters) -->
+```python
+takes = voxy.Takes()
+args = dict(backend="elevenlabs", voice="EXAVITQu4vr4xnSDxMaL", model="eleven_multilingual_v2")
+takes.missing(["Round 1 of 5", "Swing"], **args)  # what would be billed
+take = takes.speak("Round 1 of 5", **args)  # renders once; later calls reuse it
+takes.speak("Round 1 of 5", new_take=True, **args)  # another take, now the default
+takes.pin(take.key, take.take_id)  # or keep using the first one
+```
+
 ### Characters: a stock voice plus an acting direction
 
 On an instruction model the direction is most of a character (accent, era, temperament). Save it once with the voice and the model, then use the character by name like any library voice; a call's own `instruction=` or options win:
