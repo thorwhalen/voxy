@@ -87,7 +87,9 @@ Say the language once with `language=`: voxy sends it in each engine's own optio
 <!-- wads-docs: skip - calls ElevenLabs (API key, spends characters) -->
 ```python
 takes = voxy.Takes()
-args = dict(backend="elevenlabs", voice="EXAVITQu4vr4xnSDxMaL", model="eleven_multilingual_v2")
+args = dict(
+    backend="elevenlabs", voice="EXAVITQu4vr4xnSDxMaL", model="eleven_multilingual_v2"
+)
 takes.missing(["Round 1 of 5", "Swing"], **args)  # what would be billed
 take = takes.speak("Round 1 of 5", **args)  # renders once; later calls reuse it
 takes.speak("Round 1 of 5", new_take=True, **args)  # another take, now the default
