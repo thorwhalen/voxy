@@ -11,6 +11,10 @@ Command line for voxy: voices, speech, local model setup, reference prep, diagno
     python -m voxy prep ada interview.m4a --speaker dominant  # drop the other voices
     python -m voxy diagnose spec.json --out DIR --publish
     python -m voxy benchmarks docs/benchmarks.md # regenerate the comparison tables/charts
+    python -m voxy who-said-what meeting.m4a --transcript t.json -o out.json  # diarize + voice prints
+    python -m voxy enrol ada meeting.m4a --turns out.json --cluster "Speaker B" --consent "..."
+    python -m voxy voiceprints                  # who is enrolled
+    python -m voxy forget ada                   # erase a voice print
 """
 
 import argparse
@@ -57,7 +61,48 @@ def main(argv=None) -> int:
     )
     bench.add_argument("doc", help="Markdown doc with voxy-benchmarks blocks")
     bench.add_argument("--data", help="benchmarks JSON (default: the shipped data)")
+    wsw = commands.add_parser(
+        "who-said-what", help="speaker-labelled transcript (enrolled voices named)"
+    )
+    wsw.add_argument("audio")
+    wsw.add_argument("--transcript", help="existing transcript (JSON with word times)")
+    wsw.add_argument("--turns", help="diarization or who-said-what JSON (skip diarizing)")
+    wsw.add_argument("--labels", help="names for this transcript: 'Speaker B=Ada,...'")
+    wsw.add_argument("--language", help="transcription language, when transcribing")
+    wsw.add_argument("--backend", help="transcription backend, when transcribing")
+    wsw.add_argument("--threshold", type=float, help="cosine similarity to name a voice")
+    wsw.add_argument(
+        "--keep-best", action="store_true",
+        help="also write each unnamed voice's nearest enrolled person (debugging)",
+    )
+    wsw.add_argument("--num-speakers", type=int)
+    wsw.add_argument("--min-speakers", type=int)
+    wsw.add_argument("--max-speakers", type=int)
+    wsw.add_argument("-o", "--output", help="write JSON here (.json), and Markdown beside it")
+    enrol = commands.add_parser("enrol", help="enrol a person's voice print")
+    enrol.add_argument("person", help="the person's acquaint id")
+    enrol.add_argument("audio", help="the recording the turns are of")
+    enrol.add_argument(
+        "--turns", required=True, help="diarization or who-said-what JSON of it"
+    )
+    enrol.add_argument("--cluster", required=True, help="cluster id or its label")
+    enrol.add_argument("--consent", help="consent record (required but for the owner)")
+    commands.add_parser("voiceprints", help="list enrolled voice prints")
+    forget = commands.add_parser("forget", help="erase a person's voice print")
+    forget.add_argument("person")
     args = parser.parse_args(argv)
+
+    if args.command in ("who-said-what", "enrol", "voiceprints", "forget"):
+        from voxy.voiceprints import ConsentRequired
+
+        try:
+            return _voiceprint_command(args)
+        except ConsentRequired as refusal:
+            print(f"refused: {refusal}", file=sys.stderr)
+            return 3
+        except (ValueError, ImportError, OSError, KeyError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
 
     if args.command == "benchmarks":
         from voxy.benchmarks import load_benchmarks, render_docs
@@ -155,6 +200,61 @@ def main(argv=None) -> int:
             args.text, args.voice, backend=args.backend, output_path=args.output
         )
         print(f"{args.output}\t{speech.backend}\t{speech.voice}\t{speech.format}")
+    return 0
+
+
+def _voiceprint_command(args) -> int:
+    from voxy import voiceprints
+
+    if args.command == "voiceprints":
+        store = voiceprints.voiceprints_store()
+        for person in store:
+            r = store[person]
+            print(f"{person}\t{r.get('name')}\t{r.get('seconds')}s\t{len(r.get('sources', {}))} sources")
+        return 0
+    if args.command == "forget":
+        print("forgotten" if voiceprints.forget(args.person) else "not enrolled")
+        return 0
+    if args.command == "enrol":
+        with open(args.turns) as f:
+            turns = json.load(f)
+        record = voiceprints.enrol_from_turns(
+            args.person, args.audio, turns, args.cluster, consent=args.consent
+        )
+        print(f"{record['person']}\t{record['name']}\t{record['seconds']}s\t{len(record['sources'])} sources")
+        return 0
+    try:
+        from scribed import diarize as sd
+        from scribed.tools import parse_labels
+    except ImportError as e:
+        raise ImportError(f"who-said-what needs scribed: {voiceprints.WHO_INSTALL_HINT}") from e
+
+    if args.output:
+        sd.check_output_path(args.output)  # before any work
+    turns = None
+    if args.turns:
+        with open(args.turns) as f:
+            turns = json.load(f)
+    options = {
+        k: v
+        for k, v in vars(args).items()
+        if k in ("language", "backend", "num_speakers", "min_speakers", "max_speakers")
+        and v is not None
+    }
+    if args.threshold is not None:
+        options["threshold"] = args.threshold
+    result = voiceprints.who_said_what(
+        args.audio,
+        transcript=args.transcript,
+        turns=turns,
+        labels=parse_labels(args.labels),
+        keep_best=args.keep_best,
+        **options,
+    )
+    if args.output:
+        print("\n".join(str(p) for p in sd.write_outputs(result, args.output)))
+    else:
+        print(sd.turns_markdown(result))
     return 0
 
 
