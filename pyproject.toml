@@ -80,6 +80,12 @@ transcription = [
 elevenlabs = [
     "elevenlabs>=2",
 ]
+# Who said what in a meeting (voxy.voiceprints, `voxy who-said-what`/`enrol`):
+# scribed's local diarization and acquaint, the people registry prints are keyed by.
+who = [
+    "scribed[diarize]>=0.0.25",
+    "acquaint>=0.0.75",
+]
 # The "aix" backend (LiteLLM providers: OpenAI TTS and others); imported lazily.
 aix = [
     "aix",

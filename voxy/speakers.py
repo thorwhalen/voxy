@@ -130,8 +130,12 @@ def embed_windows(
 # voice prints -------------------------------------------------------------------
 
 
-def _unit(v: np.ndarray) -> np.ndarray:
+def unit(v: np.ndarray) -> np.ndarray:
+    """``v`` scaled to length 1 (a zero vector stays zero)."""
     return v / max(float(np.linalg.norm(v)), 1e-12)
+
+
+_unit = unit
 
 
 def dominant_centroid(
@@ -511,3 +515,128 @@ def speaker_filter(
         )
 
     return mark
+
+
+# who said what: one print per diarized cluster, matched to enrolled prints ---------
+# (naming people from these prints, and storing prints, is voxy.voiceprints' job)
+
+#: Windows for identifying a meeting's voices: longer and sparser than for filtering
+#: (a meeting is long, and a cluster's print averages many windows anyway).
+DFLT_ID_WINDOW_SECONDS = 2.0
+DFLT_ID_HOP_SECONDS = 1.0
+#: Diarized turns shorter than this are left out of a cluster's print (too little voice).
+DFLT_MIN_PRINT_TURN_SECONDS = 1.0
+#: Cosine similarity between a cluster's print and an enrolled print to name the cluster.
+DFLT_IDENTIFY_SIMILARITY = 0.5
+
+
+def turn_rows(turns) -> list[tuple[float, float, str]]:
+    """``(start, end, cluster)`` rows from scribed ``Turn`` s, tuples or dicts.
+
+    >>> turn_rows([{"start": 2, "end": 3, "cluster": "b"}, (0, 1, "a")])
+    [(0.0, 1.0, 'a'), (2.0, 3.0, 'b')]
+    """
+    rows = []
+    for t in turns:
+        if isinstance(t, Mapping):
+            cluster = t["cluster"] if "cluster" in t else t["speaker"]
+            rows.append((float(t["start"]), float(t["end"]), str(cluster)))
+        elif hasattr(t, "cluster"):
+            rows.append((float(t.start), float(t.end), str(t.cluster)))
+        else:
+            rows.append((float(t[0]), float(t[1]), str(t[2])))
+    return sorted(rows)
+
+
+def solo_spans(turns, *, min_seconds: float = DFLT_MIN_PRINT_TURN_SECONDS) -> dict:
+    """``{cluster: [[start, end], ...]}``: where each cluster speaks alone (overlaps removed).
+
+    >>> solo_spans([(0, 4, "a"), (3, 6, "b"), (8, 8.5, "a")])
+    {'a': [[0.0, 3.0]], 'b': [[4.0, 6.0]]}
+    """
+    rows = turn_rows(turns)
+    out: dict[str, list[list[float]]] = {}
+    for i, (start, end, cluster) in enumerate(rows):
+        others = _merge([(s, e) for j, (s, e, c) in enumerate(rows) if j != i and c != cluster and s < end and e > start])
+        pieces, cursor = [], start
+        for s, e in others:
+            if s > cursor:
+                pieces.append([cursor, min(s, end)])
+            cursor = max(cursor, e)
+        if cursor < end:
+            pieces.append([cursor, end])
+        for s, e in pieces:
+            if e - s >= min_seconds:
+                out.setdefault(cluster, []).append([float(s), float(e)])
+    return out
+
+
+@dataclass(frozen=True)
+class ClusterPrint:
+    """A diarized cluster's voice print, and how much voice it was made from."""
+
+    vector: np.ndarray
+    seconds: float
+    windows: int
+
+
+def cluster_prints(
+    audio: str | os.PathLike,
+    turns,
+    *,
+    window: float = DFLT_ID_WINDOW_SECONDS,
+    hop: float = DFLT_ID_HOP_SECONDS,
+    min_seconds: float = DFLT_MIN_PRINT_TURN_SECONDS,
+    embed: Callable[..., Windows] | None = None,
+    **embed_kwargs,
+) -> dict[str, ClusterPrint]:
+    """One voice print per diarized cluster, from the stretches where it speaks alone.
+
+    ``turns`` are diarization turns (scribed's ``Turn``, ``(start, end, cluster)`` or
+    dicts). All clusters are embedded in one pass; each print is the mean of its unit
+    window embeddings, renormalised.
+    """
+    embed = embed or embed_windows
+    spans = solo_spans(turns, min_seconds=min_seconds)
+    owner = [(s, e, c) for c, ss in spans.items() for s, e in ss]
+    if not owner:
+        return {}
+    windows = embed(audio, spans=[(s, e) for s, e, _ in owner], window=window, hop=hop, **embed_kwargs)
+    centers = windows.centers
+    out = {}
+    for cluster, ss in spans.items():
+        inside = np.zeros(len(centers), dtype=bool)
+        for s, e in ss:
+            inside |= (centers >= s) & (centers <= e)
+        if inside.any():
+            out[cluster] = ClusterPrint(
+                _unit(windows.vectors[inside].mean(axis=0)),
+                round(sum(e - s for s, e in ss), 3),
+                int(inside.sum()),
+            )
+    return out
+
+
+def match_prints(
+    prints: Mapping[str, np.ndarray],
+    enrolled: Mapping[str, np.ndarray],
+    *,
+    threshold: float = DFLT_IDENTIFY_SIMILARITY,
+) -> dict[str, dict]:
+    """Each cluster's best enrolled match: ``{cluster: {"person", "similarity"}}``, above ``threshold`` only.
+
+    Several clusters may match one person (a diarizer often splits a voice in two).
+
+    >>> e = {"ada": np.eye(3)[0], "carl": np.eye(3)[1]}
+    >>> match_prints({"S0": np.eye(3)[0], "S1": np.eye(3)[2]}, e)
+    {'S0': {'person': 'ada', 'similarity': 1.0}}
+    """
+    out = {}
+    for cluster, vector in prints.items():
+        scored = sorted(
+            ((float(np.dot(vector, v)), person) for person, v in enrolled.items()),
+            reverse=True,
+        )
+        if scored and scored[0][0] >= threshold:
+            out[cluster] = {"person": scored[0][1], "similarity": round(scored[0][0], 3)}
+    return out
