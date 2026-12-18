@@ -8,7 +8,7 @@ Speaker embeddings (SpeechBrain ECAPA-TDNN) of sliding windows, for speaker filt
 |----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
 | `load`(\*[, model, device])                                                                        |                                                                            |
 
-### voxy.workers.speaker_adapter.embed(state, , audio, out_path, spans=None, window=1.0, hop=0.1, batch=64)
+### voxy.workers.speaker_adapter.embed(state, `*`, audio, out_path, spans=None, window=1.0, hop=0.1, batch=64)
 
 Embed windows of `window` s every `hop` s inside `spans` (default: all).
 

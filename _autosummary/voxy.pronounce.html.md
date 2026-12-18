@@ -329,7 +329,7 @@ what the audio of one line says about its words.
 
 alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[Finding]]
 
-### voxy.pronounce.align_words(text, words, , elisions=())
+### voxy.pronounce.align_words(text, words, `*`, elisions=())
 
 `{index of a word of text: index of the ASR word heard for it}`.
 
@@ -432,14 +432,14 @@ line outside the text are dropped. `emitter`, `words_of`, `scorer` and
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`Finding`](#voxy.pronounce.Finding)]]
 
-### voxy.pronounce.best_reading(log_probs, vocab, readings, , blank=None)
+### voxy.pronounce.best_reading(log_probs, vocab, readings, `*`, blank=None)
 
 The name of the reading `log_probs` support best.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### voxy.pronounce.checks_by_line(risks, , readings, expected=None)
+### voxy.pronounce.checks_by_line(risks, `*`, readings, expected=None)
 
 [`checks_from_risks()`](#voxy.pronounce.checks_from_risks), grouped by the line each risk is on.
 
@@ -449,7 +449,7 @@ occurrences itself; this feeds its `checks=` adapter.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]]]
 
-### voxy.pronounce.checks_from_risks(risks, , readings, expected=None)
+### voxy.pronounce.checks_from_risks(risks, `*`, readings, expected=None)
 
 `verify_words` checks for the flagged words that have known IPA readings.
 
@@ -486,7 +486,7 @@ Stop the recogniser workers (free their memory).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.pronounce.crop_scorer(, emitter, padding=0.08, margin=0.5)
+### voxy.pronounce.crop_scorer(`*`, emitter, padding=0.08, margin=0.5)
 
 The word alone, cut at its ASR times (`padding` each side), scored by
 [`score_readings()`](#voxy.pronounce.score_readings); ASR word times are often too loose for this.
@@ -494,7 +494,7 @@ The word alone, cut at its ASR times (`padding` each side), scored by
 * **Return type:**
   [`Scorer`](#voxy.pronounce.Scorer)
 
-### voxy.pronounce.ctc_log_likelihood(log_probs, target, , blank=0)
+### voxy.pronounce.ctc_log_likelihood(log_probs, target, `*`, blank=0)
 
 `log P(target | log_probs)` under CTC (the forward algorithm, in log space).
 
@@ -510,7 +510,7 @@ True
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### voxy.pronounce.espeak_phonemizer(, model='facebook/wav2vec2-lv-60-espeak-cv-ft', threads=None, rootdir=None)
+### voxy.pronounce.espeak_phonemizer(`*`, model='facebook/wav2vec2-lv-60-espeak-cv-ft', threads=None, rootdir=None)
 
 The default [`Phonemizer`](#voxy.pronounce.Phonemizer): espeak-ng (bundled by `espeakng-loader`), run in
 the recogniser’s env, so its IPA is the recogniser’s own alphabet.
@@ -566,7 +566,7 @@ builds one from your copy; voxy ships no Lexique data).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### voxy.pronounce.log_probs_from_path(path, , vocab_size, confidence=0.9)
+### voxy.pronounce.log_probs_from_path(path, `*`, vocab_size, confidence=0.9)
 
 Log-probabilities of a recogniser that hears `path` (one id per frame).
 
@@ -593,7 +593,7 @@ the rest evenly.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### voxy.pronounce.phoneme_emitter(, model='facebook/wav2vec2-lv-60-espeak-cv-ft', threads=None, rootdir=None)
+### voxy.pronounce.phoneme_emitter(`*`, model='facebook/wav2vec2-lv-60-espeak-cv-ft', threads=None, rootdir=None)
 
 The default [`Emitter`](#voxy.pronounce.Emitter): the wav2vec2 phoneme recogniser in its own env.
 
@@ -603,7 +603,7 @@ model weights download from the Hugging Face hub then.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)], [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
 
-### voxy.pronounce.phrase_readings(log_probs, vocab, readings, , before='', after='', blank=None)
+### voxy.pronounce.phrase_readings(log_probs, vocab, readings, `*`, before='', after='', blank=None)
 
 Each reading’s CTC log-likelihood as the whole phrase `before + reading + after`.
 
@@ -622,7 +622,7 @@ True
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### voxy.pronounce.phrase_scorer(, emitter, phonemize=None, language='fr', elisions=None, context=1, padding=0.08, margin=2.0)
+### voxy.pronounce.phrase_scorer(`*`, emitter, phonemize=None, language='fr', elisions=None, context=1, padding=0.08, margin=2.0)
 
 Each reading as the whole phrase around the word ([`phrase_readings()`](#voxy.pronounce.phrase_readings)), the
 `context` words on each side written out by `phonemize` in `language`.
@@ -724,7 +724,7 @@ recogniser could not decide, leaves the line unverified rather than retried).
 (['take-1-0.wav', 'take-1-1.wav'], 1, True)
 ```
 
-### voxy.pronounce.score_readings(log_probs, vocab, readings, , blank=None)
+### voxy.pronounce.score_readings(log_probs, vocab, readings, `*`, blank=None)
 
 Each reading’s CTC log-likelihood per target symbol (higher is better).
 
@@ -735,7 +735,7 @@ Normalising by length keeps a longer reading (“ɛst”) from losing to a short
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### voxy.pronounce.speech_renderer(model, voice=None, , outdir=None, take_kwarg=None, \*\*synthesize_kwargs)
+### voxy.pronounce.speech_renderer(model, voice=None, `*`, outdir=None, take_kwarg=None, \*\*synthesize_kwargs)
 
 A `render` for [`render_verified()`](#voxy.pronounce.render_verified) over a [`voxy.base.SpeechModel`](voxy.base.html.md#voxy.base.SpeechModel).
 
@@ -748,7 +748,7 @@ a new take; without it, the model is simply called again.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### voxy.pronounce.split_elisions(words, , elisions=())
+### voxy.pronounce.split_elisions(words, `*`, elisions=())
 
 Timed words split at each elision of `elisions`, as `_text_words()` splits
 the text, so [`align_words()`](#voxy.pronounce.align_words) can match them.
@@ -769,7 +769,7 @@ alone.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### voxy.pronounce.spoken_context(words, , elisions=None)
+### voxy.pronounce.spoken_context(words, `*`, elisions=None)
 
 `(text, tail)`: what `words` say, for a phonemizer, and the IPA of an elided
 clitic they end with.
@@ -794,7 +794,7 @@ not in `elisions` (an English quote, `James'`) is left as it is.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### voxy.pronounce.spot_log_likelihood(log_probs, target, , blank=0, filler_penalty=None)
+### voxy.pronounce.spot_log_likelihood(log_probs, target, `*`, blank=0, filler_penalty=None)
 
 `log P` of `target` said somewhere in `log_probs`, the rest being filler.
 
@@ -815,14 +815,14 @@ True
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### voxy.pronounce.spot_readings(log_probs, vocab, readings, , blank=None, filler_penalty=None)
+### voxy.pronounce.spot_readings(log_probs, vocab, readings, `*`, blank=None, filler_penalty=None)
 
 Each reading’s [`spot_log_likelihood()`](#voxy.pronounce.spot_log_likelihood), less that of filler alone (higher is better).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### voxy.pronounce.spot_scorer(, emitter, context=1, padding=0.08, filler_penalty=1.0, margin=2.0)
+### voxy.pronounce.spot_scorer(`*`, emitter, context=1, padding=0.08, filler_penalty=1.0, margin=2.0)
 
 The reading spotted in the window of `context` words on each side, the rest
 left to filler ([`spot_readings()`](#voxy.pronounce.spot_readings)); a neighbour’s /s/ or /t/ can still be
@@ -862,7 +862,7 @@ symbol the recogniser does not know, since it could never be heard.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### voxy.pronounce.verify_words(audio, checks, , words, emitter=None, scorer='phrase', margin=None)
+### voxy.pronounce.verify_words(audio, checks, `*`, words, emitter=None, scorer='phrase', margin=None)
 
 Verdicts for each `(word, readings, expected)` at each place ASR found it.
 

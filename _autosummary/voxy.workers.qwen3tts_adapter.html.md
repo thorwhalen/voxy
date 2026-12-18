@@ -11,6 +11,6 @@ The VoiceDesign model is loaded on the first `design` call, apart from Base.
 | `load`(\*[, model_id, design_model_id, device, ...])                                                  |                                                                           |
 | `synthesize`(state, \*, text, ref_audio, ...[, ...])                                                  |                                                                           |
 
-### voxy.workers.qwen3tts_adapter.design(state, , text, instruct, out_path, seed=None, language='English', non_streaming_mode=True, \*\*params)
+### voxy.workers.qwen3tts_adapter.design(state, `*`, text, instruct, out_path, seed=None, language='English', non_streaming_mode=True, \*\*params)
 
 Speak `text` in a voice described by `instruct` (a new voice per seed).

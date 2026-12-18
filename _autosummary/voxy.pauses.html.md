@@ -109,7 +109,7 @@ The silence a `<break>` asks for, from its attribute string.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### voxy.pauses.encode_audio(samples, rate, audio_format, , bitrate=None)
+### voxy.pauses.encode_audio(samples, rate, audio_format, `*`, bitrate=None)
 
 `samples` as `audio_format` bytes: WAV directly, anything else through
 ffmpeg (at `bitrate` if given, else the encoder default of `ffmpeg_encode`).
@@ -172,7 +172,7 @@ kept (silence last).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Section`](#voxy.pauses.Section)]
 
-### voxy.pauses.plan_sections(text, , native_break_s=0.0)
+### voxy.pauses.plan_sections(text, `*`, native_break_s=0.0)
 
 The sections to synthesize separately, for a backend that renders breaks of
 up to `native_break_s` seconds itself.

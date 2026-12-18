@@ -1,0 +1,37 @@
+voxy.voiceprints
+================
+
+.. automodule:: voxy.voiceprints
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      WHO_INSTALL_HINT
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check_consent
+      check_person_id
+      clusters_named
+      enrol
+      enrol_from_turns
+      enrolled_vectors
+      forget
+      identifier
+      owner_id
+      person_name
+      source_id
+      usable
+      voiceprints_store
+      who_said_what
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      ConsentRequired
+   

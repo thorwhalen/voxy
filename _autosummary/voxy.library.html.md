@@ -35,7 +35,7 @@ saved; a local model’s in-memory segment (CSM) cannot.
 | [`profile_to_dict`](#voxy.library.profile_to_dict)(profile)                          | A JSON-ready dict of `profile`; refuses segments that aren't plain data.                                                                             |
 | [`save_voice`](#voxy.library.save_voice)(name, profile, \*[, voices])           | Save `profile` under `name` (merged into any existing record) and return the record.                                                                 |
 
-### voxy.library.add_character(name, , voice, backend, direction=None, model=None, options=None, voices=None, \*\*record_fields)
+### voxy.library.add_character(name, `*`, voice, backend, direction=None, model=None, options=None, voices=None, \*\*record_fields)
 
 Save a character: a backend’s stock `voice` plus the acting `direction` that
 makes it someone, so `text_to_speech(text, voice=name)` applies both.
@@ -65,7 +65,7 @@ is not a character is refused.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### voxy.library.clone_from_samples(name, , model=None, model_type='elevenlabs', samples=None, voices=None, record_fields=None, overwrite=False, display_name=None, \*\*clone_kwargs)
+### voxy.library.clone_from_samples(name, `*`, model=None, model_type='elevenlabs', samples=None, voices=None, record_fields=None, overwrite=False, display_name=None, \*\*clone_kwargs)
 
 Clone the voice `name` from its stored samples and save the profile.
 
@@ -85,7 +85,7 @@ Clone the voice `name` from its stored samples and save the profile.
 * **Return type:**
   [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile)
 
-### voxy.library.design_from_description(name, description, , preview=None, model=None, model_type='elevenlabs', voices=None, record_fields=None, overwrite=False, \*\*design_kwargs)
+### voxy.library.design_from_description(name, description, `*`, preview=None, model=None, model_type='elevenlabs', voices=None, record_fields=None, overwrite=False, \*\*design_kwargs)
 
 Design a new voice from a text `description` and save it as `name`.
 
@@ -102,7 +102,7 @@ Design a new voice from a text `description` and save it as `name`.
 * **Return type:**
   [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile)
 
-### voxy.library.find_voice(name, , voices=None)
+### voxy.library.find_voice(name, `*`, voices=None)
 
 The library key of the voice called `name` (case-insensitive, aliases too).
 
@@ -115,7 +115,7 @@ The library key of the voice called `name` (case-insensitive, aliases too).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.library.load_voice(name, , model_type='elevenlabs', voices=None)
+### voxy.library.load_voice(name, `*`, model_type='elevenlabs', voices=None)
 
 The saved `model_type` profile of the voice called `name` (or an alias).
 
@@ -124,7 +124,7 @@ The saved `model_type` profile of the voice called `name` (or an alias).
 * **Return type:**
   [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile)
 
-### voxy.library.profile_from_record(record, model_type=None, , prefer=None)
+### voxy.library.profile_from_record(record, model_type=None, `*`, prefer=None)
 
 The record’s saved `model_type` profile.
 
@@ -141,7 +141,7 @@ A JSON-ready dict of `profile`; refuses segments that aren’t plain data.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### voxy.library.save_voice(name, profile, , voices=None, \*\*record_fields)
+### voxy.library.save_voice(name, profile, `*`, voices=None, \*\*record_fields)
 
 Save `profile` under `name` (merged into any existing record) and return the record.
 

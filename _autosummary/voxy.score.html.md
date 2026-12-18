@@ -90,7 +90,7 @@ The module that reads scores (`sung_line`) and attaches lyrics (`attach_lyrics`)
 
 `read_score`’s name for each `audiate.sung_line` option it renames.
 
-### voxy.score.notes_from_pitches(pitches, , bpm=100, start=0.0)
+### voxy.score.notes_from_pitches(pitches, `*`, bpm=100, start=0.0)
 
 Notes from `(midi_pitch, beats)` pairs, back to back; a pitch of 0 or None is a rest.
 
@@ -102,7 +102,7 @@ Notes from `(midi_pitch, beats)` pairs, back to back; a pitch of 0 or None is a 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Note`](#voxy.score.Note)]
 
-### voxy.score.read_score(score, lyrics=None, , filler='la', track=None, channel=None, part=None, verse=None, score_voice=None, chords=None)
+### voxy.score.read_score(score, lyrics=None, `*`, filler='la', track=None, channel=None, part=None, verse=None, score_voice=None, chords=None)
 
 The notes of `score`, with words: from `lyrics` if given, else the score’s own.
 

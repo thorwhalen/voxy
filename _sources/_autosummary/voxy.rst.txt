@@ -44,6 +44,7 @@
    stores
    takes
    textsplit
+   voiceprints
    voicestudio_model
    wavutil
    worker

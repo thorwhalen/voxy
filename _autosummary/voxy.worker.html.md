@@ -35,7 +35,7 @@ log file), and `WorkerPool`, workers shared across threads.
 | [`WorkerError`](#voxy.worker.WorkerError)   | The worker failed a request (its traceback is in the message) or died (its log tail is).   |
 |----------------------------------------------------------------|--------------------------------------------------------------------------------------------|
 
-### *class* voxy.worker.Worker(python, adapter, , log_path=None, \*\*kwargs)
+### *class* voxy.worker.Worker(python, adapter, `*`, log_path=None, \*\*kwargs)
 
 Bases: `Worker`
 
@@ -75,7 +75,7 @@ The worker for this model, threads and data root (made on first use).
 * **Return type:**
   [`Worker`](#voxy.worker.Worker)
 
-### voxy.worker.env_worker(spec, adapter, , model=None, init=None, threads=None, rootdir=None, env_vars=None, auto_setup=True)
+### voxy.worker.env_worker(spec, adapter, `*`, model=None, init=None, threads=None, rootdir=None, env_vars=None, auto_setup=True)
 
 A worker for adapter `adapter` in `spec`’s environment, its log
 `logs/<adapter>.log` under voxy’s cache: the one place an environment and an

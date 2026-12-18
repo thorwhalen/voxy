@@ -29,7 +29,7 @@ Commands to run each recipe on a rented GPU are in `finetune_commands`.
 | [`finetune_commands`](#voxy.finetune.finetune_commands)(backend, dataset_dir, \*[, ...]) | Shell commands to fine-tune `backend` on an exported dataset (run on a GPU box). |
 | [`select_clips`](#voxy.finetune.select_clips)(manifest, \*[, min_score, ...])       | Clips good enough to train on (score and length within bounds, some text).       |
 
-### voxy.finetune.export_dataset(manifest, samples, out_dir, , format='ljspeech', min_score=0.5, min_seconds=1.5, max_seconds=15.0, eval_fraction=0.05, latest_only=True)
+### voxy.finetune.export_dataset(manifest, samples, out_dir, `*`, format='ljspeech', min_score=0.5, min_seconds=1.5, max_seconds=15.0, eval_fraction=0.05, latest_only=True)
 
 Write the training set to `out_dir` and return a summary.
 
@@ -41,7 +41,7 @@ Write the training set to `out_dir` and return a summary.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### voxy.finetune.finetune_commands(backend, dataset_dir, , name='voice')
+### voxy.finetune.finetune_commands(backend, dataset_dir, `*`, name='voice')
 
 Shell commands to fine-tune `backend` on an exported dataset (run on a GPU box).
 
@@ -53,7 +53,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### voxy.finetune.select_clips(manifest, , min_score=0.5, min_seconds=1.5, max_seconds=15.0, latest_only=True)
+### voxy.finetune.select_clips(manifest, `*`, min_score=0.5, min_seconds=1.5, max_seconds=15.0, latest_only=True)
 
 Clips good enough to train on (score and length within bounds, some text).
 

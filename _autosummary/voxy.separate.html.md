@@ -87,7 +87,7 @@ Stop the Demucs workers (free their memory).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.separate.separate(audio, , stem='vocals', sample_rate=None, run=None, \*\*options)
+### voxy.separate.separate(audio, `*`, stem='vocals', sample_rate=None, run=None, \*\*options)
 
 `{stem: wav, "rest": wav}`: `audio` split into `stem` and everything else.
 
@@ -115,7 +115,7 @@ fine-tuned for `stem`); split hours-long recordings first.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]
 
-### voxy.separate.speech_separator(, stem='vocals', run=None, \*\*options)
+### voxy.separate.speech_separator(`*`, stem='vocals', run=None, \*\*options)
 
 `separate` as a `(samples (frames, channels), sample_rate) -> (speech, music)`
 callable, the separator seam of reeleehq/mixing
@@ -144,7 +144,7 @@ callable (a bare callable gets mixing’s 1 s default).
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`ndarray`, [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, `ndarray`]]
 
-### voxy.separate.worker_run(, model='htdemucs_ft', threads=None, rootdir=None)
+### voxy.separate.worker_run(`*`, model='htdemucs_ft', threads=None, rootdir=None)
 
 The default `run`: the Demucs adapter in its own environment.
 

@@ -34,7 +34,7 @@ the voice’s owner (or their guardian) to do so.
 |------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
 | [`VoiceDesignPreview`](#voxy.elevenlabs_model.VoiceDesignPreview)(generated_voice_id, audio) | One candidate voice from `design_voice_previews`: listen, then pick.       |
 
-### *class* voxy.elevenlabs_model.ElevenLabsSpeechModel(, api_key=None, model_id='eleven_multilingual_v2', output_format='pcm_24000', client_factory=None, device=None)
+### *class* voxy.elevenlabs_model.ElevenLabsSpeechModel(`*`, api_key=None, model_id='eleven_multilingual_v2', output_format='pcm_24000', client_factory=None, device=None)
 
 Bases: [`SpeechModel`](voxy.base.html.md#voxy.base.SpeechModel)
 
@@ -53,7 +53,7 @@ Speech model backed by the ElevenLabs API (Instant Voice Cloning + TTS).
 
 The ElevenLabs client, built on first use.
 
-#### clone_voice(audio_input, transcript=None, speaker_id=999, , cleanup_audio_fn=None, name=None, description=None, labels=None, remove_background_noise=None, assumed_sample_rate=16000, max_files=25)
+#### clone_voice(audio_input, transcript=None, speaker_id=999, `*`, cleanup_audio_fn=None, name=None, description=None, labels=None, remove_background_noise=None, assumed_sample_rate=16000, max_files=25)
 
 Create an ElevenLabs instant voice clone from one or more audio samples.
 
@@ -92,7 +92,7 @@ Delete a voice from the ElevenLabs account.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### design_voice(description, , preview=None, name=None, labels=None, speaker_id=999, \*\*preview_kwargs)
+#### design_voice(description, `*`, preview=None, name=None, labels=None, speaker_id=999, \*\*preview_kwargs)
 
 Create a voice from a text `description` and return its profile.
 
@@ -108,7 +108,7 @@ Create a voice from a text `description` and return its profile.
 * **Return type:**
   [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile)
 
-#### design_voice_previews(description, , text=None, model_id='eleven_multilingual_ttv_v2', seed=None, guidance_scale=None, loudness=None, \*\*design_kwargs)
+#### design_voice_previews(description, `*`, text=None, model_id='eleven_multilingual_ttv_v2', seed=None, guidance_scale=None, loudness=None, \*\*design_kwargs)
 
 Candidate voices for a text `description` (ElevenLabs Voice Design).
 
@@ -137,7 +137,7 @@ Synthesize `text` in a cloned (or stock) ElevenLabs voice.
   A mono float tensor at the output format’s sample rate (that is
   `self.sample_rate` unless `output_format=` is passed here).
 
-#### list_voices(, search=None, voice_type=None, page_size=100)
+#### list_voices(`*`, search=None, voice_type=None, page_size=100)
 
 Voices in the account and its library (`voice_type`: e.g. ‘default’,
 ‘personal’, ‘cloned’, ‘generated’).
@@ -149,7 +149,7 @@ Voices in the account and its library (`voice_type`: e.g. ‘default’,
 
 Registry name of the backend (also each profile’s `model_type`).
 
-#### native_break_s(, model_id=None, \*\*\_)
+#### native_break_s(`*`, model_id=None, \*\*\_)
 
 The longest `<break>` the call’s model renders (see
 `ELEVENLABS_NATIVE_BREAK_S`).
@@ -167,7 +167,7 @@ The longest `<break>` the call’s model renders (see
 
 Sample rate of the audio `generate_speech` returns.
 
-#### speech_to_speech(audio, voice=None, , model_id='eleven_multilingual_sts_v2', output_format='mp3_44100_128', \*\*kwargs)
+#### speech_to_speech(audio, voice=None, `*`, model_id='eleven_multilingual_sts_v2', output_format='mp3_44100_128', \*\*kwargs)
 
 Voice changer: `audio` (anyone’s speech) re-spoken in `voice`, timing and intonation kept.
 
@@ -178,14 +178,14 @@ Extra keyword arguments (`voice_settings`, `seed`,
 * **Return type:**
   [`Speech`](voxy.base.html.md#voxy.base.Speech)
 
-#### synthesize(text, voice=None, , output_format='mp3_44100_128', \*\*kwargs)
+#### synthesize(text, voice=None, `*`, output_format='mp3_44100_128', \*\*kwargs)
 
 Encoded speech (mp3 by default) in `voice` (a profile or voice id).
 
 * **Return type:**
   [`Speech`](voxy.base.html.md#voxy.base.Speech)
 
-#### synthesize_bytes(text, voice_profile, , model_id=None, output_format=None, \*\*convert_kwargs)
+#### synthesize_bytes(text, voice_profile, `*`, model_id=None, output_format=None, \*\*convert_kwargs)
 
 The raw audio ElevenLabs returns, in `output_format` (any format).
 
@@ -195,7 +195,7 @@ go straight to `client.text_to_speech.convert`.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-#### voice_profile(voice_id, , speaker_id=999, metadata=None)
+#### voice_profile(voice_id, `*`, speaker_id=999, metadata=None)
 
 A profile for an existing ElevenLabs voice (a past clone, or a stock voice).
 
@@ -223,7 +223,7 @@ One candidate voice from `design_voice_previews`: listen, then pick.
 
 Build the official SDK client (imported lazily).
 
-### voxy.elevenlabs_model.resolve_elevenlabs_api_key(api_key=None, , envvars=('ELEVEN_API_KEY', 'ELEVENLABS_API_KEY'))
+### voxy.elevenlabs_model.resolve_elevenlabs_api_key(api_key=None, `*`, envvars=('ELEVEN_API_KEY', 'ELEVENLABS_API_KEY'))
 
 The explicit `api_key` if given, else the first set env var, else None.
 

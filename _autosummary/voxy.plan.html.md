@@ -33,7 +33,7 @@ One request to send: its `text` (SSML breaks the model renders itself kept
 inline), the synthesis `options` carrying its direction, and the `pause_s` of
 silence to splice after its audio. A request with no text is a pause alone.
 
-### voxy.plan.plan_requests(text, backend, model_id=None, , instruction=None, dialect=None, native_break_s=None, language=None, language_option=None)
+### voxy.plan.plan_requests(text, backend, model_id=None, `*`, instruction=None, dialect=None, native_break_s=None, language=None, language_option=None)
 
 The requests that speak `text` on `backend`’s model `model_id`, in order.
 

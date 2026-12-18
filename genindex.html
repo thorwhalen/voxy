@@ -148,6 +148,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.stores.html">voxy.stores</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.takes.html">voxy.takes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.textsplit.html">voxy.textsplit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.voiceprints.html">voxy.voiceprints</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.voicestudio_model.html">voxy.voicestudio_model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.wavutil.html">voxy.wavutil</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/voxy.worker.html">voxy.worker</a></li>
@@ -310,6 +311,10 @@
 </li>
       <li><a href="_autosummary/voxy.wavutil.html#voxy.wavutil.check_audio_format">check_audio_format() (in module voxy.wavutil)</a>
 </li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.check_consent">check_consent() (in module voxy.voiceprints)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.check_person_id">check_person_id() (in module voxy.voiceprints)</a>
+</li>
       <li><a href="_autosummary/voxy.separate.html#voxy.separate.check_stem">check_stem() (in module voxy.separate)</a>
 </li>
       <li><a href="_autosummary/voxy.stores.html#voxy.stores.check_voice_name">check_voice_name() (in module voxy.stores)</a>
@@ -370,11 +375,19 @@
 </li>
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.close_speaker">close_speaker() (in module voxy.speakers)</a>
 </li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.cluster_prints">cluster_prints() (in module voxy.speakers)</a>
+</li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.ClusterPrint">ClusterPrint (class in voxy.speakers)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.clusters_named">clusters_named() (in module voxy.voiceprints)</a>
+</li>
       <li><a href="_autosummary/voxy.direction.html#voxy.direction.compose_instruction">compose_instruction() (in module voxy.direction)</a>
 </li>
       <li><a href="_autosummary/voxy.refprep.html#voxy.refprep.condition">condition() (in module voxy.refprep)</a>
 </li>
       <li><a href="_autosummary/voxy.refprep.html#voxy.refprep.conditioning_filters">conditioning_filters() (in module voxy.refprep)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.ConsentRequired">ConsentRequired</a>
 </li>
       <li><a href="_autosummary/voxy.formant_singer.html#voxy.formant_singer.CONSONANT_S">CONSONANT_S (in module voxy.formant_singer)</a>
 </li>
@@ -479,6 +492,10 @@
 </li>
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.DFLT_FOREIGN_PAD_SECONDS">DFLT_FOREIGN_PAD_SECONDS (in module voxy.speakers)</a>
 </li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.DFLT_ID_WINDOW_SECONDS">DFLT_ID_WINDOW_SECONDS (in module voxy.speakers)</a>
+</li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.DFLT_IDENTIFY_SIMILARITY">DFLT_IDENTIFY_SIMILARITY (in module voxy.speakers)</a>
+</li>
       <li><a href="_autosummary/voxy.pronounce.html#voxy.pronounce.DFLT_LANGUAGE">DFLT_LANGUAGE (in module voxy.pronounce)</a>
 </li>
       <li><a href="_autosummary/voxy.soulx.html#voxy.soulx.DFLT_LEAD_S">DFLT_LEAD_S (in module voxy.soulx)</a>
@@ -491,10 +508,10 @@
 </li>
       <li><a href="_autosummary/voxy.wavutil.html#voxy.wavutil.DFLT_LOWPASS_TAPS">DFLT_LOWPASS_TAPS (in module voxy.wavutil)</a>
 </li>
-      <li><a href="_autosummary/voxy.pronounce.html#voxy.pronounce.DFLT_MARGIN">DFLT_MARGIN (in module voxy.pronounce)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/voxy.pronounce.html#voxy.pronounce.DFLT_MARGIN">DFLT_MARGIN (in module voxy.pronounce)</a>
+</li>
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.DFLT_MATCH_SIMILARITY">DFLT_MATCH_SIMILARITY (in module voxy.speakers)</a>
 </li>
       <li><a href="_autosummary/voxy.pronounce.html#voxy.pronounce.DFLT_MAX_ATTEMPTS">DFLT_MAX_ATTEMPTS (in module voxy.pronounce)</a>
@@ -508,6 +525,8 @@
       <li><a href="_autosummary/voxy.align.html#voxy.align.DFLT_MIN_CUT_GAP_S">DFLT_MIN_CUT_GAP_S (in module voxy.align)</a>
 </li>
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.DFLT_MIN_FOREIGN_SECONDS">DFLT_MIN_FOREIGN_SECONDS (in module voxy.speakers)</a>
+</li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.DFLT_MIN_PRINT_TURN_SECONDS">DFLT_MIN_PRINT_TURN_SECONDS (in module voxy.speakers)</a>
 </li>
       <li><a href="_autosummary/voxy.soulx.html#voxy.soulx.DFLT_MIN_REST_S">DFLT_MIN_REST_S (in module voxy.soulx)</a>
 </li>
@@ -608,10 +627,16 @@
 </li>
       <li><a href="_autosummary/voxy.score.html#voxy.score.Note.end">end (voxy.score.Note property)</a>
 </li>
-      <li><a href="_autosummary/voxy.envs.html#voxy.envs.ensure_env">ensure_env() (in module voxy.envs)</a>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.enrol">enrol() (in module voxy.voiceprints)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.enrol_from_turns">enrol_from_turns() (in module voxy.voiceprints)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.enrolled_vectors">enrolled_vectors() (in module voxy.voiceprints)</a>
+</li>
+      <li><a href="_autosummary/voxy.envs.html#voxy.envs.ensure_env">ensure_env() (in module voxy.envs)</a>
+</li>
       <li><a href="_autosummary/voxy.envs.html#voxy.envs.ensure_git_source">ensure_git_source() (in module voxy.envs)</a>
 </li>
       <li><a href="_autosummary/voxy.envs.html#voxy.envs.env_dir">env_dir() (in module voxy.envs)</a>
@@ -673,10 +698,10 @@
 </li>
       <li><a href="_autosummary/voxy.pronounce.html#voxy.pronounce.Finding">Finding (class in voxy.pronounce)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/voxy.finetune.html#voxy.finetune.finetune_commands">finetune_commands() (in module voxy.finetune)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/voxy.script.html#voxy.script.finish_section">finish_section() (in module voxy.script)</a>
 </li>
       <li><a href="_autosummary/voxy.takes.html#voxy.takes.first">first() (in module voxy.takes)</a>
@@ -696,7 +721,11 @@
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.foreign_spans">foreign_spans() (in module voxy.speakers)</a>
 </li>
       <li><a href="_autosummary/voxy.refprep.html#voxy.refprep.forget">forget() (in module voxy.refprep)</a>
+
+      <ul style="list-style-type:none">
+        <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.forget">(in module voxy.voiceprints)</a>
 </li>
+      </ul></li>
       <li><a href="_autosummary/voxy.refprep.html#voxy.refprep.forget_orphans">forget_orphans() (in module voxy.refprep)</a>
 </li>
       <li><a href="_autosummary/voxy.formant_singer.html#voxy.formant_singer.FORMANT_PRESETS">FORMANT_PRESETS (in module voxy.formant_singer)</a>
@@ -769,6 +798,8 @@
   <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/voxy.diagnosis.html#voxy.diagnosis.Variant.id">id (voxy.diagnosis.Variant property)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.identifier">identifier() (in module voxy.voiceprints)</a>
 </li>
       <li><a href="_autosummary/voxy.diagnosis.html#voxy.diagnosis.import_results">import_results() (in module voxy.diagnosis)</a>
 </li>
@@ -940,6 +971,8 @@
 </li>
       <li><a href="_autosummary/voxy.splice.html#voxy.splice.match_loudness">match_loudness() (in module voxy.splice)</a>
 </li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.match_prints">match_prints() (in module voxy.speakers)</a>
+</li>
       <li><a href="_autosummary/voxy.speech_cache.html#voxy.speech_cache.MAX_CHARS_PER_S">MAX_CHARS_PER_S (in module voxy.speech_cache)</a>
 </li>
       <li><a href="_autosummary/voxy.score.html#voxy.score.MIN_AUDIATE">MIN_AUDIATE (in module voxy.score)</a>
@@ -1031,6 +1064,8 @@
         <li><a href="_autosummary/voxy.takes.html#module-voxy.takes">voxy.takes</a>
 </li>
         <li><a href="_autosummary/voxy.textsplit.html#module-voxy.textsplit">voxy.textsplit</a>
+</li>
+        <li><a href="_autosummary/voxy.voiceprints.html#module-voxy.voiceprints">voxy.voiceprints</a>
 </li>
         <li><a href="_autosummary/voxy.voicestudio_model.html#module-voxy.voicestudio_model">voxy.voicestudio_model</a>
 </li>
@@ -1141,6 +1176,8 @@
 </li>
       <li><a href="_autosummary/voxy.lexique.html#voxy.lexique.ORTHO">ORTHO (in module voxy.lexique)</a>
 </li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.owner_id">owner_id() (in module voxy.voiceprints)</a>
+</li>
   </ul></td>
   </tr>
       </table>
@@ -1165,6 +1202,8 @@
       <li><a href="_autosummary/voxy.wavutil.html#voxy.wavutil.pcm_to_float">pcm_to_float() (in module voxy.wavutil)</a>
 </li>
       <li><a href="_autosummary/voxy.refprep.html#voxy.refprep.PENDING_PREFIX">PENDING_PREFIX (in module voxy.refprep)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.person_name">person_name() (in module voxy.voiceprints)</a>
 </li>
       <li><a href="_autosummary/voxy.lexique.html#voxy.lexique.PHON">PHON (in module voxy.lexique)</a>
 </li>
@@ -1403,6 +1442,8 @@
 </li>
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.smooth">smooth() (in module voxy.speakers)</a>
 </li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.solo_spans">solo_spans() (in module voxy.speakers)</a>
+</li>
       <li><a href="_autosummary/voxy.soulx.html#voxy.soulx.SOULX_ENV">SOULX_ENV (in module voxy.soulx)</a>
 </li>
       <li><a href="_autosummary/voxy.soulx.html#voxy.soulx.soulx_metadata">soulx_metadata() (in module voxy.soulx)</a>
@@ -1411,14 +1452,16 @@
 </li>
       <li><a href="_autosummary/voxy.soulx.html#voxy.soulx.SoulXSingingModel">SoulXSingingModel (class in voxy.soulx)</a>
 </li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.source_id">source_id() (in module voxy.voiceprints)</a>
+</li>
       <li><a href="_autosummary/voxy.refprep.html#voxy.refprep.source_identity">source_identity() (in module voxy.refprep)</a>
 </li>
       <li><a href="_autosummary/voxy.stores.html#voxy.stores.sources_store">sources_store() (in module voxy.stores)</a>
 </li>
-      <li><a href="_autosummary/voxy.speechtext.html#voxy.speechtext.spacy_tagger">spacy_tagger() (in module voxy.speechtext)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/voxy.speechtext.html#voxy.speechtext.spacy_tagger">spacy_tagger() (in module voxy.speechtext)</a>
+</li>
       <li><a href="_autosummary/voxy.takes.html#voxy.takes.Takes.speak">speak() (voxy.takes.Takes method)</a>
 </li>
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.speaker_filter">speaker_filter() (in module voxy.speakers)</a>
@@ -1540,10 +1583,10 @@
 </li>
       <li><a href="_autosummary/voxy.facade.html#voxy.facade.text_to_speech">text_to_speech() (in module voxy.facade)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/voxy.pronounce.html#voxy.pronounce.timed_words">timed_words() (in module voxy.pronounce)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/voxy.score.html#voxy.score.to_note">to_note() (in module voxy.score)</a>
 </li>
       <li><a href="_autosummary/voxy.pronounce.html#voxy.pronounce.tokenize_phonemes">tokenize_phonemes() (in module voxy.pronounce)</a>
@@ -1560,6 +1603,8 @@
 </li>
       <li><a href="_autosummary/voxy.splice.html#voxy.splice.tts_render">tts_render() (in module voxy.splice)</a>
 </li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.turn_rows">turn_rows() (in module voxy.speakers)</a>
+</li>
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.turn_similarity">turn_similarity() (in module voxy.speakers)</a>
 </li>
   </ul></td>
@@ -1575,6 +1620,8 @@
 </li>
       <li><a href="_autosummary/voxy.refprep.html#voxy.refprep.unique_slugs">unique_slugs() (in module voxy.refprep)</a>
 </li>
+      <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.unit">unit() (in module voxy.speakers)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/voxy.workers.soulx_adapter.html#voxy.workers.soulx_adapter.unload">unload() (in module voxy.workers.soulx_adapter)</a>
@@ -1582,6 +1629,8 @@
       <li><a href="_autosummary/voxy.lexique.html#voxy.lexique.UNTAGGED_NAME">UNTAGGED_NAME (in module voxy.lexique)</a>
 </li>
       <li><a href="_autosummary/voxy.wavutil.html#voxy.wavutil.UPSAMPLE_EDGE">UPSAMPLE_EDGE (in module voxy.wavutil)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.usable">usable() (in module voxy.voiceprints)</a>
 </li>
   </ul></td>
   </tr>
@@ -1623,6 +1672,8 @@
       <li><a href="_autosummary/voxy.elevenlabs_model.html#voxy.elevenlabs_model.VoiceDesignPreview">VoiceDesignPreview (class in voxy.elevenlabs_model)</a>
 </li>
       <li><a href="_autosummary/voxy.base.html#voxy.base.VoiceInfo">VoiceInfo (class in voxy.base)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.voiceprints_store">voiceprints_store() (in module voxy.voiceprints)</a>
 </li>
       <li><a href="_autosummary/voxy.base.html#voxy.base.VoiceProfile">VoiceProfile (class in voxy.base)</a>
 </li>
@@ -1880,6 +1931,13 @@
 </li>
       </ul></li>
       <li>
+    voxy.voiceprints
+
+      <ul style="list-style-type:none">
+        <li><a href="_autosummary/voxy.voiceprints.html#module-voxy.voiceprints">module</a>
+</li>
+      </ul></li>
+      <li>
     voxy.voicestudio_model
 
       <ul style="list-style-type:none">
@@ -2014,6 +2072,10 @@
 </li>
       <li><a href="_autosummary/voxy.align.html#voxy.align.which_said">which_said() (in module voxy.align)</a>
 </li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.WHO_INSTALL_HINT">WHO_INSTALL_HINT (in module voxy.voiceprints)</a>
+</li>
+      <li><a href="_autosummary/voxy.voiceprints.html#voxy.voiceprints.who_said_what">who_said_what() (in module voxy.voiceprints)</a>
+</li>
       <li><a href="_autosummary/voxy.speakers.html#voxy.speakers.Windows">Windows (class in voxy.speakers)</a>
 </li>
       <li><a href="_autosummary/voxy.refprep.html#voxy.refprep.with_deepfilternet">with_deepfilternet() (in module voxy.refprep)</a>
@@ -2083,7 +2145,7 @@
 </footer>
     </div>
     
-    <script src="_static/documentation_options.js?v=a01ea66b"></script>
+    <script src="_static/documentation_options.js?v=04662272"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>

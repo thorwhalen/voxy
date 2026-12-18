@@ -21,7 +21,7 @@ lazily (`pip install 'voxy[aix]'`).
 | [`AixSpeechModel`](#voxy.aix_model.AixSpeechModel)(\*[, model, response_format, tts])   | aix/LiteLLM text-to-speech as a voxy backend.   |
 |------------------------------------------------------------------------------------------------------|-------------------------------------------------|
 
-### *class* voxy.aix_model.AixSpeechModel(, model=None, response_format='mp3', tts=None)
+### *class* voxy.aix_model.AixSpeechModel(`*`, model=None, response_format='mp3', tts=None)
 
 Bases: [`SpeechModel`](voxy.base.html.md#voxy.base.SpeechModel)
 

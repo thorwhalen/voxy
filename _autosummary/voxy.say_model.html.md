@@ -20,7 +20,7 @@ the system’s (`say -v '?'`): e.g. “Samantha”, “Daniel”, “Karen”.
 | [`SaySpeechModel`](#voxy.say_model.SaySpeechModel)(\*[, voice, sample_rate, run])   | macOS `say` as a voxy backend.   |
 |--------------------------------------------------------------------------------------------------|----------------------------------|
 
-### *class* voxy.say_model.SaySpeechModel(, voice='Samantha', sample_rate=22050, run=None)
+### *class* voxy.say_model.SaySpeechModel(`*`, voice='Samantha', sample_rate=22050, run=None)
 
 Bases: [`SpeechModel`](voxy.base.html.md#voxy.base.SpeechModel)
 

@@ -76,7 +76,7 @@ Seams (keyword arguments of every model):
 
 Modules that register a built-in local backend when imported.
 
-### *class* voxy.local_clone.ChatterboxSpeechModel(backend=None, , generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
+### *class* voxy.local_clone.ChatterboxSpeechModel(backend=None, `*`, generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
 
 Bases: [`LocalCloneSpeechModel`](#voxy.local_clone.LocalCloneSpeechModel)
 
@@ -95,7 +95,7 @@ Write the clip to `path` (to audition it).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### *class* voxy.local_clone.F5TTSSpeechModel(backend=None, , generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
+### *class* voxy.local_clone.F5TTSSpeechModel(backend=None, `*`, generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
 
 Bases: [`LocalCloneSpeechModel`](#voxy.local_clone.LocalCloneSpeechModel)
 
@@ -124,7 +124,7 @@ What voxy knows about one local model (a cloner, or one with stock voices).
 
 The old name of `LocalBackend`; kept for compatibility, remove after the next release.
 
-### *class* voxy.local_clone.LocalCloneSpeechModel(backend=None, , generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
+### *class* voxy.local_clone.LocalCloneSpeechModel(backend=None, `*`, generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
 
 Bases: [`LocalSpeechModel`](#voxy.local_clone.LocalSpeechModel)
 
@@ -139,7 +139,7 @@ Without `transcript` the clip is transcribed locally (`voxy.refprep`).
 * **Return type:**
   [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile)
 
-### *class* voxy.local_clone.LocalSpeechModel(backend=None, , generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
+### *class* voxy.local_clone.LocalSpeechModel(backend=None, `*`, generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
 
 Bases: [`SpeechModel`](voxy.base.html.md#voxy.base.SpeechModel)
 
@@ -196,7 +196,7 @@ Args (beyond `LocalCloneSpeechModel`):
 : design: `(text, *, instruct, **params) -> (samples, sample_rate)`, the
   : VoiceDesign model call. Default: the worker’s `design` operation.
 
-#### design_voice(description, , name, preview=None, rootdir=None, \*\*preview_kwargs)
+#### design_voice(description, `*`, name, preview=None, rootdir=None, \*\*preview_kwargs)
 
 A reference profile from the chosen `preview` (default: the first generated).
 
@@ -206,20 +206,20 @@ the profile points at it, so the voice survives like a cloned one.
 * **Return type:**
   [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile)
 
-#### design_voice_previews(description, , text='The morning light crossed the water, and for a moment nothing else moved.', seeds=(0, 1, 2), language='English', \*\*params)
+#### design_voice_previews(description, `*`, text='The morning light crossed the water, and for a moment nothing else moved.', seeds=(0, 1, 2), language='English', \*\*params)
 
 Candidate voices for `description`, each speaking `text` (one per seed).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`DesignPreview`](#voxy.local_clone.DesignPreview)]
 
-### *class* voxy.local_clone.VoxCPMSpeechModel(backend=None, , generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
+### *class* voxy.local_clone.VoxCPMSpeechModel(backend=None, `*`, generate=None, chunker=None, text_prep=None, gap_ms=250, paragraph_gap_ms=700, trim=True, threads=None, rootdir=None, auto_setup=True, env_vars=None, device='cpu', init=None, \*\*init_kwargs)
 
 Bases: [`LocalCloneSpeechModel`](#voxy.local_clone.LocalCloneSpeechModel)
 
 VoxCPM2: high-similarity cloning (`params`: cfg_value, inference_timesteps, prompt_mode).
 
-### *class* voxy.local_clone.WorkerGenerate(backend, , init=None, threads=None, rootdir=None, env_vars=None, auto_setup=True)
+### *class* voxy.local_clone.WorkerGenerate(backend, `*`, init=None, threads=None, rootdir=None, env_vars=None, auto_setup=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -235,7 +235,7 @@ Stop the worker and free its memory.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### design(text, , instruct, \*\*params)
+#### design(text, `*`, instruct, \*\*params)
 
 The adapter’s `design` operation (backends that can design voices).
 
@@ -262,7 +262,7 @@ Every local backend (cloners and stock-voice models), by name.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`LocalBackend`](#voxy.local_clone.LocalBackend)]
 
-### voxy.local_clone.reference_profile(ref_audio, ref_text, , backend='f5tts', sample_rate=24000, \*\*metadata)
+### voxy.local_clone.reference_profile(ref_audio, ref_text, `*`, backend='f5tts', sample_rate=24000, \*\*metadata)
 
 A voice for local backends: a reference clip (or clips) and what it says.
 
@@ -274,7 +274,7 @@ A voice for local backends: a reference clip (or clips) and what it says.
 * **Return type:**
   [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile)
 
-### voxy.local_clone.register_local_backend(backend, , replace=True)
+### voxy.local_clone.register_local_backend(backend, `*`, replace=True)
 
 Add a local backend description (`replace=False`: keep one already there,
 as built-in modules do, so a user’s own registration under that name wins).
@@ -282,7 +282,7 @@ as built-in modules do, so a user’s own registration under that name wins).
 * **Return type:**
   [`LocalBackend`](#voxy.local_clone.LocalBackend)
 
-### voxy.local_clone.register_local_clone_backend(backend, , replace=True)
+### voxy.local_clone.register_local_clone_backend(backend, `*`, replace=True)
 
 The old name of `register_local_backend`; remove after the next release.
 

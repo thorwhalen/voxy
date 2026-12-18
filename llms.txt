@@ -2,18 +2,17 @@
 
 > Facade for voice generation: speech synthesis in any voice, cloning and designing voices
 
-
 ## Pages
 
 - [voxy](index.html.md): Facade for voice generation: speech synthesis in any voice, on any service, plus cloning and designi...
-- [API reference](api.html.md): | &#96;voxy&#96;   | Facade for voice generation: speech synthesis in any voice, cloning and designing voice...
+- [API reference](api.html.md): | voxy | Facade for voice generation: speech synthesis in any voice, cloning and designing voices, a...
 - [voxy](_autosummary/voxy.html.md): Facade for voice generation: speech synthesis in any voice, cloning and designing voices,
 - [voxy.aix_model](_autosummary/voxy.aix_model.html.md): Speech through aix (LiteLLM): OpenAI’s TTS voices and the other providers LiteLLM routes.
 - [voxy.align](_autosummary/voxy.align.html.md): Where each word of a known text is in a recording, to the character: forced alignment.
 - [voxy.base](_autosummary/voxy.base.html.md): Voxy: A flexible speech synthesis and voice cloning module.
 - [voxy.benchmarks](_autosummary/voxy.benchmarks.html.md): Published benchmarks of the cloning backends, kept as data, rendered as tables and charts.
 - [voxy.diagnosis](_autosummary/voxy.diagnosis.html.md): Diagnosis pages: render one text through a grid of (model x parameters), listen side by side.
-- [voxy.direction](_autosummary/voxy.direction.html.md): Delivery directions: one way to write &#42;how&#42; a line is said, rendered for whatever voice says it.
+- [voxy.direction](_autosummary/voxy.direction.html.md): Delivery directions: one way to write how a line is said, rendered for whatever voice says it.
 - [voxy.elevenlabs_model](_autosummary/voxy.elevenlabs_model.html.md): ElevenLabs backend for voxy: instant voice cloning and synthesis through the API.
 - [voxy.envs](_autosummary/voxy.envs.html.md): Isolated Python environments for backends whose dependencies clash with yours.
 - [voxy.facade](_autosummary/voxy.facade.html.md): Voice generation in one call, whatever the service behind it.
@@ -29,7 +28,7 @@
 - [voxy.plan](_autosummary/voxy.plan.html.md): The requests one model needs for a directed text: the text and options of each, and the
 - [voxy.pronounce](_autosummary/voxy.pronounce.html.md): Checking, in the audio, which reading of a flagged word a render used.
 - [voxy.refprep](_autosummary/voxy.refprep.html.md): Prepare a speaker’s recordings for cloning and fine-tuning: clean, cut, transcribe, score.
-- [voxy.say_model](_autosummary/voxy.say_model.html.md): Local speech with the macOS &#96;say&#96; command: free, offline, no API key, no deps.
+- [voxy.say_model](_autosummary/voxy.say_model.html.md): Local speech with the macOS say command: free, offline, no API key, no deps.
 - [voxy.score](_autosummary/voxy.score.html.md): Scores for singing: the notes of a melody (pitch, timing, word) in the form voxy’s
 - [voxy.script](_autosummary/voxy.script.html.md): Render a cast script: text segments, each read by its own voice, one audio file per section.
 - [voxy.separate](_autosummary/voxy.separate.html.md): Split a recording into the voice and the rest (music, noise) before using the voice.
@@ -39,14 +38,15 @@
 - [voxy.speech_cache](_autosummary/voxy.speech_cache.html.md): A content-addressed cache of synthesized speech, so re-rendering unchanged text is free.
 - [voxy.speechtext](_autosummary/voxy.speechtext.html.md): Display text vs speech text, and spotting words a model may misread.
 - [voxy.splice](_autosummary/voxy.splice.html.md): Correct words in a recording, in the speaker’s voice: find, render, splice, check.
-- [voxy.stores](_autosummary/voxy.stores.html.md): Where voxy keeps its data: voice records and audio, as &#96;MutableMapping&#96; stores.
+- [voxy.stores](_autosummary/voxy.stores.html.md): Where voxy keeps its data: voice records and audio, as MutableMapping stores.
 - [voxy.takes](_autosummary/voxy.takes.html.md): Takes: spoken clips kept for good, so a text said once in a voice is never paid for twice.
 - [voxy.textsplit](_autosummary/voxy.textsplit.html.md): Split long text (a chapter) into chunks a speech model can say in one breath.
+- [voxy.voiceprints](_autosummary/voxy.voiceprints.html.md): Voice prints of known people, keyed by their acquaint id, behind a consent gate.
 - [voxy.voicestudio_model](_autosummary/voxy.voicestudio_model.html.md): Local description-prompted speech through VoiceStudio (Parler-TTS and friends).
 - [voxy.wavutil](_autosummary/voxy.wavutil.html.md): Mono PCM WAV in and out as float arrays, plus the few edits narration needs.
 - [voxy.worker](_autosummary/voxy.worker.html.md): Talk to a model running in another Python environment, as if it were local.
-- [voxy.workers](_autosummary/voxy.workers.html.md): Backend adapters run by &#96;voxy.worker&#96; inside each backend’s own environment.
-- [voxy.workers.align_adapter](_autosummary/voxy.workers.align_adapter.html.md): Forced alignment with torchaudio’s &#96;MMS_FA&#96; bundle (Meta’s multilingual CTC
+- [voxy.workers](_autosummary/voxy.workers.html.md): Backend adapters run by voxy.worker inside each backend’s own environment.
+- [voxy.workers.align_adapter](_autosummary/voxy.workers.align_adapter.html.md): Forced alignment with torchaudio’s MMS_FA bundle (Meta’s multilingual CTC
 - [voxy.workers.asr_adapter](_autosummary/voxy.workers.asr_adapter.html.md): Speech recognition with timed words (scribed’s faster-whisper backend), for reference prep.
 - [voxy.workers.chatterbox_adapter](_autosummary/voxy.workers.chatterbox_adapter.html.md): Chatterbox (Resemble AI): ‘original’ (emotion exaggeration, CFG), ‘turbo’ (faster), or
 - [voxy.workers.demucs_adapter](_autosummary/voxy.workers.demucs_adapter.html.md): Demucs (Meta, MIT): split a recording into a voice stem and the rest (music, noise).
@@ -58,8 +58,8 @@
 - [voxy.workers.speaker_adapter](_autosummary/voxy.workers.speaker_adapter.html.md): Speaker embeddings (SpeechBrain ECAPA-TDNN) of sliding windows, for speaker filtering.
 - [voxy.workers.voxcpm_adapter](_autosummary/voxy.workers.voxcpm_adapter.html.md): VoxCPM2 (OpenBMB): tokenizer-free diffusion-autoregressive cloning, 48 kHz output.
 - [voxy.workers.xtts_adapter](_autosummary/voxy.workers.xtts_adapter.html.md): XTTS-v2 (Coqui, maintained by idiap as coqui-tts): GPT-style cloning from a short clip.
-- [For AI agents](ai-agents.html.md): &#96;voxy&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-04 14:10 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [For AI agents](ai-agents.html.md): voxy ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-18 19:51 UTC from commit f7c66c6 on branch main, for voxy 0....
 
 ## Optional
 

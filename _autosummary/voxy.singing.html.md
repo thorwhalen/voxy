@@ -120,7 +120,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 What `sing` and `convert_singing` call.
 
-### *class* voxy.singing.SingingWorker(backend, , init=None, threads=None, rootdir=None, env_vars=None, auto_setup=True)
+### *class* voxy.singing.SingingWorker(backend, `*`, init=None, threads=None, rootdir=None, env_vars=None, auto_setup=True)
 
 Bases: [`WorkerGenerate`](voxy.local_clone.html.md#voxy.local_clone.WorkerGenerate)
 
@@ -138,7 +138,7 @@ loaded, about 6 GB for SoulX, until this is called or the process ends).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.singing.convert_singing(audio, , voice=None, backend='soulx', output_path=None, transpose='fit_voice', model=None, models=None, voices=None, \*\*params)
+### voxy.singing.convert_singing(audio, `*`, voice=None, backend='soulx', output_path=None, transpose='fit_voice', model=None, models=None, voices=None, \*\*params)
 
 Re-voice the sung `audio` in `voice`, keeping its melody, words and timing.
 
@@ -153,21 +153,21 @@ Re-voice the sung `audio` in `voice`, keeping its melody, words and timing.
 * **Return type:**
   [`Speech`](voxy.base.html.md#voxy.base.Speech)
 
-### voxy.singing.get_singing_model(backend='soulx', , models=None)
+### voxy.singing.get_singing_model(backend='soulx', `*`, models=None)
 
 The (cached) model of `backend`; `models` replaces the shared cache.
 
 * **Return type:**
   [`SingingModel`](#voxy.singing.SingingModel)
 
-### voxy.singing.register_singing_backend(backend, , replace=True)
+### voxy.singing.register_singing_backend(backend, `*`, replace=True)
 
 Add a singing backend (`replace=False` keeps one already registered).
 
 * **Return type:**
   [`SingingBackend`](#voxy.singing.SingingBackend)
 
-### voxy.singing.resolve_singing_voice(voice, , backend='soulx', voices=None)
+### voxy.singing.resolve_singing_voice(voice, `*`, backend='soulx', voices=None)
 
 The singing voice `voice` names: a profile as is; a library name or alias
 (its `backend` profile); a path to a sung clip (for conversion); None, the
@@ -176,7 +176,7 @@ synthetic voice.
 * **Return type:**
   [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile)
 
-### voxy.singing.sing(score, lyrics=None, , voice=None, backend='soulx', output_path=None, transpose=0, language='English', track=None, channel=None, part=None, verse=None, score_voice=None, chords=None, model=None, models=None, voices=None, \*\*params)
+### voxy.singing.sing(score, lyrics=None, `*`, voice=None, backend='soulx', output_path=None, transpose=0, language='English', track=None, channel=None, part=None, verse=None, score_voice=None, chords=None, model=None, models=None, voices=None, \*\*params)
 
 Sing `score` with `lyrics` in `voice` and return the audio (`.save(path)`).
 
@@ -224,7 +224,7 @@ Every singing backend, by name (the built-in ones registered first).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`SingingBackend`](#voxy.singing.SingingBackend)]
 
-### voxy.singing.singing_voice(audio, score=None, lyrics=None, , backend='soulx', sample_rate=24000, name='singing-voices', rootdir=None, track=None, channel=None, part=None, verse=None, score_voice=None, chords=None, \*\*metadata)
+### voxy.singing.singing_voice(audio, score=None, lyrics=None, `*`, backend='soulx', sample_rate=24000, name='singing-voices', rootdir=None, track=None, channel=None, part=None, verse=None, score_voice=None, chords=None, \*\*metadata)
 
 A singing voice: a sung clip, and (for synthesis) the score it sings.
 
@@ -258,7 +258,7 @@ The profile’s `segment` is plain data (`prompt_audio` path, `prompt_notes`),
 so it can be saved in the voice library: `voxy.save_voice(name, voice,
 consent=...)`.
 
-### voxy.singing.synthetic_singing_voice(preset='high', , backend='soulx')
+### voxy.singing.synthetic_singing_voice(preset='high', `*`, backend='soulx')
 
 A voice that belongs to no one: a formant synthesiser singing “la” on a short
 phrase (`voxy.formant_singer`), rendered once into voxy’s cache (the file is

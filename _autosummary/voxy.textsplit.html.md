@@ -40,7 +40,7 @@ The sentences of `paragraph` (whitespace normalised).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### voxy.textsplit.split_text(text, , max_chars=300)
+### voxy.textsplit.split_text(text, `*`, max_chars=300)
 
 Paragraphs of chunks: `[[chunk, ...], ...]`, each chunk at most `max_chars`.
 

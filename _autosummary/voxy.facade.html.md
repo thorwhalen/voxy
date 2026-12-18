@@ -54,7 +54,7 @@ Forget cached models (e.g. after changing keys or settings).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### voxy.facade.get_speech_model(backend=None, , models=None)
+### voxy.facade.get_speech_model(backend=None, `*`, models=None)
 
 The (cached) model for `backend`; `models` replaces the shared cache.
 
@@ -68,7 +68,7 @@ Whether `text` carries inline delivery directions (`[dryly]`, `[beat]`).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### voxy.facade.list_voices(backend=None, , voices=None, model=None, models=None, \*\*kwargs)
+### voxy.facade.list_voices(backend=None, `*`, voices=None, model=None, models=None, \*\*kwargs)
 
 Our named voices (`backend=None`), or the voices a backend offers.
 
@@ -82,7 +82,7 @@ Our named voices (`backend=None`), or the voices a backend offers.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`VoiceInfo`](voxy.base.html.md#voxy.base.VoiceInfo)]
 
-### voxy.facade.resolve_voice(voice, , backend=None, voices=None, use_library=True)
+### voxy.facade.resolve_voice(voice, `*`, backend=None, voices=None, use_library=True)
 
 `(backend, voice)` to synthesize with (see the module docstring for the rules).
 
@@ -100,7 +100,7 @@ Our named voices (`backend=None`), or the voices a backend offers.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`VoiceProfile`](voxy.base.html.md#voxy.base.VoiceProfile) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
-### voxy.facade.speech_to_speech(audio, voice=None, , backend='elevenlabs', output_path=None, voices=None, model=None, models=None, use_library=True, directions='auto', instruction=None, cache=None, validate=None, \*\*kwargs)
+### voxy.facade.speech_to_speech(audio, voice=None, `*`, backend='elevenlabs', output_path=None, voices=None, model=None, models=None, use_library=True, directions='auto', instruction=None, cache=None, validate=None, \*\*kwargs)
 
 Voice changer: re-speak `audio` in `voice`, keeping its timing and intonation.
 
@@ -112,7 +112,7 @@ narrator’s voice, splice.
 * **Return type:**
   [`Speech`](voxy.base.html.md#voxy.base.Speech)
 
-### voxy.facade.text_to_speech(text, voice=None, , backend=None, output_path=None, voices=None, model=None, models=None, use_library=True, directions='auto', instruction=None, cache=None, validate=None, language=None, \*\*kwargs)
+### voxy.facade.text_to_speech(text, voice=None, `*`, backend=None, output_path=None, voices=None, model=None, models=None, use_library=True, directions='auto', instruction=None, cache=None, validate=None, language=None, \*\*kwargs)
 
 Speak `text` in `voice` and return the encoded audio (`.save(path)`).
 
@@ -165,7 +165,7 @@ compressed format asked for, e.g. mp3, through ffmpeg)
 * **Return type:**
   [`Speech`](voxy.base.html.md#voxy.base.Speech)
 
-### voxy.facade.voice_id(name, , backend='elevenlabs', voices=None)
+### voxy.facade.voice_id(name, `*`, backend='elevenlabs', voices=None)
 
 The provider’s id for library voice `name` (for code that calls a provider).
 

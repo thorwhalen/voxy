@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-04 14:10 UTC** from commit <a href="https://github.com/thorwhalen/voxy/commit/308adc00af6423de52a74970e8fd12289b1ffe4e"><code>308adc0</code></a> on branch <code>main</code>, for **voxy 0.0.84** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-18 19:51 UTC** from commit <a href="https://github.com/thorwhalen/voxy/commit/f7c66c64cc39b2575f56de8fda096b8a059f83f7"><code>f7c66c6</code></a> on branch <code>main</code>, for **voxy 0.0.85** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/voxy/commit/308adc00af6423de52a74970e8fd12289b1ffe4e"><code>308adc00af6423de52a74970e8fd12289b1ffe4e</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/voxy/commit/f7c66c64cc39b2575f56de8fda096b8a059f83f7"><code>f7c66c64cc39b2575f56de8fda096b8a059f83f7</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>thorwhalen/voxy</code> |
-| Run | <a href="https://github.com/thorwhalen/voxy/actions/runs/47350627110">47350627110</a> |
+| Run | <a href="https://github.com/thorwhalen/voxy/actions/runs/50375151253">50375151253</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>308adc00af6423de52a74970e8fd12289b1ffe4e</code> (in the history of the built commit) |
+| Event commit | <code>f7c66c64cc39b2575f56de8fda096b8a059f83f7</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/voxy/0.0.84/">0.0.84</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/voxy/0.0.85/">0.0.85</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 308adc00af6423de52a74970e8fd12289b1ffe4e
+git checkout f7c66c64cc39b2575f56de8fda096b8a059f83f7
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -235,7 +235,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Data class to store voice cloning information.
 
-### voxy.base.audio_to_text(audio_input, model_size='base', , sample_rate=None)
+### voxy.base.audio_to_text(audio_input, model_size='base', `*`, sample_rate=None)
 
 Transcribe audio to text using Whisper.
 
@@ -358,14 +358,14 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### voxy.base.optional_import(module, , package='voxy', extra=None, extras={'audiate': 'singing', 'huggingface_hub': 'local', 'torch': 'local', 'torchaudio': 'local', 'whisper': 'transcription'})
+### voxy.base.optional_import(module, `*`, package='voxy', extra=None, extras={'audiate': 'singing', 'huggingface_hub': 'local', 'torch': 'local', 'torchaudio': 'local', 'whisper': 'transcription'})
 
 `optional_import(module)`: the module, or an ImportError naming the voxy extra.
 
 * **Return type:**
   [`ModuleType`](https://docs.python.org/3/library/types.html#types.ModuleType)
 
-### voxy.base.register_speech_model(name, factory, , overwrite=False)
+### voxy.base.register_speech_model(name, factory, `*`, overwrite=False)
 
 Register a backend (a class or `**kwargs -> SpeechModel` callable).
 

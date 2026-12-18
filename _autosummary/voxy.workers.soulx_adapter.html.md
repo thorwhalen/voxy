@@ -71,14 +71,14 @@ The two singers; loading one frees the other (2.8 GB each, about 6 GB in use).
 Joins the words sung on one note (an elision) in a `text` token; voxy.soulx
 writes it (its `WORD_JOINER`).
 
-### voxy.workers.soulx_adapter.convert(state, , audio, prompt_audio, out_path, auto_shift=True, pitch_shift=0, n_steps=None, cfg=None, seed=None, peak=0.95)
+### voxy.workers.soulx_adapter.convert(state, `*`, audio, prompt_audio, out_path, auto_shift=True, pitch_shift=0, n_steps=None, cfg=None, seed=None, peak=0.95)
 
 SVC: re-voice the sung `audio` with the timbre of `prompt_audio`.
 
 `auto_shift` moves the melody into the prompt voice’s register (the shift
 used is returned); `pitch_shift` sets it in semitones instead.
 
-### voxy.workers.soulx_adapter.f0(state, , audio, out_path=None)
+### voxy.workers.soulx_adapter.f0(state, `*`, audio, out_path=None)
 
 RMVPE F0 of `audio` on SoulX’s 20 ms grid (Hz, 0 when unvoiced).
 
@@ -86,7 +86,7 @@ RMVPE F0 of `audio` on SoulX’s 20 ms grid (Hz, 0 when unvoiced).
 
 `meta` with each empty `phoneme` field filled from its `text` (English).
 
-### voxy.workers.soulx_adapter.load(, repo_dir, weights=None, preprocess=None, weights_dir=None, preprocess_dir=None, device='auto', preload=())
+### voxy.workers.soulx_adapter.load(`*`, repo_dir, weights=None, preprocess=None, weights_dir=None, preprocess_dir=None, device='auto', preload=())
 
 Get ready to sing (models load on first use, or now for those in `preload`).
 
@@ -106,7 +106,7 @@ SoulX’s token for an English word: `en_` and its ARPAbet phones joined by ‘-
 The words of an elision (`me+and`, sung on one note) are phonemized one by
 one and their phones joined into the one token.
 
-### voxy.workers.soulx_adapter.sing(state, , meta, prompt_audio, prompt_meta, out_path, control='score', auto_shift=False, pitch_shift=0, n_steps=None, cfg=None, seed=None, peak=0.95, fade_s=0.02)
+### voxy.workers.soulx_adapter.sing(state, `*`, meta, prompt_audio, prompt_meta, out_path, control='score', auto_shift=False, pitch_shift=0, n_steps=None, cfg=None, seed=None, peak=0.95, fade_s=0.02)
 
 SVS: sing `meta` in the voice of `prompt_audio`, into `out_path`.
 
@@ -116,6 +116,6 @@ SVS: sing `meta` in the voice of `prompt_audio`, into `out_path`.
 score of several segments. Each segment is placed at its `time[0]`, with
 `fade_s` fades where segments meet.
 
-### voxy.workers.soulx_adapter.unload(state, , component)
+### voxy.workers.soulx_adapter.unload(state, `*`, component)
 
 Free one component’s weights; returns what stays loaded.

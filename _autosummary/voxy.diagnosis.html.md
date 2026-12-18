@@ -77,7 +77,7 @@ Stable ID from backend, init, params and reference (not the text).
 True
 ```
 
-### voxy.diagnosis.annoquest_request(results, , request_id, page_url, title, intro='', api_url='/api/annoquest', appendix=None, prompt='How much does this sound like the real voice, and how natural is it?')
+### voxy.diagnosis.annoquest_request(results, `*`, request_id, page_url, title, intro='', api_url='/api/annoquest', appendix=None, prompt='How much does this sound like the real voice, and how natural is it?')
 
 The annoquest request a `notes_sink` page reports to: one item per variant
 (a 1-5 rating and a note), so the owner page reads the saved notes per listener.
@@ -100,7 +100,7 @@ The display name of a backend (its key when it has none).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### voxy.diagnosis.build_page(results, out_dir, , title='Voice diagnosis', text='', references=None, intro='', appendix=None, backend_notes=None, notes_sink=None, noindex=False)
+### voxy.diagnosis.build_page(results, out_dir, `*`, title='Voice diagnosis', text='', references=None, intro='', appendix=None, backend_notes=None, notes_sink=None, noindex=False)
 
 Write `out_dir/index.html`: one card per variant, grouped by backend.
 
@@ -119,7 +119,7 @@ Write `out_dir/index.html`: one card per variant, grouped by backend.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### voxy.diagnosis.expand_grid(grid, , references=('',))
+### voxy.diagnosis.expand_grid(grid, `*`, references=('',))
 
 Variants from grid rows: list values are swept (cartesian product), scalars fixed.
 

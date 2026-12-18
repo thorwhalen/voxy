@@ -151,7 +151,7 @@ A dialect taking a natural-language instruction in the option `param`.
 * **Return type:**
   [`Dialect`](#voxy.direction.Dialect)
 
-### voxy.direction.plan_directions(text, dialect, , instruction=None)
+### voxy.direction.plan_directions(text, dialect, `*`, instruction=None)
 
 The requests that say `text` in `dialect` (see the module docstring).
 

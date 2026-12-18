@@ -16,7 +16,7 @@ imported lazily (`pip install 'voxy[fal]'`).
 | [`FalSpeechModel`](#voxy.fal_model.FalSpeechModel)(\*[, quality, model_id, tts, ...])   | fal.ai text-to-speech (through falaw) as a voxy backend.   |
 |------------------------------------------------------------------------------------------------------|------------------------------------------------------------|
 
-### *class* voxy.fal_model.FalSpeechModel(, quality='balanced', model_id=None, tts=None, fetch=None)
+### *class* voxy.fal_model.FalSpeechModel(`*`, quality='balanced', model_id=None, tts=None, fetch=None)
 
 Bases: [`SpeechModel`](voxy.base.html.md#voxy.base.SpeechModel)
 

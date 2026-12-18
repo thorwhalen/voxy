@@ -177,7 +177,7 @@ Write the WAV to `path`.
 * **Return type:**
   `ndarray`
 
-### voxy.splice.crossfade_join(head, middle, tail, , fade)
+### voxy.splice.crossfade_join(head, middle, tail, `*`, fade)
 
 `(head + middle + tail, where middle starts in it)`, with linear crossfades
 of up to `fade` samples at each join (shorter where a piece is too short; none
@@ -195,7 +195,7 @@ at an edge of the audio).
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### voxy.splice.cut_points(samples, sample_rate, words, first, last, , max_margin=0.25, snap=0.08)
+### voxy.splice.cut_points(samples, sample_rate, words, first, last, `*`, max_margin=0.25, snap=0.08)
 
 Where to cut (s): the quietest moment before `words[first]` and after
 `words[last]`, searched in the gap to the neighbouring word (up to
@@ -213,7 +213,7 @@ edge of the audio is cut at that edge.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### voxy.splice.edge_pauses(samples, sample_rate, , quiet_db=None, drop_db=25.0)
+### voxy.splice.edge_pauses(samples, sample_rate, `*`, quiet_db=None, drop_db=25.0)
 
 Seconds of pause at the start and at the end of `samples`: frames at or below
 `quiet_db` when given (e.g. the recording’s floor plus a margin), else more than
@@ -228,7 +228,7 @@ Seconds of pause at the start and at the end of `samples`: frames at or below
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### voxy.splice.find_phrase(words, phrase, , occurrence=0)
+### voxy.splice.find_phrase(words, phrase, `*`, occurrence=0)
 
 Indices `(first, last)` of the `occurrence`-th run of ASR words saying `phrase`.
 
@@ -241,7 +241,7 @@ Indices `(first, last)` of the `occurrence`-th run of ASR words saying `phrase`.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### voxy.splice.heard_check(, transcriber=None, context=1.0, heard_as=None)
+### voxy.splice.heard_check(`*`, transcriber=None, context=1.0, heard_as=None)
 
 A check: are the new words transcribed where they were spliced in, and the old gone?
 
@@ -268,7 +268,7 @@ and not at all when the new phrase contains it.
 * **Return type:**
   `ndarray`
 
-### voxy.splice.quiet_background(samples, sample_rate, length, , share=0.05, drop_db=20.0, spread_db=6.0)
+### voxy.splice.quiet_background(samples, sample_rate, length, `*`, share=0.05, drop_db=20.0, spread_db=6.0)
 
 `length` samples of the recording’s background, or `None` when it has none
 quiet enough to trust.
@@ -294,7 +294,7 @@ None
 * **Return type:**
   `ndarray` | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.splice.quietest(samples, sample_rate, lo, hi, , tolerance_db=1.0, fallback=None)
+### voxy.splice.quietest(samples, sample_rate, lo, hi, `*`, tolerance_db=1.0, fallback=None)
 
 The time (s) of the quietest frame in `[lo, hi]`; of equally quiet frames
 (within `tolerance_db`), the one nearest the middle of the window. When no
@@ -360,7 +360,7 @@ Replace the spoken phrase `old` with `new`, rendered in `voice`.
 * **Return type:**
   [`Replacement`](#voxy.splice.Replacement)
 
-### voxy.splice.speech_level(samples, sample_rate, , margin_db=20.0)
+### voxy.splice.speech_level(samples, sample_rate, `*`, margin_db=20.0)
 
 RMS of the loud frames (within `margin_db` of the loudest), so that pauses
 do not lower it; plain RMS when there is no full frame.
@@ -374,7 +374,7 @@ do not lower it; plain RMS when there is no full frame.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### voxy.splice.tts_render(voice=None, , backend=None, voices=None, use_library=True, model=None, \*\*tts_kwargs)
+### voxy.splice.tts_render(voice=None, `*`, backend=None, voices=None, use_library=True, model=None, \*\*tts_kwargs)
 
 A `render` speaking the text with `voxy.text_to_speech` in `voice`.
 
@@ -387,7 +387,7 @@ compressed get a WAV/PCM format (`DFLT_RENDER_FORMATS`) unless
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
 
-### voxy.splice.voice_check(, embed=None, min_similarity=None, window=None)
+### voxy.splice.voice_check(`*`, embed=None, min_similarity=None, window=None)
 
 A check: does the new phrase sound like the rest of the recording’s speaker?
 

@@ -38,7 +38,7 @@ means passing a different `MutableMapping`. Folders are created on first write.
 | [`voxy_cache_dir`](#voxy.stores.voxy_cache_dir)(\*parts)                   | Intermediates (worker scratch audio, logs): `$VOXY_CACHE_DIR` or `~/.cache/voxy`. |
 | [`voxy_data_dir`](#voxy.stores.voxy_data_dir)()                           | The data root: `$VOXY_DATA_DIR` if set, else the platform's app-data folder.      |
 
-### voxy.stores.audio_store(kind, voice, , rootdir=None)
+### voxy.stores.audio_store(kind, voice, `*`, rootdir=None)
 
 Audio files of one voice and kind, `filename -> bytes`.
 
@@ -75,21 +75,21 @@ The folder for one kind of data, optionally a subfolder (not created here).
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### voxy.stores.samples_store(voice, , rootdir=None)
+### voxy.stores.samples_store(voice, `*`, rootdir=None)
 
 The prepared samples a clone of `voice` is made from.
 
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
-### voxy.stores.sources_store(voice, , rootdir=None)
+### voxy.stores.sources_store(voice, `*`, rootdir=None)
 
 The raw source media `voice`’s samples were cut from.
 
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
-### voxy.stores.voices_store(, rootdir=None)
+### voxy.stores.voices_store(`*`, rootdir=None)
 
 Voice records, `name -> dict`, as `voices/{name}.json` (other files ignored).
 

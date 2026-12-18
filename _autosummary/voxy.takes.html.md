@@ -91,7 +91,7 @@ Segments and their takes over a byte store.
   * **synthesize** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Speech`](voxy.base.html.md#voxy.base.Speech)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `(text, voice, **options) -> Speech` used by [`speak()`](#voxy.takes.Takes.speak)
     when the call gives none (default voxy’s `text_to_speech`).
 
-#### add(speech, , text, backend, voice, model=None, settings=None, duration=None)
+#### add(speech, `*`, text, backend, voice, model=None, settings=None, duration=None)
 
 Keep `speech` as a new take of its segment (made if new); return it.
 
@@ -105,7 +105,7 @@ The take renders use: the pinned one, else `choose(takes)`; None if none.
 * **Return type:**
   [`Take`](#voxy.takes.Take) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### *static* key(text, , backend, voice, model=None, settings=None)
+#### *static* key(text, `*`, backend, voice, model=None, settings=None)
 
 The segment’s key: a hash of everything that reaches the audio.
 
@@ -122,7 +122,7 @@ False
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### missing(texts, , backend, voice, model=None, settings=None)
+#### missing(texts, `*`, backend, voice, model=None, settings=None)
 
 The texts with no take yet: what [`speak()`](#voxy.takes.Takes.speak) would render (and bill).
 
@@ -149,7 +149,7 @@ The segment record: text, backend, voice, model, settings, takes, pinned.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-#### speak(text, , backend, voice, model=None, settings=None, synthesize=None, new_take=False)
+#### speak(text, `*`, backend, voice, model=None, settings=None, synthesize=None, new_take=False)
 
 The segment’s chosen take, rendering (and keeping) one only if it has none.
 
@@ -189,7 +189,7 @@ The most recent take (the default chooser).
 * **Return type:**
   [`Take`](#voxy.takes.Take)
 
-### voxy.takes.segment_key(text, , backend, voice, model=None, settings=None)
+### voxy.takes.segment_key(text, `*`, backend, voice, model=None, settings=None)
 
 The segment’s key: a hash of everything that reaches the audio.
 
@@ -206,7 +206,7 @@ False
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### voxy.takes.takes_store(, rootdir=None)
+### voxy.takes.takes_store(`*`, rootdir=None)
 
 The default byte store: `takes/` under the voxy data root (folders made on write).
 

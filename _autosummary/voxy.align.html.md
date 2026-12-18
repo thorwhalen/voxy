@@ -119,7 +119,7 @@ alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#col
 
 alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[…], [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[dict | None]]
 
-### voxy.align.align_long(audio, text, , heard=None, run=None, language=None, max_stretch_s=25.0, min_score=0.5, pad_s=0.3)
+### voxy.align.align_long(audio, text, `*`, heard=None, run=None, language=None, max_stretch_s=25.0, min_score=0.5, pad_s=0.3)
 
 [`force_align()`](#voxy.align.force_align) for a recording of any length (a whole episode).
 
@@ -166,7 +166,7 @@ Stop the aligner workers (free their memory).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.align.force_align(audio, text, , start=None, end=None, run=None)
+### voxy.align.force_align(audio, text, `*`, start=None, end=None, run=None)
 
 Each word of `text`, in order, with its `start`, `end` (s), `score` (mean
 character confidence) and `chars` (`char`, `start`, `end`, `score`).
@@ -188,7 +188,7 @@ A word with no letter the aligner knows (a number, a symbol) is placed as one
 there. Audio over 30 s is refused by the default aligner: align in stretches. A
 run that returns None for a word gives `start`/`end` None.
 
-### voxy.align.plan_stretches(n_words, anchor_times, duration, , max_stretch_s=25.0, min_gap_s=0.25, edge_s=1.0, transparent=frozenset({}))
+### voxy.align.plan_stretches(n_words, anchor_times, duration, `*`, max_stretch_s=25.0, min_gap_s=0.25, edge_s=1.0, transparent=frozenset({}))
 
 Cut `n_words` text words, `[0, duration)` s of audio, into stretches.
 
@@ -213,7 +213,7 @@ is marked `too_long` (the default aligner refuses it), never cut on a guess.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### voxy.align.which_said(audio, candidates, , start=None, end=None, run=None, decisive_margin=1.0)
+### voxy.align.which_said(audio, candidates, `*`, start=None, end=None, run=None, decisive_margin=1.0)
 
 The `candidates` (texts) ranked by how well the audio supports each, best first:
 `[{"text", "score", "margin", "decisive"}]`: `score` the aligner’s
@@ -237,14 +237,14 @@ which `decisive` flags. Candidates are spelled in letters (numbers spelled out).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### voxy.align.worker_run(, model='MMS_FA', threads=None, rootdir=None)
+### voxy.align.worker_run(`*`, model='MMS_FA', threads=None, rootdir=None)
 
 The default `run`: the aligner adapter in its own environment.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]]
 
-### voxy.align.worker_score(, model='MMS_FA', threads=None, rootdir=None)
+### voxy.align.worker_score(`*`, model='MMS_FA', threads=None, rootdir=None)
 
 The default scorer for `which_said`: the aligner adapter’s `score`.
 

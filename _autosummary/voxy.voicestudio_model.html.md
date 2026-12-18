@@ -22,7 +22,7 @@ is injectable, so tests (and other VoiceStudio architectures) never load weights
 | [`VoiceStudioSpeechModel`](#voxy.voicestudio_model.VoiceStudioSpeechModel)(\*[, model_id, ...])   | VoiceStudio (description-prompted TTS) as a voxy backend.   |
 |------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
 
-### *class* voxy.voicestudio_model.VoiceStudioSpeechModel(, model_id='parler-tts/parler-tts-mini-v1', device='cpu', generate=None)
+### *class* voxy.voicestudio_model.VoiceStudioSpeechModel(`*`, model_id='parler-tts/parler-tts-mini-v1', device='cpu', generate=None)
 
 Bases: [`SpeechModel`](voxy.base.html.md#voxy.base.SpeechModel)
 
@@ -33,7 +33,7 @@ VoiceStudio (description-prompted TTS) as a voxy backend.
   * **device** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Torch device for the default `generate`.
   * **generate** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `(text, description) -> (waveform, sample_rate)` (tests inject a fake).
 
-#### design_voice(description, , speaker_id=0, \*\*\_)
+#### design_voice(description, `*`, speaker_id=0, \*\*\_)
 
 A profile for a voice described in words (no model call, nothing stored remotely).
 

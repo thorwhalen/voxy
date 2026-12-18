@@ -84,7 +84,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 An engine kept returning takes that failed validation (never cached).
 
-### voxy.speech_cache.cached_synthesizer(model, cache, , validate=None, retries=2)
+### voxy.speech_cache.cached_synthesizer(model, cache, `*`, validate=None, retries=2)
 
 `model.synthesize`, served from `cache` when the same request was made before.
 
@@ -111,7 +111,7 @@ a mapping: used as is.
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.speech_cache.speaking_rate_check(speech, text, , min_chars_per_s=7.0, max_chars_per_s=30.0, min_chars=60)
+### voxy.speech_cache.speaking_rate_check(speech, text, `*`, min_chars_per_s=7.0, max_chars_per_s=30.0, min_chars=60)
 
 A problem description if `speech` cannot be `text` spoken, else `None`.
 
@@ -128,7 +128,7 @@ The cache key: a SHA-256 over backend, model settings, voice, text and options.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### voxy.speech_cache.validated(synthesize, validate, , retries=2)
+### voxy.speech_cache.validated(synthesize, validate, `*`, retries=2)
 
 `synthesize` that re-asks (up to `retries` times) while `validate(speech, text)`
 reports a problem, then raises [`TakeRejected`](#voxy.speech_cache.TakeRejected).

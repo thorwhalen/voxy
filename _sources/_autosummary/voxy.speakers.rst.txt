@@ -16,25 +16,34 @@ voxy.speakers
       DFLT_DIP_SIMILARITY
       DFLT_SMOOTH_WINDOWS
       DFLT_MIN_TURN_SECONDS
+      DFLT_ID_WINDOW_SECONDS
+      DFLT_MIN_PRINT_TURN_SECONDS
+      DFLT_IDENTIFY_SIMILARITY
    
    .. rubric:: Functions
 
    .. autosummary::
    
       close_speaker
+      cluster_prints
       dominant_centroid
       embed_windows
       foreign_spans
       loud_mask
       mark_speaker
+      match_prints
       smooth
+      solo_spans
       speaker_filter
+      turn_rows
       turn_similarity
+      unit
       voice_print
    
    .. rubric:: Classes
 
    .. autosummary::
    
+      ClusterPrint
       Windows
    

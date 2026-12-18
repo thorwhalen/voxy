@@ -31,7 +31,7 @@ divide every stem by one common factor.
 * **Type:**
   Demucs’s guard against clipping
 
-### voxy.workers.demucs_adapter.separate(state, , audio, out_dir, stem='vocals', sample_rate=None, shifts=1, overlap=0.25, clip_mode='rescale', subtype='PCM_16')
+### voxy.workers.demucs_adapter.separate(state, `*`, audio, out_dir, stem='vocals', sample_rate=None, shifts=1, overlap=0.25, clip_mode='rescale', subtype='PCM_16')
 
 Write `<stem>.wav` and `rest.wav` (the input minus the voice) into `out_dir`.
 

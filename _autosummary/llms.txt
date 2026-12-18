@@ -2,7 +2,6 @@
 
 > Facade for voice generation: speech synthesis in any voice, cloning and designing voices
 
-
 ## Pages in this subsection
 
 - [voxy](voxy.html.md): Facade for voice generation: speech synthesis in any voice, cloning and designing voices,
@@ -11,7 +10,7 @@
 - [voxy.base](voxy.base.html.md): Voxy: A flexible speech synthesis and voice cloning module.
 - [voxy.benchmarks](voxy.benchmarks.html.md): Published benchmarks of the cloning backends, kept as data, rendered as tables and charts.
 - [voxy.diagnosis](voxy.diagnosis.html.md): Diagnosis pages: render one text through a grid of (model x parameters), listen side by side.
-- [voxy.direction](voxy.direction.html.md): Delivery directions: one way to write &#42;how&#42; a line is said, rendered for whatever voice says it.
+- [voxy.direction](voxy.direction.html.md): Delivery directions: one way to write how a line is said, rendered for whatever voice says it.
 - [voxy.elevenlabs_model](voxy.elevenlabs_model.html.md): ElevenLabs backend for voxy: instant voice cloning and synthesis through the API.
 - [voxy.envs](voxy.envs.html.md): Isolated Python environments for backends whose dependencies clash with yours.
 - [voxy.facade](voxy.facade.html.md): Voice generation in one call, whatever the service behind it.
@@ -27,7 +26,7 @@
 - [voxy.plan](voxy.plan.html.md): The requests one model needs for a directed text: the text and options of each, and the
 - [voxy.pronounce](voxy.pronounce.html.md): Checking, in the audio, which reading of a flagged word a render used.
 - [voxy.refprep](voxy.refprep.html.md): Prepare a speaker’s recordings for cloning and fine-tuning: clean, cut, transcribe, score.
-- [voxy.say_model](voxy.say_model.html.md): Local speech with the macOS &#96;say&#96; command: free, offline, no API key, no deps.
+- [voxy.say_model](voxy.say_model.html.md): Local speech with the macOS say command: free, offline, no API key, no deps.
 - [voxy.score](voxy.score.html.md): Scores for singing: the notes of a melody (pitch, timing, word) in the form voxy’s
 - [voxy.script](voxy.script.html.md): Render a cast script: text segments, each read by its own voice, one audio file per section.
 - [voxy.separate](voxy.separate.html.md): Split a recording into the voice and the rest (music, noise) before using the voice.
@@ -37,14 +36,15 @@
 - [voxy.speech_cache](voxy.speech_cache.html.md): A content-addressed cache of synthesized speech, so re-rendering unchanged text is free.
 - [voxy.speechtext](voxy.speechtext.html.md): Display text vs speech text, and spotting words a model may misread.
 - [voxy.splice](voxy.splice.html.md): Correct words in a recording, in the speaker’s voice: find, render, splice, check.
-- [voxy.stores](voxy.stores.html.md): Where voxy keeps its data: voice records and audio, as &#96;MutableMapping&#96; stores.
+- [voxy.stores](voxy.stores.html.md): Where voxy keeps its data: voice records and audio, as MutableMapping stores.
 - [voxy.takes](voxy.takes.html.md): Takes: spoken clips kept for good, so a text said once in a voice is never paid for twice.
 - [voxy.textsplit](voxy.textsplit.html.md): Split long text (a chapter) into chunks a speech model can say in one breath.
+- [voxy.voiceprints](voxy.voiceprints.html.md): Voice prints of known people, keyed by their acquaint id, behind a consent gate.
 - [voxy.voicestudio_model](voxy.voicestudio_model.html.md): Local description-prompted speech through VoiceStudio (Parler-TTS and friends).
 - [voxy.wavutil](voxy.wavutil.html.md): Mono PCM WAV in and out as float arrays, plus the few edits narration needs.
 - [voxy.worker](voxy.worker.html.md): Talk to a model running in another Python environment, as if it were local.
-- [voxy.workers](voxy.workers.html.md): Backend adapters run by &#96;voxy.worker&#96; inside each backend’s own environment.
-- [voxy.workers.align_adapter](voxy.workers.align_adapter.html.md): Forced alignment with torchaudio’s &#96;MMS_FA&#96; bundle (Meta’s multilingual CTC
+- [voxy.workers](voxy.workers.html.md): Backend adapters run by voxy.worker inside each backend’s own environment.
+- [voxy.workers.align_adapter](voxy.workers.align_adapter.html.md): Forced alignment with torchaudio’s MMS_FA bundle (Meta’s multilingual CTC
 - [voxy.workers.asr_adapter](voxy.workers.asr_adapter.html.md): Speech recognition with timed words (scribed’s faster-whisper backend), for reference prep.
 - [voxy.workers.chatterbox_adapter](voxy.workers.chatterbox_adapter.html.md): Chatterbox (Resemble AI): ‘original’ (emotion exaggeration, CFG), ‘turbo’ (faster), or
 - [voxy.workers.demucs_adapter](voxy.workers.demucs_adapter.html.md): Demucs (Meta, MIT): split a recording into a voice stem and the rest (music, noise).

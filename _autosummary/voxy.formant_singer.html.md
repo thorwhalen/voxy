@@ -50,7 +50,7 @@ Glide between notes (time constant of a one-pole smoother, run both ways).
 
 Bump when the synthesis changes, so cached renders are made again.
 
-### voxy.formant_singer.sing_la(notes, , sample_rate=24000, preset='high', tail_s=0.4, seed=0)
+### voxy.formant_singer.sing_la(notes, `*`, sample_rate=24000, preset='high', tail_s=0.4, seed=0)
 
 Mono float32 samples of “la” sung on `notes` (silence before the first note,
 `tail_s` after the last), peaking at 0.8.

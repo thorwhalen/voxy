@@ -21,6 +21,6 @@ the recogniser’s padding symbol.
 * **Type:**
   The CTC blank
 
-### voxy.workers.phonemes_adapter.phonemize(state, , texts, language='fr-fr')
+### voxy.workers.phonemes_adapter.phonemize(state, `*`, texts, language='fr-fr')
 
 espeak IPA of each text (the symbols the recogniser was trained on), stress marks kept.

@@ -84,7 +84,7 @@ A rest longer than this ends a segment.
 Upstream’s inference pins (its requirements.txt minus the preprocessing, web UI
 and training stacks).
 
-### *class* voxy.soulx.SoulXSingingModel(, run=None, init=None, threads=None, rootdir=None, auto_setup=True, env_vars=None)
+### *class* voxy.soulx.SoulXSingingModel(`*`, run=None, init=None, threads=None, rootdir=None, auto_setup=True, env_vars=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -109,14 +109,14 @@ Stop the worker (free the weights).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### convert(audio, voice, , transpose='fit_voice', \*\*params)
+#### convert(audio, voice, `*`, transpose='fit_voice', \*\*params)
 
 Re-voice the sung clip at `audio` with `voice`’s timbre.
 
 * **Return type:**
   [`Speech`](voxy.base.html.md#voxy.base.Speech)
 
-#### sing(notes, voice, , transpose=0, language='English', \*\*params)
+#### sing(notes, voice, `*`, transpose=0, language='English', \*\*params)
 
 Sing `notes` (with words) in `voice` (a clip and the notes it sings).
 
@@ -145,7 +145,7 @@ so a long song would change key between segments; voxy computes it once.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### voxy.soulx.soulx_metadata(notes, , name='target', language='English', lead_s=0.3, tail_s=0.4, min_rest_s=0.2, split_rest_s=2.0, max_segment_s=30.0)
+### voxy.soulx.soulx_metadata(notes, `*`, name='target', language='English', lead_s=0.3, tail_s=0.4, min_rest_s=0.2, split_rest_s=2.0, max_segment_s=30.0)
 
 SoulX-Singer metadata (segments, phonemes left empty) for sung `notes`.
 
@@ -156,7 +156,7 @@ longer than `split_rest_s` or before it would pass `max_segment_s`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### voxy.soulx.soulx_prompt_metadata(notes, , language='English', tail_s=0.0, min_rest_s=0.2)
+### voxy.soulx.soulx_prompt_metadata(notes, `*`, language='English', tail_s=0.0, min_rest_s=0.2)
 
 The one-segment metadata of a prompt clip whose notes are `notes`, at the
 clip’s own times (SoulX crops the clip to the metadata’s length).

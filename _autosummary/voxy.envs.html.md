@@ -133,21 +133,21 @@ in voxy’s models folder ([`git_source_dir()`](#voxy.envs.git_source_dir)).
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### voxy.envs.env_dir(spec, , rootdir=None)
+### voxy.envs.env_dir(spec, `*`, rootdir=None)
 
 The folder of `spec`’s environment (not created here).
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### voxy.envs.env_python(spec, , rootdir=None)
+### voxy.envs.env_python(spec, `*`, rootdir=None)
 
 The interpreter of `spec`’s environment (it may not exist yet).
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### voxy.envs.git_source_dir(source, name, , rootdir=None)
+### voxy.envs.git_source_dir(source, name, `*`, rootdir=None)
 
 Where `source` is checked out for backend `name` (not created here).
 
@@ -159,7 +159,7 @@ Where `source` is checked out for backend `name` (not created here).
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### voxy.envs.is_env_ready(spec, , rootdir=None)
+### voxy.envs.is_env_ready(spec, `*`, rootdir=None)
 
 True if the environment exists and was built from this exact spec.
 
@@ -185,14 +185,14 @@ Where weights live (`models/`, or a subfolder of it).
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### voxy.envs.remove_env(spec, , rootdir=None)
+### voxy.envs.remove_env(spec, `*`, rootdir=None)
 
 Delete `spec`’s environment (weights are kept).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.envs.worker_environ(spec, , threads=None, rootdir=None, base=None)
+### voxy.envs.worker_environ(spec, `*`, threads=None, rootdir=None, base=None)
 
 Environment variables for a worker: weights under the data root, threads capped.
 

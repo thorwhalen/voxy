@@ -124,7 +124,7 @@ Speaker similarity mapped to the score’s `speaker` part (0 at the low end, 1 a
 
 Names are compared in this Unicode normal form (APFS stores either; users type NFC).
 
-### voxy.refprep.best_references(manifest, , n=3, min_seconds=5.0, max_seconds=12.0, min_score=0.0, latest_only=True)
+### voxy.refprep.best_references(manifest, `*`, n=3, min_seconds=5.0, max_seconds=12.0, min_score=0.0, latest_only=True)
 
 The `n` best clips for zero-shot reference (length in range, best score first).
 
@@ -158,7 +158,7 @@ Convert `src` (any format ffmpeg reads) to clean mono 16-bit WAV at `dst`.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### voxy.refprep.conditioning_filters(, denoise='afftdn', loudness_lufs=-20.0, highpass_hz=70)
+### voxy.refprep.conditioning_filters(`*`, denoise='afftdn', loudness_lufs=-20.0, highpass_hz=70)
 
 The ffmpeg audio filter chain for `condition`.
 
@@ -227,7 +227,7 @@ samples (`prepare_reference` never does), so it is careful about what it deletes
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### voxy.refprep.forget_orphans(samples, , dry_run=True, stale_after=21600)
+### voxy.refprep.forget_orphans(samples, `*`, dry_run=True, stale_after=21600)
 
 Delete the `orphans` of a samples store, and the stale pending markers (those
 older than `stale_after` seconds); return their keys. A dry run by default: it
@@ -291,7 +291,7 @@ The manifest saved by `prepare_reference` in a samples store.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### voxy.refprep.orphans(samples, , stale_after=21600)
+### voxy.refprep.orphans(samples, `*`, stale_after=21600)
 
 The keys of this module’s own form (`clips/<slug>-NNNN.wav`,
 `conditioned/<slug>.wav`) whose slug no manifest entry and no live pending marker
@@ -338,7 +338,7 @@ The default transcriber, bound to a data root.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]]
 
-### voxy.refprep.plan_clips(segments, , min_seconds=3.0, max_seconds=12.0, pad_seconds=0.12, total_seconds=None)
+### voxy.refprep.plan_clips(segments, `*`, min_seconds=3.0, max_seconds=12.0, pad_seconds=0.12, total_seconds=None)
 
 Clips `[{start, end, text, words}]` cut between words, ending sentences where possible.
 
@@ -406,7 +406,7 @@ pending marker (`pending/<run>.json`: run id, start time, reserved slugs) keeps
 `forget_orphans` off its keys; it is removed when the run finishes, and a crashed
 run’s marker stays (showing the crash) until it is stale (`PENDING_STALE_S`).
 
-### voxy.refprep.score_clip(samples, sample_rate, , words=(), text='', min_seconds=3.0, max_seconds=12.0)
+### voxy.refprep.score_clip(samples, sample_rate, `*`, words=(), text='', min_seconds=3.0, max_seconds=12.0)
 
 Quality measures of a clip, and their combination `score` in [0, 1].
 
@@ -462,7 +462,7 @@ Totals for a manifest: clips, minutes, minutes above score thresholds.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### voxy.refprep.transcribe(audio, , language=None, model='large-v3-turbo', threads=None, rootdir=None)
+### voxy.refprep.transcribe(audio, `*`, language=None, model='large-v3-turbo', threads=None, rootdir=None)
 
 Timed segments `[{start, end, text, confidence, words: [...]}, ...]` of `audio`.
 
@@ -476,7 +476,7 @@ The transcript of `audio` as one string.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### voxy.refprep.unique_slugs(sources, , reserved=())
+### voxy.refprep.unique_slugs(sources, `*`, reserved=())
 
 One distinct slug per source: the file’s stem, plus parent folders only within a
 group of sources sharing a stem (stem tracks: every one is `vocals.wav`), numbered
@@ -502,7 +502,7 @@ and a source whose stem is unique keeps it.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### voxy.refprep.with_deepfilternet(conditioner=None, , denoiser=None, rootdir=None)
+### voxy.refprep.with_deepfilternet(conditioner=None, `*`, denoiser=None, rootdir=None)
 
 A `conditioner` that denoises with DeepFilterNet between two ffmpeg passes.
 

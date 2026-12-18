@@ -51,7 +51,7 @@ sections whose takes or finishing changed are rebuilt. A retake of a section is
 | [`segment_key`](#voxy.script.segment_key)(segment, voice)                     | A take's identity: a hash of the voice (loading and settings), spoken text and take number.         |
 | [`status`](#voxy.script.status)(root)                                    | Progress from `index.json`: counts per status, total `seconds`, `segments_by_voice`.                |
 
-### voxy.script.add_take(root, segment, audio, , generation_seconds=None)
+### voxy.script.add_take(root, segment, audio, `*`, generation_seconds=None)
 
 File one take: `segments/<key>.wav` (`audio`: WAV bytes) and its `.json`.
 
@@ -71,7 +71,7 @@ the last. Needs `ffmpeg` (with rubberband for `tempo`).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.script.lengthen_pauses(samples, sr, , tiers, floor_db=-35.0)
+### voxy.script.lengthen_pauses(samples, sr, `*`, tiers, floor_db=-35.0)
 
 `samples` (mono float array) with each inner pause lengthened by its tier’s extra seconds.
 
@@ -86,11 +86,11 @@ trailing silence is left as is.
 2000
 ```
 
-### voxy.script.load_voice_profile(spec, , root=None)
+### voxy.script.load_voice_profile(spec, `*`, root=None)
 
 The voice to hand `synthesize` from a voices entry (see the module docstring).
 
-### voxy.script.missing_takes(script, root, , casting=None, voices=None, text_prep=None, external_only=True)
+### voxy.script.missing_takes(script, root, `*`, casting=None, voices=None, text_prep=None, external_only=True)
 
 Segments with no take yet (by default only those of external voices), in script order.
 
@@ -100,7 +100,7 @@ whatever renders that voice, then file the audio with `add_take(root, segment, w
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### voxy.script.plan_script(script, casting, , text_prep=None)
+### voxy.script.plan_script(script, casting, `*`, text_prep=None)
 
 Each section with its segments resolved: `{role, voice, text, tts_text, take}`.
 
