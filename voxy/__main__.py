@@ -66,19 +66,26 @@ def main(argv=None) -> int:
     )
     wsw.add_argument("audio")
     wsw.add_argument("--transcript", help="existing transcript (JSON with word times)")
-    wsw.add_argument("--turns", help="diarization or who-said-what JSON (skip diarizing)")
+    wsw.add_argument(
+        "--turns", help="diarization or who-said-what JSON (skip diarizing)"
+    )
     wsw.add_argument("--labels", help="names for this transcript: 'Speaker B=Ada,...'")
     wsw.add_argument("--language", help="transcription language, when transcribing")
     wsw.add_argument("--backend", help="transcription backend, when transcribing")
-    wsw.add_argument("--threshold", type=float, help="cosine similarity to name a voice")
     wsw.add_argument(
-        "--keep-best", action="store_true",
+        "--threshold", type=float, help="cosine similarity to name a voice"
+    )
+    wsw.add_argument(
+        "--keep-best",
+        action="store_true",
         help="also write each unnamed voice's nearest enrolled person (debugging)",
     )
     wsw.add_argument("--num-speakers", type=int)
     wsw.add_argument("--min-speakers", type=int)
     wsw.add_argument("--max-speakers", type=int)
-    wsw.add_argument("-o", "--output", help="write JSON here (.json), and Markdown beside it")
+    wsw.add_argument(
+        "-o", "--output", help="write JSON here (.json), and Markdown beside it"
+    )
     enrol = commands.add_parser("enrol", help="enrol a person's voice print")
     enrol.add_argument("person", help="the person's acquaint id")
     enrol.add_argument("audio", help="the recording the turns are of")
@@ -210,7 +217,9 @@ def _voiceprint_command(args) -> int:
         store = voiceprints.voiceprints_store()
         for person in store:
             r = store[person]
-            print(f"{person}\t{r.get('name')}\t{r.get('seconds')}s\t{len(r.get('sources', {}))} sources")
+            print(
+                f"{person}\t{r.get('name')}\t{r.get('seconds')}s\t{len(r.get('sources', {}))} sources"
+            )
         return 0
     if args.command == "forget":
         print("forgotten" if voiceprints.forget(args.person) else "not enrolled")
@@ -221,13 +230,17 @@ def _voiceprint_command(args) -> int:
         record = voiceprints.enrol_from_turns(
             args.person, args.audio, turns, args.cluster, consent=args.consent
         )
-        print(f"{record['person']}\t{record['name']}\t{record['seconds']}s\t{len(record['sources'])} sources")
+        print(
+            f"{record['person']}\t{record['name']}\t{record['seconds']}s\t{len(record['sources'])} sources"
+        )
         return 0
     try:
         from scribed import diarize as sd
         from scribed.tools import parse_labels
     except ImportError as e:
-        raise ImportError(f"who-said-what needs scribed: {voiceprints.WHO_INSTALL_HINT}") from e
+        raise ImportError(
+            f"who-said-what needs scribed: {voiceprints.WHO_INSTALL_HINT}"
+        ) from e
 
     if args.output:
         sd.check_output_path(args.output)  # before any work

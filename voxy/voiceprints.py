@@ -101,7 +101,9 @@ def check_person_id(person: str) -> str:
     """
     check_voice_name(person)
     if person != person.lower():
-        raise ValueError(f"A person id is lower case (acquaint's slugs are): {person!r}")
+        raise ValueError(
+            f"A person id is lower case (acquaint's slugs are): {person!r}"
+        )
     return person
 
 
@@ -232,7 +234,9 @@ def enrol(
     owner = owner_id() if owner is None else owner
     record = dict(registry[person]) if person in registry else {"person": person}
     if record.get("person") != person:
-        raise ValueError(f"The record stored as {person!r} is {record.get('person')!r}'s")
+        raise ValueError(
+            f"The record stored as {person!r} is {record.get('person')!r}'s"
+        )
     consent = consent or _stored_consent(record)
     basis = check_consent(person, consent, owner=owner)
     if record.get("model", model) != model:
@@ -320,7 +324,9 @@ def enrol_from_turns(
     present = {c for _, _, c in speakers.turn_rows(turns)}
     missing = [c for c in clusters if c not in present]
     if missing:
-        raise ValueError(f"No turn of {missing} in the turns given (clusters: {sorted(present)})")
+        raise ValueError(
+            f"No turn of {missing} in the turns given (clusters: {sorted(present)})"
+        )
     prints = speakers.cluster_prints(audio, turns, model=model, **embed_kwargs)
     printable = [c for c in clusters if c in prints]
     if not printable:
@@ -357,7 +363,9 @@ def enrolled_vectors(
     out = {}
     for k in registry:
         record = registry[k]
-        if usable(record, owner=owner) and (model is None or record.get("model") == model):
+        if usable(record, owner=owner) and (
+            model is None or record.get("model") == model
+        ):
             out[k] = np.asarray(record["vector"], dtype=float)
     return out
 
@@ -400,7 +408,9 @@ def identifier(
     def identify(wav_path, turns) -> dict:
         store = voiceprints_store() if registry is None else registry
         enrolled = enrolled_vectors(store, model=model, owner=owner)
-        prints = speakers.cluster_prints(wav_path, turns, embed=embed, model=model, **embed_kwargs)
+        prints = speakers.cluster_prints(
+            wav_path, turns, embed=embed, model=model, **embed_kwargs
+        )
         vectors = {c: p.vector for c, p in prints.items()}
         best = speakers.match_prints(vectors, enrolled, threshold=-1.0)
         out = {}

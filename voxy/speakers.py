@@ -557,7 +557,13 @@ def solo_spans(turns, *, min_seconds: float = DFLT_MIN_PRINT_TURN_SECONDS) -> di
     rows = turn_rows(turns)
     out: dict[str, list[list[float]]] = {}
     for i, (start, end, cluster) in enumerate(rows):
-        others = _merge([(s, e) for j, (s, e, c) in enumerate(rows) if j != i and c != cluster and s < end and e > start])
+        others = _merge(
+            [
+                (s, e)
+                for j, (s, e, c) in enumerate(rows)
+                if j != i and c != cluster and s < end and e > start
+            ]
+        )
         pieces, cursor = [], start
         for s, e in others:
             if s > cursor:
@@ -601,7 +607,13 @@ def cluster_prints(
     owner = [(s, e, c) for c, ss in spans.items() for s, e in ss]
     if not owner:
         return {}
-    windows = embed(audio, spans=[(s, e) for s, e, _ in owner], window=window, hop=hop, **embed_kwargs)
+    windows = embed(
+        audio,
+        spans=[(s, e) for s, e, _ in owner],
+        window=window,
+        hop=hop,
+        **embed_kwargs,
+    )
     centers = windows.centers
     out = {}
     for cluster, ss in spans.items():
@@ -638,5 +650,8 @@ def match_prints(
             reverse=True,
         )
         if scored and scored[0][0] >= threshold:
-            out[cluster] = {"person": scored[0][1], "similarity": round(scored[0][0], 3)}
+            out[cluster] = {
+                "person": scored[0][1],
+                "similarity": round(scored[0][0], 3),
+            }
     return out
