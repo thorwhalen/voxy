@@ -83,7 +83,7 @@ def fake_pool(monkeypatch, worker):
     monkeypatch.setattr(
         sep._DEMUCS_POOL,
         "_make",
-        lambda spec, adapter, **key: made.append(key) or worker,
+        lambda **key: made.append(key) or worker,
     )
     return made
 

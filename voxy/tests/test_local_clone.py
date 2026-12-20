@@ -258,8 +258,8 @@ def test_transcription_from_threads_starts_one_asr_worker(monkeypatch):
         def close(self):
             pass
 
-    def make(spec, adapter, **key):
-        made.append((adapter, key["rootdir"]))
+    def make(**key):
+        made.append(("asr", key["rootdir"]))
         time.sleep(0.05)
         return FakeASR()
 
