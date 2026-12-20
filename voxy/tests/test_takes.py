@@ -191,7 +191,7 @@ def test_two_characters_on_one_stock_voice_are_two_segments(tmp_path):
             "profiles": {
                 "aix": {
                     "segment": "shimmer", "speaker_id": 1, "model_type": "aix",
-                    "sample_rate": 24000, "metadata": {"direction": direction},
+                    "sample_rate": 24000, "metadata": {"character": True, "direction": direction},
                 }
             },
         }
@@ -226,3 +226,38 @@ def test_a_stray_json_file_in_a_segment_folder_is_not_a_take(tmp_path):
     takes.store[f"{t.key}/20260101T000000000000-abcdef.json"] = b'{"unknown": 1}'
     assert [x.take_id for x in takes.takes(t.key)] == [t.take_id]
     assert takes.speak("Go", synthesize=_fake([]), **ARGS) == t
+
+
+def test_a_cloned_voice_with_a_voice_id_in_its_metadata_still_shares_its_key_with_the_id(tmp_path):
+    lib = {
+        "ada": {
+            "name": "ada",
+            "profiles": {
+                "elevenlabs": {
+                    "segment": "v-ada", "speaker_id": 1, "model_type": "elevenlabs",
+                    "sample_rate": 24000, "metadata": {"voice_id": "v-ada"},
+                }
+            },
+        }
+    }
+    takes = Takes(rootdir=tmp_path, clock=_clock(), voices=lib)
+    calls = []
+    a = takes.speak("Go", backend="elevenlabs", voice="ada", model="m1", synthesize=_fake(calls))
+    b = takes.speak("Go", backend="elevenlabs", voice="v-ada", model="m1", synthesize=_fake(calls))
+    assert a == b and len(calls) == 1
+
+
+def test_a_character_is_keyed_by_what_it_adds_not_by_how_its_name_is_spelled(tmp_path):
+    def library(direction, name="bob", aliases=("Bobby",)):
+        return {name: {"name": name, "aliases": list(aliases), "profiles": {"aix": {
+            "segment": "shimmer", "speaker_id": 1, "model_type": "aix", "sample_rate": 24000,
+            "metadata": {"character": True, "direction": direction}}}}}
+
+    calls = []
+    a = Takes(rootdir=tmp_path, clock=_clock(), voices=library("calm")).speak(
+        "Go", backend="aix", voice="bob", synthesize=_fake(calls))
+    again = Takes(rootdir=tmp_path, clock=_clock(), voices=library("calm")).speak(
+        "Go", backend="aix", voice="Bobby", synthesize=_fake(calls))
+    edited = Takes(rootdir=tmp_path, clock=_clock(), voices=library("furious")).speak(
+        "Go", backend="aix", voice="bob", synthesize=_fake(calls))
+    assert a == again and len(calls) == 2 and edited != a

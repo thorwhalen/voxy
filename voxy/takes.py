@@ -62,6 +62,8 @@ SEGMENT_FILE = "segment.json"
 KEY_VERSION = 1
 #: Hex characters kept of the segment hash (80 bits: no collision in any real library).
 KEY_HEX_CHARS = 20
+#: Hex characters of the hash of a character's direction and options, in its key's voice.
+CHARACTER_HEX_CHARS = 12
 #: A take id: the clock to the microsecond, then a random suffix (see ``Takes.add``).
 _TAKE_ID = re.compile(r"\d{8}T\d{12}-[0-9a-f]{6}")
 
@@ -122,9 +124,11 @@ def canonical_identity(
 
     The backend's registry name, the voice a library name or alias resolves to (its
     id at that backend) and the backend's default model when none is given
-    (:data:`DEFAULT_MODELS`). A library voice that carries more than an id (a
-    character: a direction, options) stays as named, since the id alone would merge
-    different characters; anything that cannot be resolved stays as given.
+    (:data:`DEFAULT_MODELS`). A character (``voxy.add_character``) is its stock voice id
+    plus a hash of its direction and options, so renaming or re-spelling it keeps its
+    takes, and editing its direction does not serve the old ones; anything that cannot
+    be resolved stays as given. The key follows the library as it is now (add an alias
+    or edit a voice and a segment may be rendered again).
 
     >>> lib = {"ada": {"name": "ada", "profiles": {"elevenlabs": {
     ...     "segment": "v-ada", "speaker_id": 1, "model_type": "elevenlabs", "sample_rate": 24000}}}}
@@ -136,17 +140,19 @@ def canonical_identity(
     ('no-such-backend', 'v', None)
     """
     from voxy.base import canonical_backend
-    from voxy.facade import resolve_voice
+    from voxy.facade import _character_settings, resolve_voice
 
     try:
         backend_, resolved = resolve_voice(voice, backend=backend, voices=voices)
     except (KeyError, ValueError):  # an unknown voice or a mismatched backend: as given
         backend_, resolved = canonical_backend(backend), voice
-    if getattr(resolved, "metadata", None):  # a character: more than its voice id
-        voice_ = voice
-    else:
-        segment = getattr(resolved, "segment", resolved)
-        voice_ = segment if isinstance(segment, str) else voice
+    segment = getattr(resolved, "segment", resolved)
+    voice_ = segment if isinstance(segment, str) else voice
+    direction, options = _character_settings(resolved, None, {})
+    if isinstance(segment, str) and (direction or options):
+        # a character is its stock voice plus what it adds: its direction and options
+        extra = json.dumps([direction, options], sort_keys=True, default=str)
+        voice_ = f"{segment}#{hashlib.sha256(extra.encode()).hexdigest()[:CHARACTER_HEX_CHARS]}"
     return backend_, voice_, model if model is not None else _default_model(backend_)
 
 
