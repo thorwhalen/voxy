@@ -10,5 +10,4 @@ voxy.workers.speaker\_adapter
    
       embed
       load
-      pick_device
    

@@ -1,4 +1,4 @@
-> built 2026-12-20 09:01 UTC from 35f5ee1 (main) · voxy 0.0.90. Details: build_info.json
+> built 2026-12-20 21:41 UTC from 3c633b3 (main) · voxy 0.0.90. Details: build_info.json
 
 # index.html.md
 
@@ -8987,7 +8987,6 @@ Speaker embeddings (SpeechBrain ECAPA-TDNN) of sliding windows, for speaker filt
 | [`embed`](_autosummary/voxy.workers.speaker_adapter.html.md#voxy.workers.speaker_adapter.embed)(state, \*, audio, out_path[, spans, ...])   | Embed windows of `window` s every `hop` s inside `spans` (default: all).   |
 |----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
 | `load`(\*[, model, device])                                                                        |                                                                            |
-| [`pick_device`](_autosummary/voxy.workers.speaker_adapter.html.md#voxy.workers.speaker_adapter.pick_device)(torch, device)                        | `device`, with `"auto"` resolved: cuda, else mps, else cpu.                |
 
 ### voxy.workers.speaker_adapter.embed(state, `*`, audio, out_path, spans=None, window=1.0, hop=0.1, batch=64)
 
@@ -8995,10 +8994,6 @@ Embed windows of `window` s every `hop` s inside `spans` (default: all).
 
 Saves `times` (n, 2) and unit `vectors` (n, d) to the `.npz` `out_path`.
 A span shorter than `window` gets one window, its own length.
-
-### voxy.workers.speaker_adapter.pick_device(torch, device)
-
-`device`, with `"auto"` resolved: cuda, else mps, else cpu.
 
 
 # _autosummary/voxy.workers.voxcpm_adapter.html.md
@@ -9076,20 +9071,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 09:01 UTC** from commit 35f5ee1 on branch main, for **voxy 0.0.90** (from pyproject.toml).
+This documentation was built on **2026-12-20 21:41 UTC** from commit 3c633b3 on branch main, for **voxy 0.0.90** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.90) is ahead of the latest release on PyPI (0.0.89): these docs describe unreleased code.
+- The documented version (0.0.90) is behind the latest release on PyPI (0.0.91): `pip install voxy` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 35f5ee180f771dc6446134ac9d7d3d746e898926 |
+| Commit              | 3c633b3fd83ebb8813e8d0186201c4dbd0aaf270 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.90                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/voxy       |
 
@@ -9098,9 +9093,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50604667320                                                                   |
+| Run          | 50683418950                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | fa786f559cc3004f74b9d6ee1ddc36212e617ee8 (in the history of the built commit) |
+| Event commit | 3c633b3fd83ebb8813e8d0186201c4dbd0aaf270 (in the history of the built commit) |
 
 ## Tools
 
@@ -9125,13 +9120,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.89, older than the documented version (0.0.90).
+Latest release: 0.0.91, newer than the documented version (0.0.90).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 35f5ee180f771dc6446134ac9d7d3d746e898926
+git checkout 3c633b3fd83ebb8813e8d0186201c4dbd0aaf270
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
