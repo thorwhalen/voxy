@@ -1,21 +1,23 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-20T08:27:43Z",
+  "built_at": "2026-12-20T08:28:38Z",
   "package": {
     "name": "voxy",
-    "version": "0.0.86",
+    "version": "0.0.87",
     "display_name": "voxy",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "06757f65eb8ef9ace5ff6294f2422ce0e277556d",
-    "short_commit": "06757f6",
+    "commit": "382310e5cacdf8b4f7c6246a1f448cf573659756",
+    "short_commit": "382310e",
     "branch": "main",
-    "tags": [],
+    "tags": [
+      "0.0.87"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/voxy",
-    "commit_url": "https://github.com/thorwhalen/voxy/commit/06757f65eb8ef9ace5ff6294f2422ce0e277556d",
+    "commit_url": "https://github.com/thorwhalen/voxy/commit/382310e5cacdf8b4f7c6246a1f448cf573659756",
     "error": null
   },
   "ci": {
@@ -25,8 +27,8 @@
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50601584887",
-    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/50601584887",
+    "run_id": "50601672685",
+    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/50601672685",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,14 +62,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.86",
-    "relation": "same",
+    "latest": "0.0.88",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 06757f65eb8ef9ace5ff6294f2422ce0e277556d\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 382310e5cacdf8b4f7c6246a1f448cf573659756\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.87) is behind the latest release on PyPI (0.0.88): `pip install voxy` gives newer code than these docs describe."
+    ]
   }
 }
