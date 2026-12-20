@@ -220,3 +220,59 @@ def test_smooth_keeps_the_length_of_short_inputs():
     from voxy.speakers import smooth
 
     assert len(smooth(np.array([0.5, 0.7]), 5)) == 2
+
+
+# the encoder's device ---------------------------------------------------------------
+
+
+class _FakeSpeakerWorker:
+    def call(self, op, *, out_path, **_):
+        np.savez(out_path, times=np.zeros((0, 2)), vectors=np.zeros((0, 4)))
+
+
+def _spy_pool(monkeypatch):
+    from voxy import speakers
+
+    made = []
+
+    def make(spec, adapter, **key):
+        made.append(key)
+        return _FakeSpeakerWorker()
+
+    monkeypatch.setattr(speakers._SPEAKER_POOL, "_make", make)
+    speakers.close_speaker()
+    return speakers, made
+
+
+def test_embedding_runs_on_the_cpu_unless_a_device_is_asked_for(monkeypatch, tmp_path):
+    speakers, made = _spy_pool(monkeypatch)
+    try:
+        speakers.embed_windows(tmp_path / "a.wav")
+        assert "init" not in made[0]  # the adapter's own default: cpu
+        speakers.embed_windows(tmp_path / "a.wav", device="mps")
+        speakers.embed_windows(tmp_path / "a.wav", device="mps")  # shared
+        speakers.embed_windows(tmp_path / "a.wav", device="auto")
+        assert [k.get("init") for k in made] == [None, {"device": "mps"}, {"device": "auto"}]
+    finally:
+        speakers.close_speaker()
+
+
+def test_pick_device_resolves_auto_to_the_best_available():
+    import importlib.util
+    import sys
+    from types import SimpleNamespace as NS
+
+    path = importlib.util.spec_from_file_location(
+        "speaker_adapter", "voxy/workers/speaker_adapter.py"
+    )
+    adapter = importlib.util.module_from_spec(path)
+    path.loader.exec_module(adapter)
+
+    def torch(cuda, mps):
+        backends = NS(mps=NS(is_available=lambda: mps))
+        return NS(cuda=NS(is_available=lambda: cuda), backends=backends)
+
+    assert adapter.pick_device(torch(True, True), "auto") == "cuda"
+    assert adapter.pick_device(torch(False, True), "auto") == "mps"
+    assert adapter.pick_device(torch(False, False), "auto") == "cpu"
+    assert adapter.pick_device(torch(True, True), "cpu") == "cpu"

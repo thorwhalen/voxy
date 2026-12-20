@@ -185,6 +185,23 @@ def test_a_request_that_cannot_be_serialised_leaves_the_worker_alive(tmp_path):
     worker.close()
 
 
+def test_worker_pool_keys_on_init_and_passes_it_to_make():
+    from voxy.worker import WorkerPool
+
+    made = []
+
+    def make(spec, adapter, *, model, threads, rootdir, **extra):
+        made.append(extra)
+        return object()
+
+    pool = WorkerPool(EnvSpec("demo", ()), "speaker", make=make)
+    plain = pool.get("m")
+    assert pool.get("m") is plain and pool.get("m", init={}) is plain
+    mps = pool.get("m", init={"device": "mps"})
+    assert mps is not plain and pool.get("m", init={"device": "mps"}) is mps
+    assert made == [{}, {"init": {"device": "mps"}}]
+
+
 def test_worker_pool_makes_each_worker_once_across_threads():
     """Shared ASR/speaker/phoneme workers: one per key, even under threads (#78)."""
     import threading
