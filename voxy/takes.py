@@ -101,9 +101,9 @@ def segment_key(
 #: The model a backend uses when none is asked for, by backend; extend for another
 #: backend (data, so building a key never creates a model object).
 DEFAULT_MODELS: dict[str, Callable[[], str | None]] = {
-    "elevenlabs": lambda: __import__(
-        "voxy.elevenlabs_model", fromlist=["x"]
-    ).DFLT_ELEVENLABS_MODEL_ID,
+    "elevenlabs": lambda: (
+        __import__("voxy.elevenlabs_model", fromlist=["x"]).DFLT_ELEVENLABS_MODEL_ID
+    ),
 }
 
 
@@ -321,7 +321,11 @@ class Takes:
         for take_id in self._take_ids(key):
             try:
                 out.append(Take(**json.loads(self.store[f"{key}/{take_id}.json"])))
-            except (KeyError, ValueError, TypeError):  # missing, half-written or foreign: skip
+            except (
+                KeyError,
+                ValueError,
+                TypeError,
+            ):  # missing, half-written or foreign: skip
                 continue
         return sorted(out, key=lambda t: (t.created, t.take_id))
 
