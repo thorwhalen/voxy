@@ -10,11 +10,14 @@ voxy.takes
    
       KEY_VERSION
       KEY_HEX_CHARS
+      CHARACTER_HEX_CHARS
+      DEFAULT_MODELS
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      canonical_identity
       first
       latest
       segment_key

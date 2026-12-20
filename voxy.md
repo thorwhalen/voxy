@@ -1,4 +1,4 @@
-> built 2026-12-20 08:28 UTC from 382310e (main) · voxy 0.0.87. Details: build_info.json
+> built 2026-12-20 08:53 UTC from 7468d89 (main) · voxy 0.0.88. Details: build_info.json
 
 # index.html.md
 
@@ -7595,15 +7595,23 @@ Unlike [`voxy.speech_cache`](_autosummary/voxy.speech_cache.html.md#module-voxy.
 keys work on S3 or any other byte store:
 
 ```default
-{key}/segment.json             text, backend, voice, model, settings, take ids, pin
+{key}/segment.json             text, backend, voice, model, settings, pin (written once)
 {key}/{take_id}.json           one take's metadata (written after its audio)
 {key}/{take_id}.{format}       the take's audio
 ```
 
+A segment’s takes are the `{take_id}.json` files under its key: adding one writes only
+new files, so two processes adding to the same segment never overwrite each other. (A
+segment written by an older voxy also lists its take ids in `segment.json`; those
+count too.) The key is made from the voice and model *as the backend sees them*
+([`canonical_identity()`](_autosummary/voxy.takes.html.md#voxy.takes.canonical_identity)): a library name and the voice id it resolves to, or no
+model and the backend’s default one, are the same segment. Segments kept under the key
+of the arguments as given are still found.
+
 ```pycon
 >>> import tempfile
 >>> from voxy.base import Speech
->>> takes = Takes(rootdir=tempfile.mkdtemp())
+>>> takes = Takes(rootdir=tempfile.mkdtemp(), voices={})
 >>> calls = []
 >>> def fake_tts(text, voice, **kw):
 ...     calls.append(text)
@@ -7618,23 +7626,35 @@ b'Round one'
 
 ### Module Attributes
 
-| [`KEY_VERSION`](_autosummary/voxy.takes.html.md#voxy.takes.KEY_VERSION)   | Bump when the meaning of a key changes, so old segments stop matching.   |
-|----------------------------------------------------------------|--------------------------------------------------------------------------|
-| [`KEY_HEX_CHARS`](_autosummary/voxy.takes.html.md#voxy.takes.KEY_HEX_CHARS) | no collision in any real library).                                       |
+| [`KEY_VERSION`](_autosummary/voxy.takes.html.md#voxy.takes.KEY_VERSION)         | Bump when the meaning of a key changes, so old segments stop matching.                                                                          |
+|----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`KEY_HEX_CHARS`](_autosummary/voxy.takes.html.md#voxy.takes.KEY_HEX_CHARS)       | no collision in any real library).                                                                                                              |
+| [`CHARACTER_HEX_CHARS`](_autosummary/voxy.takes.html.md#voxy.takes.CHARACTER_HEX_CHARS) | Hex characters of the hash of a character's direction and options, in its key's voice.                                                          |
+| [`DEFAULT_MODELS`](_autosummary/voxy.takes.html.md#voxy.takes.DEFAULT_MODELS)      | The model a backend uses when none is asked for, by backend; extend for another backend (data, so building a key never creates a model object). |
 
 ### Functions
 
-| [`first`](_autosummary/voxy.takes.html.md#voxy.takes.first)(takes)                                 | The oldest take.                                                                   |
-|-----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [`latest`](_autosummary/voxy.takes.html.md#voxy.takes.latest)(takes)                                | The most recent take (the default chooser).                                        |
-| [`segment_key`](_autosummary/voxy.takes.html.md#voxy.takes.segment_key)(text, \*, backend, voice[, ...]) | The segment's key: a hash of everything that reaches the audio.                    |
-| [`takes_store`](_autosummary/voxy.takes.html.md#voxy.takes.takes_store)(\*[, rootdir])                   | The default byte store: `takes/` under the voxy data root (folders made on write). |
+| [`canonical_identity`](_autosummary/voxy.takes.html.md#voxy.takes.canonical_identity)(backend, voice, model, \*)   | `(backend, voice, model)` as the backend sees them, so equal audio has one key.    |
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`first`](_autosummary/voxy.takes.html.md#voxy.takes.first)(takes)                                    | The oldest take.                                                                   |
+| [`latest`](_autosummary/voxy.takes.html.md#voxy.takes.latest)(takes)                                   | The most recent take (the default chooser).                                        |
+| [`segment_key`](_autosummary/voxy.takes.html.md#voxy.takes.segment_key)(text, \*, backend, voice[, ...])    | The segment's key: a hash of everything that reaches the audio.                    |
+| [`takes_store`](_autosummary/voxy.takes.html.md#voxy.takes.takes_store)(\*[, rootdir])                      | The default byte store: `takes/` under the voxy data root (folders made on write). |
 
 ### Classes
 
 | [`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)(key, take_id, text, backend, voice, model)   | One render of a segment (metadata only; the audio is `Takes.audio(take)`).   |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
 | [`Takes`](_autosummary/voxy.takes.html.md#voxy.takes.Takes)([store, rootdir, choose, clock, ...])       | Segments and their takes over a byte store.                                  |
+
+### voxy.takes.CHARACTER_HEX_CHARS *= 12*
+
+Hex characters of the hash of a character’s direction and options, in its key’s voice.
+
+### voxy.takes.DEFAULT_MODELS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)]]* *= {'elevenlabs': <function <lambda>>}*
+
+The model a backend uses when none is asked for, by backend; extend for another
+backend (data, so building a key never creates a model object).
 
 ### voxy.takes.KEY_HEX_CHARS *= 20*
 
@@ -7653,7 +7673,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One render of a segment (metadata only; the audio is `Takes.audio(take)`).
 
-### *class* voxy.takes.Takes(store=None, \*, rootdir=None, choose=<function latest>, clock=<function \_utc_now>, synthesize=None)
+### *class* voxy.takes.Takes(store=None, \*, rootdir=None, choose=<function latest>, clock=<function \_utc_now>, synthesize=None, canonical=<function canonical_identity>, voices=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -7668,6 +7688,11 @@ Segments and their takes over a byte store.
   * **clock** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`datetime`](https://docs.python.org/3/library/datetime.html#datetime.datetime)]) – `() -> datetime`, for the `created` stamp.
   * **synthesize** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Speech`](_autosummary/voxy.base.html.md#voxy.base.Speech)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `(text, voice, **options) -> Speech` used by [`speak()`](_autosummary/voxy.takes.html.md#voxy.takes.Takes.speak)
     when the call gives none (default voxy’s `text_to_speech`).
+  * **canonical** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `(backend, voice, model) -> (backend, voice, model)` that
+    the key is made from (default [`canonical_identity()`](_autosummary/voxy.takes.html.md#voxy.takes.canonical_identity), with
+    `voices`); `None` keys the arguments as given.
+  * **voices** ([`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The voice library the default `canonical` resolves names in
+    (default the user’s).
 
 #### add(speech, `*`, text, backend, voice, model=None, settings=None, duration=None)
 
@@ -7700,13 +7725,20 @@ False
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+#### keys_for(text, `*`, backend, voice, model=None, settings=None)
+
+The segment’s key, then the key of the arguments as given if it differs (older segments).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### missing(texts, `*`, backend, voice, model=None, settings=None)
 
 The texts with no take yet: what [`speak()`](_autosummary/voxy.takes.html.md#voxy.takes.Takes.speak) would render (and bill).
 
 ```pycon
 >>> import tempfile
->>> Takes(rootdir=tempfile.mkdtemp()).missing(["a", "bb"], backend="x", voice="v")
+>>> Takes(rootdir=tempfile.mkdtemp(), voices={}).missing(["a", "bb"], backend="x", voice="v")
 ['a', 'bb']
 ```
 
@@ -7752,6 +7784,32 @@ The segment’s takes, oldest first (empty if the segment is unknown).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Take`](_autosummary/voxy.takes.html.md#voxy.takes.Take)]
+
+### voxy.takes.canonical_identity(backend, voice, model, `*`, voices=None)
+
+`(backend, voice, model)` as the backend sees them, so equal audio has one key.
+
+The backend’s registry name, the voice a library name or alias resolves to (its
+id at that backend) and the backend’s default model when none is given
+([`DEFAULT_MODELS`](_autosummary/voxy.takes.html.md#voxy.takes.DEFAULT_MODELS)). A character (`voxy.add_character`) is its stock voice id
+plus a hash of its direction and options, so renaming or re-spelling it keeps its
+takes, and editing its direction does not serve the old ones; anything that cannot
+be resolved stays as given. The key follows the library as it is now (add an alias
+or edit a voice and a segment may be rendered again).
+
+```pycon
+>>> lib = {"ada": {"name": "ada", "profiles": {"elevenlabs": {
+...     "segment": "v-ada", "speaker_id": 1, "model_type": "elevenlabs", "sample_rate": 24000}}}}
+>>> canonical_identity("ElevenLabs", "ada", "m1", voices=lib)
+('elevenlabs', 'v-ada', 'm1')
+>>> canonical_identity("elevenlabs", "v-ada", "m1", voices=lib)
+('elevenlabs', 'v-ada', 'm1')
+>>> canonical_identity("no-such-backend", "v", None, voices={})
+('no-such-backend', 'v', None)
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
 ### voxy.takes.first(takes)
 
@@ -9025,20 +9083,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 08:28 UTC** from commit 382310e on branch main, for **voxy 0.0.87** (from pyproject.toml).
+This documentation was built on **2026-12-20 08:53 UTC** from commit 7468d89 on branch main, for **voxy 0.0.88** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.87) is behind the latest release on PyPI (0.0.88): `pip install voxy` gives newer code than these docs describe.
+- The documented version (0.0.88) is behind the latest release on PyPI (0.0.89): `pip install voxy` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 382310e5cacdf8b4f7c6246a1f448cf573659756 |
+| Commit              | 7468d895af94173e1b1084efdd030e152d343619 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.87                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/voxy       |
 
@@ -9047,9 +9105,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50601672685                                                                   |
+| Run          | 50603967611                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 06757f65eb8ef9ace5ff6294f2422ce0e277556d (in the history of the built commit) |
+| Event commit | 7468d895af94173e1b1084efdd030e152d343619 (in the history of the built commit) |
 
 ## Tools
 
@@ -9074,13 +9132,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.88, newer than the documented version (0.0.87).
+Latest release: 0.0.89, newer than the documented version (0.0.88).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 382310e5cacdf8b4f7c6246a1f448cf573659756
+git checkout 7468d895af94173e1b1084efdd030e152d343619
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
