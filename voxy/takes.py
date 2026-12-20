@@ -15,9 +15,17 @@ Unlike :mod:`voxy.speech_cache` (one take per request, a disposable cache under
 ``MutableMapping`` from relative path to bytes. The layout is flat keys, so the same
 keys work on S3 or any other byte store::
 
-    {key}/segment.json             text, backend, voice, model, settings, take ids, pin
+    {key}/segment.json             text, backend, voice, model, settings, pin (written once)
     {key}/{take_id}.json           one take's metadata (written after its audio)
     {key}/{take_id}.{format}       the take's audio
+
+A segment's takes are the ``{take_id}.json`` files under its key: adding one writes only
+new files, so two processes adding to the same segment never overwrite each other. (A
+segment written by an older voxy also lists its take ids in ``segment.json``; those
+count too.) The key is made from the voice and model *as the backend sees them*
+(:func:`canonical_identity`): a library name and the voice id it resolves to, or no
+model and the backend's default one, are the same segment. Segments kept under the key
+of the arguments as given are still found.
 
 >>> import tempfile
 >>> from voxy.base import Speech
@@ -83,6 +91,51 @@ def segment_key(
     }
     blob = json.dumps(payload, sort_keys=True, default=str, ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:KEY_HEX_CHARS]
+
+
+def _default_model(backend: str) -> str | None:
+    """The model id ``backend`` uses when none is given (None: unknown, or not a model-id backend)."""
+    from voxy.facade import get_speech_model
+
+    try:
+        model_id = getattr(get_speech_model(backend), "model_id", None)
+    except Exception:  # noqa: BLE001 - an unknown backend or a missing key: no default known
+        return None
+    return model_id if isinstance(model_id, str) else None
+
+
+def canonical_identity(
+    backend: str,
+    voice: str | None,
+    model: str | None,
+    *,
+    voices: Mapping | None = None,
+) -> tuple[str, str | None, str | None]:
+    """``(backend, voice, model)`` as the backend sees them, so equal audio has one key.
+
+    The backend's registry name, the voice a library name or alias resolves to (its
+    id at that backend), and the backend's default model when none is given.
+    Anything that cannot be resolved stays as given.
+
+    >>> lib = {"ada": {"name": "ada", "profiles": {"elevenlabs": {
+    ...     "segment": "v-ada", "speaker_id": 1, "model_type": "elevenlabs", "sample_rate": 24000}}}}
+    >>> canonical_identity("ElevenLabs", "ada", "m1", voices=lib)
+    ('elevenlabs', 'v-ada', 'm1')
+    >>> canonical_identity("elevenlabs", "v-ada", "m1", voices=lib)
+    ('elevenlabs', 'v-ada', 'm1')
+    >>> canonical_identity("no-such-backend", "v", None, voices={})
+    ('no-such-backend', 'v', None)
+    """
+    from voxy.base import canonical_backend
+    from voxy.facade import resolve_voice
+
+    try:
+        backend_, resolved = resolve_voice(voice, backend=backend, voices=voices)
+        segment = getattr(resolved, "segment", resolved)
+        voice_ = segment if isinstance(segment, str) else voice
+    except Exception:  # noqa: BLE001 - no library, an unknown voice: as given
+        backend_, voice_ = canonical_backend(backend), voice
+    return backend_, voice_, model if model is not None else _default_model(backend_)
 
 
 def takes_store(*, rootdir: str | os.PathLike | None = None) -> MutableMapping:
@@ -159,6 +212,11 @@ class Takes:
         clock: ``() -> datetime``, for the ``created`` stamp.
         synthesize: ``(text, voice, **options) -> Speech`` used by :meth:`speak`
             when the call gives none (default voxy's ``text_to_speech``).
+        canonical: ``(backend, voice, model) -> (backend, voice, model)`` that
+            the key is made from (default :func:`canonical_identity`, with
+            ``voices``); ``None`` keys the arguments as given.
+        voices: The voice library the default ``canonical`` resolves names in
+            (default the user's).
     """
 
     def __init__(
@@ -169,11 +227,48 @@ class Takes:
         choose: Callable[[Sequence[Take]], Take] = latest,
         clock: Callable[[], datetime] = _utc_now,
         synthesize: Callable[..., Speech] | None = None,
+        canonical: Callable[..., tuple] | None = canonical_identity,
+        voices: Mapping | None = None,
     ):
         self.store = store if store is not None else takes_store(rootdir=rootdir)
+        self._folder = (  # the default store's folder, listed directly (not scanned)
+            str(kind_dir(TAKES_KIND, rootdir=rootdir)) if store is None else None
+        )
         self.choose = choose
         self.clock = clock
         self.synthesize = synthesize or _default_synthesize
+        self._canonical = (
+            None
+            if canonical is None
+            else (
+                (lambda b, v, m: canonical_identity(b, v, m, voices=voices))
+                if canonical is canonical_identity
+                else canonical
+            )
+        )
+
+    def keys_for(
+        self,
+        text: str,
+        *,
+        backend: str,
+        voice: str | None,
+        model: str | None = None,
+        settings: Mapping | None = None,
+    ) -> list[str]:
+        """The segment's key, then the key of the arguments as given if it differs (older segments)."""
+        given = segment_key(
+            text, backend=backend, voice=voice, model=model, settings=settings
+        )
+        if self._canonical is None:
+            return [given]
+        b, v, m = self._canonical(backend, voice, model)
+        canon = segment_key(text, backend=b, voice=v, model=m, settings=settings)
+        return [canon] if canon == given else [canon, given]
+
+    def _existing(self, keys: Sequence[str]) -> str | None:
+        """The first of ``keys`` that has a take."""
+        return next((k for k in keys if self.chosen(k) is not None), None)
 
     # ── reading ────────────────────────────────────────────────────────────
 
@@ -205,12 +300,37 @@ class Takes:
         if key not in self:
             return []
         out = []
-        for take_id in self.segment(key).get("takes", []):
+        for take_id in self._take_ids(key):
             try:
                 out.append(Take(**json.loads(self.store[f"{key}/{take_id}.json"])))
             except (KeyError, ValueError):  # metadata missing or half-written: skip
                 continue
         return sorted(out, key=lambda t: (t.created, t.take_id))
+
+    def _names_in(self, key: str) -> list[str]:
+        """File names directly under segment ``key`` (a folder listing for the default store, else a scan)."""
+        if self._folder is not None:
+            try:
+                return os.listdir(os.path.join(self._folder, key))
+            except OSError:
+                return []
+        prefix = key + "/"
+        names = (k.replace("\\", "/") for k in self.store)
+        return [
+            k[len(prefix) :]
+            for k in names
+            if k.startswith(prefix) and "/" not in k[len(prefix) :]
+        ]
+
+    def _take_ids(self, key: str) -> list[str]:
+        """Take ids: the ``{key}/{take_id}.json`` files, plus those an older ``segment.json`` lists."""
+        suffix = ".json"
+        found = {
+            n[: -len(suffix)]
+            for n in self._names_in(key)
+            if n.endswith(suffix) and n != SEGMENT_FILE
+        }
+        return sorted(found | set(self.segment(key).get("takes", [])))
 
     def chosen(self, key: str) -> Take | None:
         """The take renders use: the pinned one, else ``choose(takes)``; None if none."""
@@ -253,9 +373,9 @@ class Takes:
     ) -> Take:
         """Keep ``speech`` as a new take of its segment (made if new); return it."""
         settings = dict(settings or {})
-        key = segment_key(
+        key = self.keys_for(
             text, backend=backend, voice=voice, model=model, settings=settings
-        )
+        )[0]
         now = self.clock()
         take = Take(
             key=key,
@@ -271,31 +391,28 @@ class Takes:
             characters=len(" ".join(text.split())),  # what the engine is sent
             sample_rate=speech.sample_rate,
         )
-        # audio, then its metadata, then the segment's list: each write makes the
-        # previous one reachable, so an interrupted add leaves nothing half-listed
+        # audio, then its metadata (which is what lists the take): each write makes the
+        # previous one reachable, so an interrupted add leaves nothing half-listed, and
+        # nothing is read back and rewritten, so concurrent adds never drop each other
         self.store[take.audio_key] = speech.audio
         self.store[f"{key}/{take.take_id}.json"] = _json_bytes(asdict(take))
-        record = (
-            self.segment(key)
-            if key in self
-            else {
-                "text": take.text,
-                "backend": backend,
-                "voice": voice,
-                "model": model,
-                "settings": settings,
-                "takes": [],
-                "pinned": None,
-            }
-        )
-        record["takes"] = [*record["takes"], take.take_id]
-        self.store[f"{key}/{SEGMENT_FILE}"] = _json_bytes(record)
+        if key not in self:  # the segment's own record, written once
+            self.store[f"{key}/{SEGMENT_FILE}"] = _json_bytes(
+                {
+                    "text": take.text,
+                    "backend": backend,
+                    "voice": voice,
+                    "model": model,
+                    "settings": settings,
+                    "pinned": None,
+                }
+            )
         return take
 
     def pin(self, key: str, take_id: str | None) -> None:
         """Make renders use ``take_id`` for this segment (None: back to ``choose``)."""
         record = self.segment(key)
-        if take_id is not None and take_id not in record.get("takes", []):
+        if take_id is not None and take_id not in self._take_ids(key):
             raise KeyError(f"segment {key!r} has no take {take_id!r}")
         record["pinned"] = take_id
         self.store[f"{key}/{SEGMENT_FILE}"] = _json_bytes(record)
@@ -319,11 +436,14 @@ class Takes:
         ``model`` and ``settings``; it is the only thing here that can spend money.
         """
         settings = dict(settings or {})
-        key = segment_key(
-            text, backend=backend, voice=voice, model=model, settings=settings
-        )
-        if not new_take and (take := self.chosen(key)) is not None:
-            return take
+        if not new_take and (
+            key := self._existing(
+                self.keys_for(
+                    text, backend=backend, voice=voice, model=model, settings=settings
+                )
+            )
+        ):
+            return self.chosen(key)
         synth = synthesize or self.synthesize
         options = {"backend": backend, **settings}
         if model is not None:
@@ -355,10 +475,10 @@ class Takes:
         """
         out = []
         for text in texts:
-            k = segment_key(
+            keys = self.keys_for(
                 text, backend=backend, voice=voice, model=model, settings=settings
             )
-            if self.chosen(k) is None:
+            if self._existing(keys) is None:
                 out.append(text)
         return out
 

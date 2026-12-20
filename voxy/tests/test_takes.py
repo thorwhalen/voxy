@@ -28,7 +28,7 @@ def _fake(calls):
 
 @pytest.fixture
 def takes(tmp_path):
-    return Takes(rootdir=tmp_path, clock=_clock())
+    return Takes(rootdir=tmp_path, clock=_clock(), voices={})
 
 
 ARGS = dict(backend="elevenlabs", voice="v1", model="m1")
@@ -95,3 +95,90 @@ def test_segments_are_listed_from_a_store_with_windows_separators():
     t = Takes(store).speak("Hi", synthesize=_fake([]), **ARGS)
     windows = {k.replace("/", "\\"): v for k, v in store.items()}
     assert list(Takes(windows)) == [t.key]
+
+
+# canonical keys, concurrent adds -------------------------------------------------------
+
+LIB = {
+    "sarah": {
+        "name": "sarah",
+        "aliases": ["Sarah"],
+        "profiles": {
+            "elevenlabs": {
+                "segment": "voice-id-1",
+                "speaker_id": 1,
+                "model_type": "elevenlabs",
+                "sample_rate": 24000,
+            }
+        },
+    }
+}
+
+
+def test_a_library_name_and_its_voice_id_are_one_segment(tmp_path):
+    takes = Takes(rootdir=tmp_path, clock=_clock(), voices=LIB)
+    calls = []
+    a = takes.speak("Go", backend="elevenlabs", voice="Sarah", model="m1", synthesize=_fake(calls))
+    b = takes.speak("Go", backend="ElevenLabs", voice="voice-id-1", model="m1", synthesize=_fake(calls))
+    assert a == b and len(calls) == 1 and len(list(takes)) == 1
+
+
+def test_no_model_is_the_backends_default_model(tmp_path, monkeypatch):
+    from voxy import takes as takes_module
+
+    monkeypatch.setattr(takes_module, "_default_model", lambda backend: "m-default")
+    takes = Takes(rootdir=tmp_path, clock=_clock(), voices={})
+    calls = []
+    a = takes.speak("Go", backend="elevenlabs", voice="v", synthesize=_fake(calls))
+    b = takes.speak("Go", backend="elevenlabs", voice="v", model="m-default", synthesize=_fake(calls))
+    assert a == b and len(calls) == 1
+    assert takes.missing(["Go"], backend="elevenlabs", voice="v") == []
+
+
+def test_a_segment_kept_under_the_key_of_the_arguments_as_given_is_still_found(tmp_path, monkeypatch):
+    from voxy import takes as takes_module
+
+    store = {}
+    calls = []
+    old = Takes(store, clock=_clock(), canonical=None)  # how an older voxy keyed it
+    kept = old.speak("Go", backend="elevenlabs", voice="Sarah", model=None, synthesize=_fake(calls))
+    monkeypatch.setattr(takes_module, "_default_model", lambda backend: "m-default")
+    new = Takes(store, clock=_clock(), voices=LIB)
+    assert new.speak("Go", backend="elevenlabs", voice="Sarah", synthesize=_fake(calls)) == kept
+    assert len(calls) == 1 and new.missing(["Go"], backend="elevenlabs", voice="Sarah") == []
+
+
+def test_concurrent_adds_to_one_new_segment_keep_every_take(tmp_path):
+    import threading
+
+    takes = Takes(rootdir=tmp_path, voices={})  # the real clock: distinct take ids
+    barrier = threading.Barrier(6)
+    added = []
+
+    def add(i):
+        barrier.wait(10)
+        added.append(
+            takes.add(Speech(b"x%d" % i, format="mp3"), text="Go", **ARGS)
+        )
+
+    threads = [threading.Thread(target=add, args=(i,)) for i in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(30)
+    key = segment_key("Go", **ARGS)
+    assert len(added) == 6
+    assert {t.take_id for t in takes.takes(key)} == {t.take_id for t in added}
+
+
+def test_a_take_listed_only_by_an_older_segment_record_counts(tmp_path):
+    import json
+
+    takes = Takes(rootdir=tmp_path, clock=_clock(), voices={})
+    t = takes.speak("Go", synthesize=_fake([]), **ARGS)
+    record = json.loads(takes.store[f"{t.key}/segment.json"])
+    assert "takes" not in record  # new segments do not list their takes
+    record["takes"] = [t.take_id, "ghost-without-metadata"]
+    takes.store[f"{t.key}/segment.json"] = json.dumps(record).encode()
+    assert [x.take_id for x in takes.takes(t.key)] == [t.take_id]
+    takes.pin(t.key, t.take_id)
