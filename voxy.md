@@ -1,4 +1,4 @@
-> built 2026-12-20 21:41 UTC from 3c633b3 (main) · voxy 0.0.90. Details: build_info.json
+> built 2026-12-20 22:07 UTC from e3eda1a (main) · voxy 0.0.91. Details: build_info.json
 
 # index.html.md
 
@@ -9071,18 +9071,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 21:41 UTC** from commit 3c633b3 on branch main, for **voxy 0.0.90** (from pyproject.toml).
+This documentation was built on **2026-12-20 22:07 UTC** from commit e3eda1a on branch main, for **voxy 0.0.91** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.90) is behind the latest release on PyPI (0.0.91): `pip install voxy` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 3c633b3fd83ebb8813e8d0186201c4dbd0aaf270 |
+| Commit              | e3eda1a3c28271d5fb60052c4bc8ae5ed0088629 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9093,9 +9091,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50683418950                                                                   |
+| Run          | 50685982191                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 3c633b3fd83ebb8813e8d0186201c4dbd0aaf270 (in the history of the built commit) |
+| Event commit | e3eda1a3c28271d5fb60052c4bc8ae5ed0088629 (in the history of the built commit) |
 
 ## Tools
 
@@ -9120,13 +9118,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.91, newer than the documented version (0.0.90).
+Latest release: 0.0.91, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 3c633b3fd83ebb8813e8d0186201c4dbd0aaf270
+git checkout e3eda1a3c28271d5fb60052c4bc8ae5ed0088629
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
