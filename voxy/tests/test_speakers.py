@@ -262,21 +262,18 @@ def test_embedding_runs_on_the_cpu_unless_a_device_is_asked_for(monkeypatch, tmp
 
 
 def test_pick_device_resolves_auto_to_the_best_available():
-    import importlib.util
-    import sys
     from types import SimpleNamespace as NS
 
-    from voxy.workers import adapter_path
-
-    path = importlib.util.spec_from_file_location("speaker_adapter", adapter_path("speaker"))
-    adapter = importlib.util.module_from_spec(path)
-    path.loader.exec_module(adapter)
+    from voxy.workers._worker_threads import pick_device
 
     def torch(cuda, mps):
         backends = NS(mps=NS(is_available=lambda: mps))
         return NS(cuda=NS(is_available=lambda: cuda), backends=backends)
 
-    assert adapter.pick_device(torch(True, True), "auto") == "cuda"
-    assert adapter.pick_device(torch(False, True), "auto") == "mps"
-    assert adapter.pick_device(torch(False, False), "auto") == "cpu"
-    assert adapter.pick_device(torch(True, True), "cpu") == "cpu"
+    assert pick_device(torch(True, True), "auto") == "cuda"
+    assert pick_device(torch(False, True), "auto") == "mps"
+    assert pick_device(torch(False, False), "auto") == "cpu"
+    assert pick_device(torch(True, True), "cpu") == "cpu"
+    assert pick_device(torch(True, True), None, prefer=("mps",)) == "mps"  # soulx: never cuda
+    assert pick_device(torch(True, False), "auto", prefer=("mps",)) == "cpu"
+    assert pick_device(torch(True, True), "auto", prefer=()) == "cpu"  # CSM-like: opt out
