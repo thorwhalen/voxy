@@ -128,7 +128,9 @@ class WorkerPool:
         rootdir = rootdir or None  # "" is the default data root, like None
         init = dict(init) if init else None
         if init and "model" in init:
-            raise ValueError("init carries load options; the model is the model argument")
+            raise ValueError(
+                "init carries load options; the model is the model argument"
+            )
         key = (
             model,
             threads,

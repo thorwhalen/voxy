@@ -118,7 +118,9 @@ def embed_windows(
     recording is several times faster on a GPU. ``voice_print`` and ``cluster_prints``
     pass it on (their ``**embed_kwargs``).
     """
-    init = None if device in (None, "cpu") else {"device": device}  # cpu: the adapter's default
+    init = (
+        None if device in (None, "cpu") else {"device": device}
+    )  # cpu: the adapter's default
     worker = _SPEAKER_POOL.get(model, threads, rootdir, init=init)
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "windows.npz")
