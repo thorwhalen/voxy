@@ -6,18 +6,8 @@ DFLT_SAMPLE_RATE = 16000
 DFLT_BATCH = 64
 
 
-def pick_device(torch, device):
-    """``device``, with ``"auto"`` resolved: cuda, else mps, else cpu."""
-    if device != "auto":
-        return device
-    if torch.cuda.is_available():
-        return "cuda"
-    mps = getattr(torch.backends, "mps", None)
-    return "mps" if mps is not None and mps.is_available() else "cpu"
-
-
 def load(*, model="speechbrain/spkrec-ecapa-voxceleb", device="cpu"):
-    from _worker_threads import cap_torch_threads
+    from _worker_threads import cap_torch_threads, pick_device
 
     cap_torch_threads()
 

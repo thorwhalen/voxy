@@ -58,10 +58,9 @@ NLTK_RESOURCES = {
 
 def _device(device):
     import torch
+    from _worker_threads import pick_device
 
-    if device in (None, "auto"):
-        return "mps" if torch.backends.mps.is_available() else "cpu"
-    return device
+    return pick_device(torch, device, prefer=("mps",))
 
 
 def load(
