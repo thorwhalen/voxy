@@ -182,3 +182,47 @@ def test_a_take_listed_only_by_an_older_segment_record_counts(tmp_path):
     takes.store[f"{t.key}/segment.json"] = json.dumps(record).encode()
     assert [x.take_id for x in takes.takes(t.key)] == [t.take_id]
     takes.pin(t.key, t.take_id)
+
+
+def test_two_characters_on_one_stock_voice_are_two_segments(tmp_path):
+    lib = {
+        name: {
+            "name": name,
+            "profiles": {
+                "aix": {
+                    "segment": "shimmer", "speaker_id": 1, "model_type": "aix",
+                    "sample_rate": 24000, "metadata": {"direction": direction},
+                }
+            },
+        }
+        for name, direction in (("napoleon", "pompous"), ("hannibal", "grim"))
+    }
+    takes = Takes(rootdir=tmp_path, clock=_clock(), voices=lib)
+    calls = []
+    a = takes.speak("Go", backend="aix", voice="napoleon", synthesize=_fake(calls))
+    b = takes.speak("Go", backend="aix", voice="hannibal", synthesize=_fake(calls))
+    assert a != b and len(calls) == 2
+    assert takes.missing(["Go"], backend="aix", voice="hannibal") == []
+
+
+def test_a_new_take_of_an_older_segment_joins_it_and_keeps_its_pin(tmp_path, monkeypatch):
+    from voxy import takes as takes_module
+
+    store, calls = {}, []
+    old = Takes(store, clock=_clock(), canonical=None)
+    first_take = old.speak("Go", backend="elevenlabs", voice="Sarah", synthesize=_fake(calls))
+    old.pin(first_take.key, first_take.take_id)
+    monkeypatch.setattr(takes_module, "_default_model", lambda backend: "m-default")
+    new = Takes(store, clock=_clock(), voices=LIB)
+    second = new.speak("Go", backend="elevenlabs", voice="Sarah", new_take=True, synthesize=_fake(calls))
+    assert second.key == first_take.key and len({t.key for t in map(new.chosen, list(new))}) == 1
+    assert new.speak("Go", backend="elevenlabs", voice="Sarah", synthesize=_fake(calls)) == first_take
+
+
+def test_a_stray_json_file_in_a_segment_folder_is_not_a_take(tmp_path):
+    takes = Takes(rootdir=tmp_path, clock=_clock(), voices={})
+    t = takes.speak("Go", synthesize=_fake([]), **ARGS)
+    takes.store[f"{t.key}/notes.json"] = b'["not", "a", "take"]'
+    takes.store[f"{t.key}/20260101T000000000000-abcdef.json"] = b'{"unknown": 1}'
+    assert [x.take_id for x in takes.takes(t.key)] == [t.take_id]
+    assert takes.speak("Go", synthesize=_fake([]), **ARGS) == t

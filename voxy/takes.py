@@ -29,7 +29,7 @@ of the arguments as given are still found.
 
 >>> import tempfile
 >>> from voxy.base import Speech
->>> takes = Takes(rootdir=tempfile.mkdtemp())
+>>> takes = Takes(rootdir=tempfile.mkdtemp(), voices={})
 >>> calls = []
 >>> def fake_tts(text, voice, **kw):
 ...     calls.append(text)
@@ -47,6 +47,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import secrets
 from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
 from dataclasses import asdict, dataclass, field
@@ -61,6 +62,8 @@ SEGMENT_FILE = "segment.json"
 KEY_VERSION = 1
 #: Hex characters kept of the segment hash (80 bits: no collision in any real library).
 KEY_HEX_CHARS = 20
+#: A take id: the clock to the microsecond, then a random suffix (see ``Takes.add``).
+_TAKE_ID = re.compile(r"\d{8}T\d{12}-[0-9a-f]{6}")
 
 
 def segment_key(
@@ -93,15 +96,19 @@ def segment_key(
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:KEY_HEX_CHARS]
 
 
-def _default_model(backend: str) -> str | None:
-    """The model id ``backend`` uses when none is given (None: unknown, or not a model-id backend)."""
-    from voxy.facade import get_speech_model
+#: The model a backend uses when none is asked for, by backend; extend for another
+#: backend (data, so building a key never creates a model object).
+DEFAULT_MODELS: dict[str, Callable[[], str | None]] = {
+    "elevenlabs": lambda: __import__(
+        "voxy.elevenlabs_model", fromlist=["x"]
+    ).DFLT_ELEVENLABS_MODEL_ID,
+}
 
-    try:
-        model_id = getattr(get_speech_model(backend), "model_id", None)
-    except Exception:  # noqa: BLE001 - an unknown backend or a missing key: no default known
-        return None
-    return model_id if isinstance(model_id, str) else None
+
+def _default_model(backend: str) -> str | None:
+    """The model id ``backend`` uses when none is given (None: not known)."""
+    get = DEFAULT_MODELS.get(backend)
+    return get() if get is not None else None
 
 
 def canonical_identity(
@@ -114,8 +121,10 @@ def canonical_identity(
     """``(backend, voice, model)`` as the backend sees them, so equal audio has one key.
 
     The backend's registry name, the voice a library name or alias resolves to (its
-    id at that backend), and the backend's default model when none is given.
-    Anything that cannot be resolved stays as given.
+    id at that backend) and the backend's default model when none is given
+    (:data:`DEFAULT_MODELS`). A library voice that carries more than an id (a
+    character: a direction, options) stays as named, since the id alone would merge
+    different characters; anything that cannot be resolved stays as given.
 
     >>> lib = {"ada": {"name": "ada", "profiles": {"elevenlabs": {
     ...     "segment": "v-ada", "speaker_id": 1, "model_type": "elevenlabs", "sample_rate": 24000}}}}
@@ -131,10 +140,13 @@ def canonical_identity(
 
     try:
         backend_, resolved = resolve_voice(voice, backend=backend, voices=voices)
+    except (KeyError, ValueError):  # an unknown voice or a mismatched backend: as given
+        backend_, resolved = canonical_backend(backend), voice
+    if getattr(resolved, "metadata", None):  # a character: more than its voice id
+        voice_ = voice
+    else:
         segment = getattr(resolved, "segment", resolved)
         voice_ = segment if isinstance(segment, str) else voice
-    except Exception:  # noqa: BLE001 - no library, an unknown voice: as given
-        backend_, voice_ = canonical_backend(backend), voice
     return backend_, voice_, model if model is not None else _default_model(backend_)
 
 
@@ -266,9 +278,9 @@ class Takes:
         canon = segment_key(text, backend=b, voice=v, model=m, settings=settings)
         return [canon] if canon == given else [canon, given]
 
-    def _existing(self, keys: Sequence[str]) -> str | None:
-        """The first of ``keys`` that has a take."""
-        return next((k for k in keys if self.chosen(k) is not None), None)
+    def _existing(self, keys: Sequence[str]) -> Take | None:
+        """The chosen take of the first of ``keys`` that has one."""
+        return next((t for k in keys if (t := self.chosen(k)) is not None), None)
 
     # ── reading ────────────────────────────────────────────────────────────
 
@@ -303,7 +315,7 @@ class Takes:
         for take_id in self._take_ids(key):
             try:
                 out.append(Take(**json.loads(self.store[f"{key}/{take_id}.json"])))
-            except (KeyError, ValueError):  # metadata missing or half-written: skip
+            except (KeyError, ValueError, TypeError):  # missing, half-written or foreign: skip
                 continue
         return sorted(out, key=lambda t: (t.created, t.take_id))
 
@@ -328,7 +340,7 @@ class Takes:
         found = {
             n[: -len(suffix)]
             for n in self._names_in(key)
-            if n.endswith(suffix) and n != SEGMENT_FILE
+            if n.endswith(suffix) and _TAKE_ID.fullmatch(n[: -len(suffix)])
         }
         return sorted(found | set(self.segment(key).get("takes", [])))
 
@@ -373,9 +385,11 @@ class Takes:
     ) -> Take:
         """Keep ``speech`` as a new take of its segment (made if new); return it."""
         settings = dict(settings or {})
-        key = self.keys_for(
+        keys = self.keys_for(
             text, backend=backend, voice=voice, model=model, settings=settings
-        )[0]
+        )
+        # an older voxy's segment (under the key of the arguments as given) keeps growing
+        key = next((k for k in keys if k in self), keys[0])
         now = self.clock()
         take = Take(
             key=key,
@@ -437,13 +451,13 @@ class Takes:
         """
         settings = dict(settings or {})
         if not new_take and (
-            key := self._existing(
+            take := self._existing(
                 self.keys_for(
                     text, backend=backend, voice=voice, model=model, settings=settings
                 )
             )
         ):
-            return self.chosen(key)
+            return take
         synth = synthesize or self.synthesize
         options = {"backend": backend, **settings}
         if model is not None:
@@ -470,7 +484,7 @@ class Takes:
         """The texts with no take yet: what :meth:`speak` would render (and bill).
 
         >>> import tempfile
-        >>> Takes(rootdir=tempfile.mkdtemp()).missing(["a", "bb"], backend="x", voice="v")
+        >>> Takes(rootdir=tempfile.mkdtemp(), voices={}).missing(["a", "bb"], backend="x", voice="v")
         ['a', 'bb']
         """
         out = []
