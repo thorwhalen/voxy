@@ -88,7 +88,7 @@ class Windows:
 
 # embeddings --------------------------------------------------------------------
 
-#: The speaker workers, one per (model, threads, data root), made on demand.
+#: The speaker workers, one per (model, threads, data root, device), made on demand.
 _SPEAKER_POOL = WorkerPool(SPEAKER_ENV, "speaker")
 
 
@@ -106,13 +106,20 @@ def embed_windows(
     model: str = DFLT_SPEAKER_MODEL,
     threads: int | None = None,
     rootdir: str | os.PathLike | None = None,
+    device: str | None = None,
 ) -> Windows:
     """ECAPA embeddings of ``window``-second windows every ``hop`` s of ``audio``.
 
     ``spans`` restricts the windows to those ``(start, end)`` stretches (default:
     the whole file). Any sample rate; the worker resamples to 16 kHz.
+
+    ``device`` is where the encoder runs: None (the default) or ``"cpu"`` is the CPU; ``"auto"``
+    picks cuda, then mps, then cpu inside the worker; or name one (``"mps"``). A long
+    recording is several times faster on a GPU. ``voice_print`` and ``cluster_prints``
+    pass it on (their ``**embed_kwargs``).
     """
-    worker = _SPEAKER_POOL.get(model, threads, rootdir)
+    init = None if device in (None, "cpu") else {"device": device}  # cpu: the adapter's default
+    worker = _SPEAKER_POOL.get(model, threads, rootdir, init=init)
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "windows.npz")
         worker.call(

@@ -17,6 +17,7 @@ log file), and ``WorkerPool``, workers shared across threads.
 {'a': 1, 'b': 2}
 """
 
+import json
 import os
 import threading
 import warnings
@@ -95,15 +96,15 @@ def env_worker(
 
 
 class WorkerPool:
-    """Shared workers of one adapter, one per ``(model, threads, rootdir)``, each made
+    """Shared workers of one adapter, one per ``(model, threads, rootdir, init)``, each made
     once even when threads ask for it at the same time (so its environment is never
     built twice at once).
 
     Args:
         spec: The environment the adapter runs in (an ``voxy.envs.EnvSpec``).
         adapter: The adapter's name (``workers/<adapter>_adapter.py``).
-        make: ``(spec, adapter, *, model, threads, rootdir) -> Worker``; default
-            ``env_worker``.
+        make: ``(spec, adapter, *, model, threads, rootdir[, init]) -> Worker``; default
+            ``env_worker`` (``init`` is passed only when ``get`` was given one).
     """
 
     def __init__(self, spec: "EnvSpec", adapter: str, *, make=env_worker):
@@ -116,10 +117,24 @@ class WorkerPool:
         model: str,
         threads: int | None = None,
         rootdir: str | os.PathLike | None = None,
+        *,
+        init: Mapping | None = None,
     ) -> "Worker":
-        """The worker for this model, threads and data root (made on first use)."""
+        """The worker for this model, threads, data root and load options (made on first use).
+
+        ``init`` is more keyword arguments of the adapter's ``load`` (``{"device": "mps"}``);
+        a worker is shared only by callers asking for the same ones.
+        """
         rootdir = rootdir or None  # "" is the default data root, like None
-        key = (model, threads, None if rootdir is None else str(rootdir))
+        init = dict(init) if init else None
+        if init and "model" in init:
+            raise ValueError("init carries load options; the model is the model argument")
+        key = (
+            model,
+            threads,
+            None if rootdir is None else str(rootdir),
+            None if init is None else json.dumps(init, sort_keys=True),
+        )
         if (worker := self._workers.get(key)) is not None:
             return worker
         # One lock for the whole pool, not one per key: every key builds into the
@@ -132,6 +147,7 @@ class WorkerPool:
                     model=model,
                     threads=threads,
                     rootdir=rootdir,
+                    **({"init": init} if init else {}),
                 )
             return self._workers[key]
 

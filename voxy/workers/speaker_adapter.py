@@ -6,6 +6,16 @@ DFLT_SAMPLE_RATE = 16000
 DFLT_BATCH = 64
 
 
+def pick_device(torch, device):
+    """``device``, with ``"auto"`` resolved: cuda, else mps, else cpu."""
+    if device != "auto":
+        return device
+    if torch.cuda.is_available():
+        return "cuda"
+    mps = getattr(torch.backends, "mps", None)
+    return "mps" if mps is not None and mps.is_available() else "cpu"
+
+
 def load(*, model="speechbrain/spkrec-ecapa-voxceleb", device="cpu"):
     from _worker_threads import cap_torch_threads
 
@@ -16,7 +26,7 @@ def load(*, model="speechbrain/spkrec-ecapa-voxceleb", device="cpu"):
 
     savedir = os.path.join(os.environ.get("VOXY_SPEAKER_MODELS", "."), "ecapa")
     encoder = EncoderClassifier.from_hparams(
-        source=model, savedir=savedir, run_opts={"device": device}
+        source=model, savedir=savedir, run_opts={"device": pick_device(torch, device)}
     )
     return {"torch": torch, "encoder": encoder}
 
@@ -52,7 +62,9 @@ def embed(state, *, audio, out_path, spans=None, window=1.0, hop=0.1, batch=DFLT
         lengths = torch.tensor([len(p) / width for p in pieces])
         with torch.no_grad():
             emb = state["encoder"].encode_batch(torch.from_numpy(padded), lengths)
-        vectors.append(torch.nn.functional.normalize(emb.squeeze(1), dim=-1).numpy())
+        vectors.append(
+            torch.nn.functional.normalize(emb.squeeze(1), dim=-1).cpu().numpy()
+        )
     dim = vectors[0].shape[1] if vectors else 0
     np.savez(
         out_path,
