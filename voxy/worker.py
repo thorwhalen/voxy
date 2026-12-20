@@ -17,9 +17,8 @@ log file), and ``WorkerPool``, workers shared across threads.
 {'a': 1, 'b': 2}
 """
 
-import json
+import functools
 import os
-import threading
 import warnings
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
@@ -95,10 +94,10 @@ def env_worker(
     )
 
 
-class WorkerPool:
+class WorkerPool(isolated.WorkerPool):
     """Shared workers of one adapter, one per ``(model, threads, rootdir, init)``, each made
     once even when threads ask for it at the same time (so its environment is never
-    built twice at once).
+    built twice at once): ``ps.isolated.WorkerPool`` with voxy's ``get`` signature.
 
     Args:
         spec: The environment the adapter runs in (an ``voxy.envs.EnvSpec``).
@@ -108,9 +107,8 @@ class WorkerPool:
     """
 
     def __init__(self, spec: "EnvSpec", adapter: str, *, make=env_worker):
-        self.spec, self.adapter, self._make = spec, adapter, make
-        self._workers: dict[tuple, Worker] = {}
-        self._lock = threading.Lock()
+        self.spec, self.adapter = spec, adapter
+        super().__init__(functools.partial(make, spec, adapter))
 
     def get(
         self,
@@ -125,40 +123,14 @@ class WorkerPool:
         ``init`` is more keyword arguments of the adapter's ``load`` (``{"device": "mps"}``);
         a worker is shared only by callers asking for the same ones.
         """
-        rootdir = rootdir or None  # "" is the default data root, like None
         init = dict(init) if init else None
         if init and "model" in init:
             raise ValueError(
                 "init carries load options; the model is the model argument"
             )
-        key = (
-            model,
-            threads,
-            None if rootdir is None else str(rootdir),
-            None if init is None else json.dumps(init, sort_keys=True),
+        return super().get(
+            model=model,
+            threads=threads,
+            rootdir=rootdir or None,  # "" is the default data root, like None
+            **({"init": init} if init else {}),
         )
-        if (worker := self._workers.get(key)) is not None:
-            return worker
-        # One lock for the whole pool, not one per key: every key builds into the
-        # same environment folder, and two uv installs there at once would clash.
-        with self._lock:
-            if key not in self._workers:
-                self._workers[key] = self._make(
-                    self.spec,
-                    self.adapter,
-                    model=model,
-                    threads=threads,
-                    rootdir=rootdir,
-                    **({"init": init} if init else {}),
-                )
-            return self._workers[key]
-
-    def close(self) -> None:
-        """Stop every worker (free their memory); the next ``get`` starts afresh."""
-        with self._lock:
-            workers, self._workers = list(self._workers.values()), {}
-        for worker in workers:
-            try:
-                worker.close()
-            except Exception:  # noqa: BLE001 - one stuck worker must not keep the rest
-                pass

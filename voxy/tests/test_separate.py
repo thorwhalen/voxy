@@ -51,6 +51,9 @@ def test_the_default_run_uses_the_pooled_worker_with_absolute_paths(
     requests = []
 
     class FakeWorker:
+        def close(self):
+            pass
+
         def call(self, op, **request):
             requests.append((op, request))
             out = Path(request["out_dir"])
@@ -83,7 +86,7 @@ def fake_pool(monkeypatch, worker):
     monkeypatch.setattr(
         sep._DEMUCS_POOL,
         "_make",
-        lambda spec, adapter, **key: made.append(key) or worker,
+        lambda **key: made.append(key) or worker,
     )
     return made
 
@@ -99,6 +102,9 @@ def test_a_stem_error_from_the_worker_reads_as_its_message(monkeypatch):
     message = "ValueError: 'flute' is not a stem of my_model: ['vocals', 'other']"
 
     class FailingWorker:
+        def close(self):
+            pass
+
         def call(self, op, **request):
             raise WorkerError(f"{message}\nTraceback (most recent call last): ...")
 

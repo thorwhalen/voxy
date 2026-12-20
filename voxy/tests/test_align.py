@@ -41,7 +41,7 @@ def test_the_default_run_uses_the_pooled_worker(monkeypatch):
             calls.append((op, request))
             return {"words": [None for _ in request["words"]]}
 
-    monkeypatch.setattr(align._ALIGN_POOL, "_make", lambda spec, adapter, **key: made.append(key) or FakeWorker())
+    monkeypatch.setattr(align._ALIGN_POOL, "_make", lambda **key: made.append(key) or FakeWorker())
     align.close_alignment()
     try:
         align.force_align(b"RIFF", "un mot", run=align.worker_run())
@@ -74,7 +74,7 @@ def test_the_default_scorer_calls_the_pooled_workers_score(monkeypatch):
             calls.append((op, request))
             return {"scores": [-1.0 for _ in request["texts"]]}
 
-    monkeypatch.setattr(align._ALIGN_POOL, "_make", lambda spec, adapter, **key: FakeWorker())
+    monkeypatch.setattr(align._ALIGN_POOL, "_make", lambda **key: FakeWorker())
     align.close_alignment()
     try:
         align.which_said(b"RIFF", ["a", "b"], end=0.5, run=align.worker_score())

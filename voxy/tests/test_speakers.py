@@ -226,6 +226,9 @@ def test_smooth_keeps_the_length_of_short_inputs():
 
 
 class _FakeSpeakerWorker:
+    def close(self):
+        pass
+
     def call(self, op, *, out_path, **_):
         np.savez(out_path, times=np.zeros((0, 2)), vectors=np.zeros((0, 4)))
 
@@ -235,7 +238,7 @@ def _spy_pool(monkeypatch):
 
     made = []
 
-    def make(spec, adapter, **key):
+    def make(**key):
         made.append(key)
         return _FakeSpeakerWorker()
 
