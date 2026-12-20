@@ -264,10 +264,12 @@ def test_a_character_is_keyed_by_what_it_adds_not_by_how_its_name_is_spelled(tmp
 
 
 def test_a_library_record_with_missing_profile_fields_names_the_voice():
+    from voxy.takes import segment_key
+
     bad = {"sarah": {"name": "sarah", "profiles": {"elevenlabs": {"segment": "v"}}}}
     takes = Takes({}, clock=_clock(), voices=bad)
     keys = takes.keys_for("Go", backend="elevenlabs", voice="sarah", model="m1")
-    assert len(keys) >= 1  # an unresolvable voice stays as given
+    assert keys == [segment_key("Go", backend="elevenlabs", voice="sarah", model="m1")]  # as given
     from voxy.library import profile_from_record
 
     with pytest.raises(ValueError, match="sarah"):
@@ -292,3 +294,24 @@ def test_an_object_keyed_by_a_memory_address_is_refused_and_a_dataclass_is_stabl
     a = segment_key("Go", backend="b", voice="v", settings={"k": Knob(3)})
     assert a == segment_key("Go", backend="b", voice="v", settings={"k": Knob(3)})
     assert a != segment_key("Go", backend="b", voice="v", settings={"k": Knob(4)})
+
+
+def test_a_dataclass_or_set_setting_is_keyed_stably_and_saved(tmp_path):
+    from dataclasses import dataclass
+
+    from voxy.takes import segment_key
+
+    @dataclass
+    class Knob:
+        level: int
+
+    @dataclass
+    class Other:
+        level: int
+
+    k = lambda s: segment_key("Go", backend="b", voice="v", settings={"k": s})  # noqa: E731
+    assert k(Knob(3)) != k(Other(3)) and k(Knob(3)) != k({"level": 3})
+    assert k({"a", "b", "c"}) == k({"c", "b", "a"})
+    takes = Takes(rootdir=tmp_path, clock=_clock(), voices={})
+    take = takes.speak("Go", backend="b", voice="v", settings={"k": Knob(3)}, synthesize=_fake([]))
+    assert takes.chosen(take.key) is not None  # the save did not fail after the synthesis

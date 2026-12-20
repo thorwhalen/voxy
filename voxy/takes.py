@@ -105,7 +105,9 @@ def _stable(obj):
     happens to live this run, so it is refused.
     """
     if is_dataclass(obj) and not isinstance(obj, type):
-        return asdict(obj)
+        return {"__class__": type(obj).__qualname__, **asdict(obj)}
+    if isinstance(obj, (set, frozenset)):  # str() of a set depends on the hash seed
+        return sorted(obj, key=str)
     text = str(obj)
     if re.search(r" at 0x[0-9a-fA-F]+>", text):
         raise TypeError(
@@ -524,4 +526,6 @@ class Takes:
 
 
 def _json_bytes(obj) -> bytes:
-    return (json.dumps(obj, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+    return (
+        json.dumps(obj, indent=1, ensure_ascii=False, default=_stable) + "\n"
+    ).encode("utf-8")
