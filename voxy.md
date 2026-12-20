@@ -1,4 +1,4 @@
-> built 2026-12-20 08:53 UTC from 7468d89 (main) · voxy 0.0.88. Details: build_info.json
+> built 2026-12-20 09:01 UTC from 35f5ee1 (main) · voxy 0.0.90. Details: build_info.json
 
 # index.html.md
 
@@ -8524,9 +8524,9 @@ log file), and `WorkerPool`, workers shared across threads.
 
 ### Classes
 
-| [`Worker`](_autosummary/voxy.worker.html.md#voxy.worker.Worker)(python, adapter, \*[, log_path])   | `ps.isolated.Worker`, still accepting voxy's former `log_path=` (now `stderr=`).                                                                                                          |
-|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`WorkerPool`](_autosummary/voxy.worker.html.md#voxy.worker.WorkerPool)(spec, adapter, \*[, make])     | Shared workers of one adapter, one per `(model, threads, rootdir, init)`, each made once even when threads ask for it at the same time (so its environment is never built twice at once). |
+| [`Worker`](_autosummary/voxy.worker.html.md#voxy.worker.Worker)(python, adapter, \*[, log_path])   | `ps.isolated.Worker`, still accepting voxy's former `log_path=` (now `stderr=`).                                                                                                                                                                |
+|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`WorkerPool`](_autosummary/voxy.worker.html.md#voxy.worker.WorkerPool)(spec, adapter, \*[, make])     | Shared workers of one adapter, one per `(model, threads, rootdir, init)`, each made once even when threads ask for it at the same time (so its environment is never built twice at once): `ps.isolated.WorkerPool` with voxy's `get` signature. |
 
 ### Exceptions
 
@@ -8547,24 +8547,17 @@ The worker failed a request (its traceback is in the message) or died (its log t
 
 ### *class* voxy.worker.WorkerPool(spec, adapter, \*, make=<function env_worker>)
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `WorkerPool`
 
 Shared workers of one adapter, one per `(model, threads, rootdir, init)`, each made
 once even when threads ask for it at the same time (so its environment is never
-built twice at once).
+built twice at once): `ps.isolated.WorkerPool` with voxy’s `get` signature.
 
 * **Parameters:**
   * **spec** ([`EnvSpec`](_autosummary/voxy.envs.html.md#voxy.envs.EnvSpec)) – The environment the adapter runs in (an `voxy.envs.EnvSpec`).
   * **adapter** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The adapter’s name (`workers/<adapter>_adapter.py`).
   * **make** – `(spec, adapter, *, model, threads, rootdir[, init]) -> Worker`; default
     `env_worker` (`init` is passed only when `get` was given one).
-
-#### close()
-
-Stop every worker (free their memory); the next `get` starts afresh.
-
-* **Return type:**
-  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### get(model, threads=None, rootdir=None, `*`, init=None)
 
@@ -9083,20 +9076,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 08:53 UTC** from commit 7468d89 on branch main, for **voxy 0.0.88** (from pyproject.toml).
+This documentation was built on **2026-12-20 09:01 UTC** from commit 35f5ee1 on branch main, for **voxy 0.0.90** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.88) is behind the latest release on PyPI (0.0.89): `pip install voxy` gives newer code than these docs describe.
+- The documented version (0.0.90) is ahead of the latest release on PyPI (0.0.89): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 7468d895af94173e1b1084efdd030e152d343619 |
+| Commit              | 35f5ee180f771dc6446134ac9d7d3d746e898926 |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.90                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/voxy       |
 
@@ -9105,9 +9098,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50603967611                                                                   |
+| Run          | 50604667320                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 7468d895af94173e1b1084efdd030e152d343619 (in the history of the built commit) |
+| Event commit | fa786f559cc3004f74b9d6ee1ddc36212e617ee8 (in the history of the built commit) |
 
 ## Tools
 
@@ -9132,13 +9125,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.89, newer than the documented version (0.0.88).
+Latest release: 0.0.89, older than the documented version (0.0.90).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 7468d895af94173e1b1084efdd030e152d343619
+git checkout 35f5ee180f771dc6446134ac9d7d3d746e898926
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -26,9 +26,9 @@ log file), and `WorkerPool`, workers shared across threads.
 
 ### Classes
 
-| [`Worker`](#voxy.worker.Worker)(python, adapter, \*[, log_path])   | `ps.isolated.Worker`, still accepting voxy's former `log_path=` (now `stderr=`).                                                                                                          |
-|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`WorkerPool`](#voxy.worker.WorkerPool)(spec, adapter, \*[, make])     | Shared workers of one adapter, one per `(model, threads, rootdir, init)`, each made once even when threads ask for it at the same time (so its environment is never built twice at once). |
+| [`Worker`](#voxy.worker.Worker)(python, adapter, \*[, log_path])   | `ps.isolated.Worker`, still accepting voxy's former `log_path=` (now `stderr=`).                                                                                                                                                                |
+|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`WorkerPool`](#voxy.worker.WorkerPool)(spec, adapter, \*[, make])     | Shared workers of one adapter, one per `(model, threads, rootdir, init)`, each made once even when threads ask for it at the same time (so its environment is never built twice at once): `ps.isolated.WorkerPool` with voxy's `get` signature. |
 
 ### Exceptions
 
@@ -49,24 +49,17 @@ The worker failed a request (its traceback is in the message) or died (its log t
 
 ### *class* voxy.worker.WorkerPool(spec, adapter, \*, make=<function env_worker>)
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `WorkerPool`
 
 Shared workers of one adapter, one per `(model, threads, rootdir, init)`, each made
 once even when threads ask for it at the same time (so its environment is never
-built twice at once).
+built twice at once): `ps.isolated.WorkerPool` with voxy’s `get` signature.
 
 * **Parameters:**
   * **spec** ([`EnvSpec`](voxy.envs.html.md#voxy.envs.EnvSpec)) – The environment the adapter runs in (an `voxy.envs.EnvSpec`).
   * **adapter** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The adapter’s name (`workers/<adapter>_adapter.py`).
   * **make** – `(spec, adapter, *, model, threads, rootdir[, init]) -> Worker`; default
     `env_worker` (`init` is passed only when `get` was given one).
-
-#### close()
-
-Stop every worker (free their memory); the next `get` starts afresh.
-
-* **Return type:**
-  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### get(model, threads=None, rootdir=None, `*`, init=None)
 
