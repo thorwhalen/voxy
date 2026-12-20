@@ -179,12 +179,17 @@ True
 * **Return type:**
   `ndarray`
 
-### voxy.speakers.embed_windows(audio, `*`, spans=None, window=1.0, hop=0.1, model='speechbrain/spkrec-ecapa-voxceleb', threads=None, rootdir=None)
+### voxy.speakers.embed_windows(audio, `*`, spans=None, window=1.0, hop=0.1, model='speechbrain/spkrec-ecapa-voxceleb', threads=None, rootdir=None, device=None)
 
 ECAPA embeddings of `window`-second windows every `hop` s of `audio`.
 
 `spans` restricts the windows to those `(start, end)` stretches (default:
 the whole file). Any sample rate; the worker resamples to 16 kHz.
+
+`device` is where the encoder runs: None (the default) or `"cpu"` is the CPU; `"auto"`
+picks cuda, then mps, then cpu inside the worker; or name one (`"mps"`). A long
+recording is several times faster on a GPU. `voice_print` and `cluster_prints`
+pass it on (their `**embed_kwargs`).
 
 * **Return type:**
   [`Windows`](#voxy.speakers.Windows)

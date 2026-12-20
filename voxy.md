@@ -1,4 +1,4 @@
-> built 2026-12-18 19:51 UTC from f7c66c6 (main) · voxy 0.0.85. Details: build_info.json
+> built 2026-12-20 08:27 UTC from 06757f6 (main) · voxy 0.0.86. Details: build_info.json
 
 # index.html.md
 
@@ -6445,12 +6445,17 @@ True
 * **Return type:**
   `ndarray`
 
-### voxy.speakers.embed_windows(audio, `*`, spans=None, window=1.0, hop=0.1, model='speechbrain/spkrec-ecapa-voxceleb', threads=None, rootdir=None)
+### voxy.speakers.embed_windows(audio, `*`, spans=None, window=1.0, hop=0.1, model='speechbrain/spkrec-ecapa-voxceleb', threads=None, rootdir=None, device=None)
 
 ECAPA embeddings of `window`-second windows every `hop` s of `audio`.
 
 `spans` restricts the windows to those `(start, end)` stretches (default:
 the whole file). Any sample rate; the worker resamples to 16 kHz.
+
+`device` is where the encoder runs: None (the default) or `"cpu"` is the CPU; `"auto"`
+picks cuda, then mps, then cpu inside the worker; or name one (`"mps"`). A long
+recording is several times faster on a GPU. `voice_print` and `cluster_prints`
+pass it on (their `**embed_kwargs`).
 
 * **Return type:**
   [`Windows`](_autosummary/voxy.speakers.html.md#voxy.speakers.Windows)
@@ -8461,9 +8466,9 @@ log file), and `WorkerPool`, workers shared across threads.
 
 ### Classes
 
-| [`Worker`](_autosummary/voxy.worker.html.md#voxy.worker.Worker)(python, adapter, \*[, log_path])   | `ps.isolated.Worker`, still accepting voxy's former `log_path=` (now `stderr=`).                                                                                                    |
-|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`WorkerPool`](_autosummary/voxy.worker.html.md#voxy.worker.WorkerPool)(spec, adapter, \*[, make])     | Shared workers of one adapter, one per `(model, threads, rootdir)`, each made once even when threads ask for it at the same time (so its environment is never built twice at once). |
+| [`Worker`](_autosummary/voxy.worker.html.md#voxy.worker.Worker)(python, adapter, \*[, log_path])   | `ps.isolated.Worker`, still accepting voxy's former `log_path=` (now `stderr=`).                                                                                                          |
+|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`WorkerPool`](_autosummary/voxy.worker.html.md#voxy.worker.WorkerPool)(spec, adapter, \*[, make])     | Shared workers of one adapter, one per `(model, threads, rootdir, init)`, each made once even when threads ask for it at the same time (so its environment is never built twice at once). |
 
 ### Exceptions
 
@@ -8486,15 +8491,15 @@ The worker failed a request (its traceback is in the message) or died (its log t
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-Shared workers of one adapter, one per `(model, threads, rootdir)`, each made
+Shared workers of one adapter, one per `(model, threads, rootdir, init)`, each made
 once even when threads ask for it at the same time (so its environment is never
 built twice at once).
 
 * **Parameters:**
   * **spec** ([`EnvSpec`](_autosummary/voxy.envs.html.md#voxy.envs.EnvSpec)) – The environment the adapter runs in (an `voxy.envs.EnvSpec`).
   * **adapter** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The adapter’s name (`workers/<adapter>_adapter.py`).
-  * **make** – `(spec, adapter, *, model, threads, rootdir) -> Worker`; default
-    `env_worker`.
+  * **make** – `(spec, adapter, *, model, threads, rootdir[, init]) -> Worker`; default
+    `env_worker` (`init` is passed only when `get` was given one).
 
 #### close()
 
@@ -8503,9 +8508,12 @@ Stop every worker (free their memory); the next `get` starts afresh.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### get(model, threads=None, rootdir=None)
+#### get(model, threads=None, rootdir=None, `*`, init=None)
 
-The worker for this model, threads and data root (made on first use).
+The worker for this model, threads, data root and load options (made on first use).
+
+`init` is more keyword arguments of the adapter’s `load` (`{"device": "mps"}`);
+a worker is shared only by callers asking for the same ones.
 
 * **Return type:**
   [`Worker`](_autosummary/voxy.worker.html.md#voxy.worker.Worker)
@@ -8928,6 +8936,7 @@ Speaker embeddings (SpeechBrain ECAPA-TDNN) of sliding windows, for speaker filt
 | [`embed`](_autosummary/voxy.workers.speaker_adapter.html.md#voxy.workers.speaker_adapter.embed)(state, \*, audio, out_path[, spans, ...])   | Embed windows of `window` s every `hop` s inside `spans` (default: all).   |
 |----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
 | `load`(\*[, model, device])                                                                        |                                                                            |
+| [`pick_device`](_autosummary/voxy.workers.speaker_adapter.html.md#voxy.workers.speaker_adapter.pick_device)(torch, device)                        | `device`, with `"auto"` resolved: cuda, else mps, else cpu.                |
 
 ### voxy.workers.speaker_adapter.embed(state, `*`, audio, out_path, spans=None, window=1.0, hop=0.1, batch=64)
 
@@ -8935,6 +8944,10 @@ Embed windows of `window` s every `hop` s inside `spans` (default: all).
 
 Saves `times` (n, 2) and unit `vectors` (n, d) to the `.npz` `out_path`.
 A span shorter than `window` gets one window, its own length.
+
+### voxy.workers.speaker_adapter.pick_device(torch, device)
+
+`device`, with `"auto"` resolved: cuda, else mps, else cpu.
 
 
 # _autosummary/voxy.workers.voxcpm_adapter.html.md
@@ -9012,7 +9025,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-18 19:51 UTC** from commit f7c66c6 on branch main, for **voxy 0.0.85** (from pyproject.toml).
+This documentation was built on **2026-12-20 08:27 UTC** from commit 06757f6 on branch main, for **voxy 0.0.86** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9021,7 +9034,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | f7c66c64cc39b2575f56de8fda096b8a059f83f7 |
+| Commit              | 06757f65eb8ef9ace5ff6294f2422ce0e277556d |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9032,9 +9045,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50375151253                                                                   |
+| Run          | 50601584887                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | f7c66c64cc39b2575f56de8fda096b8a059f83f7 (in the history of the built commit) |
+| Event commit | 06757f65eb8ef9ace5ff6294f2422ce0e277556d (in the history of the built commit) |
 
 ## Tools
 
@@ -9059,13 +9072,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.85, the same as the documented version.
+Latest release: 0.0.86, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout f7c66c64cc39b2575f56de8fda096b8a059f83f7
+git checkout 06757f65eb8ef9ace5ff6294f2422ce0e277556d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

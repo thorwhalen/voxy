@@ -165,6 +165,9 @@
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">load</span></code>(*[, model, device])</p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#voxy.workers.speaker_adapter.pick_device" title="voxy.workers.speaker_adapter.pick_device"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pick_device</span></code></a>(torch, device)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">device</span></code>, with <code class="docutils literal notranslate"><span class="pre">"auto"</span></code> resolved: cuda, else mps, else cpu.</p></td>
+</tr>
 </tbody>
 </table>
 <dl class="py function">
@@ -174,11 +177,17 @@
 <p>Saves <code class="docutils literal notranslate"><span class="pre">times</span></code> (n, 2) and unit <code class="docutils literal notranslate"><span class="pre">vectors</span></code> (n, d) to the <code class="docutils literal notranslate"><span class="pre">.npz</span></code> <code class="docutils literal notranslate"><span class="pre">out_path</span></code>.
 A span shorter than <code class="docutils literal notranslate"><span class="pre">window</span></code> gets one window, its own length.</p>
 </dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="voxy.workers.speaker_adapter.pick_device">
+<span class="sig-prename descclassname"><span class="pre">voxy.workers.speaker_adapter.</span></span><span class="sig-name descname"><span class="pre">pick_device</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">torch</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voxy/workers/speaker_adapter.html#pick_device"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.workers.speaker_adapter.pick_device" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.workers.speaker_adapter.pick_device'">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">device</span></code>, with <code class="docutils literal notranslate"><span class="pre">"auto"</span></code> resolved: cuda, else mps, else cpu.</p>
+</dd></dl>
 </section>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#voxy.workers.speaker_adapter.embed'" class="reference internal" href="#voxy.workers.speaker_adapter.embed"><code class="docutils literal notranslate"><span class="pre">embed()</span></code></a></li>
+<li><a :data-current="activeSection === '#voxy.workers.speaker_adapter.pick_device'" class="reference internal" href="#voxy.workers.speaker_adapter.pick_device"><code class="docutils literal notranslate"><span class="pre">pick_device()</span></code></a></li>
 </ul>
 </div>
 </aside>
@@ -192,7 +201,7 @@ A span shorter than <code class="docutils literal notranslate"><span class="pre"
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=04662272"></script>
+<script src="../_static/documentation_options.js?v=339ea818"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
