@@ -84,7 +84,9 @@ def dflt_voxy_device() -> str:
         return "cpu"
     import torch
 
-    return "cuda" if torch.cuda.is_available() else "cpu"
+    from voxy.workers._worker_threads import pick_device
+
+    return pick_device(torch, "auto", prefer=("cuda",))
 
 
 VOXY_MODELS_CACHE_DIR = os.environ.get("VOXY_MODELS_CACHE_DIR")

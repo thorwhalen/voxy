@@ -277,3 +277,26 @@ def test_pick_device_resolves_auto_to_the_best_available():
     assert pick_device(torch(True, True), None, prefer=("mps",)) == "mps"  # soulx: never cuda
     assert pick_device(torch(True, False), "auto", prefer=("mps",)) == "cpu"
     assert pick_device(torch(True, True), "auto", prefer=()) == "cpu"  # CSM-like: opt out
+
+
+def test_the_adapters_and_the_host_default_use_the_one_rule(monkeypatch):
+    import sys
+    from types import SimpleNamespace as NS
+
+    from voxy import base
+    from voxy.workers import WORKERS_DIR
+
+    both = NS(
+        cuda=NS(is_available=lambda: True),
+        backends=NS(mps=NS(is_available=lambda: True)),
+        Tensor=object,
+        __spec__=NS(),
+    )
+    monkeypatch.setitem(sys.modules, "torch", both)
+    monkeypatch.setattr(base, "DFLT_VOXY_DEVICE", None)
+    assert base.dflt_voxy_device() == "cuda"
+    both.cuda = NS(is_available=lambda: False)
+    assert base.dflt_voxy_device() == "cpu"  # mps skipped on purpose (CSM)
+    for name, uses in (("speaker_adapter", "pick_device(torch, device)"),
+                       ("soulx_adapter", 'pick_device(torch, device, prefer=("mps",))')):
+        assert uses in (WORKERS_DIR / f"{name}.py").read_text(), name

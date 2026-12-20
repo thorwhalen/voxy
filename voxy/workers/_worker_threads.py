@@ -39,7 +39,7 @@ def cap_torch_threads(threads=None):
         pass  # already set (torch allows it once)
 
 
-#: Accelerators ``"auto"`` may pick, best first; an adapter passes a subset when its model fails on one (CSM on mps).
+#: Accelerators ``"auto"`` may pick, best first; a caller passes a subset when its model fails on one: CSM fails on mps, so ``voxy.base.dflt_voxy_device`` prefers cuda only; SoulX is run on mps or cpu only.
 DFLT_DEVICE_PREFERENCE = ("cuda", "mps")
 
 
