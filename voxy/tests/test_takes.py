@@ -261,3 +261,34 @@ def test_a_character_is_keyed_by_what_it_adds_not_by_how_its_name_is_spelled(tmp
     edited = Takes(rootdir=tmp_path, clock=_clock(), voices=library("furious")).speak(
         "Go", backend="aix", voice="bob", synthesize=_fake(calls))
     assert a == again and len(calls) == 2 and edited != a
+
+
+def test_a_library_record_with_missing_profile_fields_names_the_voice():
+    bad = {"sarah": {"name": "sarah", "profiles": {"elevenlabs": {"segment": "v"}}}}
+    takes = Takes({}, clock=_clock(), voices=bad)
+    keys = takes.keys_for("Go", backend="elevenlabs", voice="sarah", model="m1")
+    assert len(keys) >= 1  # an unresolvable voice stays as given
+    from voxy.library import profile_from_record
+
+    with pytest.raises(ValueError, match="sarah"):
+        profile_from_record(bad["sarah"], "elevenlabs")
+
+
+def test_an_object_keyed_by_a_memory_address_is_refused_and_a_dataclass_is_stable():
+    from dataclasses import dataclass
+
+    from voxy.takes import segment_key
+
+    class Opaque:
+        pass
+
+    with pytest.raises(TypeError, match="memory address"):
+        segment_key("Go", backend="b", voice="v", settings={"x": Opaque()})
+
+    @dataclass
+    class Knob:
+        level: int
+
+    a = segment_key("Go", backend="b", voice="v", settings={"k": Knob(3)})
+    assert a == segment_key("Go", backend="b", voice="v", settings={"k": Knob(3)})
+    assert a != segment_key("Go", backend="b", voice="v", settings={"k": Knob(4)})

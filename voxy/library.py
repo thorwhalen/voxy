@@ -191,7 +191,12 @@ def profile_from_record(
         for k, v in profiles[model_type].items()
         if k in VoiceProfile.__annotations__
     }
-    return VoiceProfile(**fields)
+    try:
+        return VoiceProfile(**fields)
+    except TypeError as e:  # missing fields: name the voice instead of a bare TypeError
+        raise ValueError(
+            f"Voice {record.get('name')!r}: its {model_type!r} profile is incomplete ({e})"
+        ) from None
 
 
 def load_voice(

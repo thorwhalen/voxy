@@ -50,7 +50,7 @@ import os
 import re
 import secrets
 from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timezone
 
 from voxy.base import Speech
@@ -94,8 +94,24 @@ def segment_key(
         "model": model,
         "settings": dict(settings or {}),
     }
-    blob = json.dumps(payload, sort_keys=True, default=str, ensure_ascii=False)
+    blob = json.dumps(payload, sort_keys=True, default=_stable, ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:KEY_HEX_CHARS]
+
+
+def _stable(obj):
+    """``json`` fallback for key payloads: dataclasses by field, other objects by ``str``.
+
+    An object whose ``str`` carries a memory address would key a segment on where it
+    happens to live this run, so it is refused.
+    """
+    if is_dataclass(obj) and not isinstance(obj, type):
+        return asdict(obj)
+    text = str(obj)
+    if re.search(r" at 0x[0-9a-fA-F]+>", text):
+        raise TypeError(
+            f"cannot key a segment on {type(obj).__name__}: its str() holds a memory address"
+        )
+    return text
 
 
 #: The model a backend uses when none is asked for, by backend; extend for another
@@ -151,7 +167,7 @@ def canonical_identity(
     direction, options = _character_settings(resolved, None, {})
     if isinstance(segment, str) and (direction or options):
         # a character is its stock voice plus what it adds: its direction and options
-        extra = json.dumps([direction, options], sort_keys=True, default=str)
+        extra = json.dumps([direction, options], sort_keys=True, default=_stable)
         voice_ = f"{segment}#{hashlib.sha256(extra.encode()).hexdigest()[:CHARACTER_HEX_CHARS]}"
     return backend_, voice_, model if model is not None else _default_model(backend_)
 
