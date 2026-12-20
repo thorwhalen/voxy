@@ -200,6 +200,9 @@ def test_worker_pool_keys_on_init_and_passes_it_to_make():
     mps = pool.get("m", init={"device": "mps"})
     assert mps is not plain and pool.get("m", init={"device": "mps"}) is mps
     assert made == [{}, {"init": {"device": "mps"}}]
+    assert pool.get("m", init={"opts": [1, 2]}) is pool.get("m", init={"opts": [1, 2]})
+    with pytest.raises(ValueError, match="model"):
+        pool.get("m", init={"model": "other"})
 
 
 def test_worker_pool_makes_each_worker_once_across_threads():

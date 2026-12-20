@@ -17,6 +17,7 @@ log file), and ``WorkerPool``, workers shared across threads.
 {'a': 1, 'b': 2}
 """
 
+import json
 import os
 import threading
 import warnings
@@ -126,11 +127,13 @@ class WorkerPool:
         """
         rootdir = rootdir or None  # "" is the default data root, like None
         init = dict(init) if init else None
+        if init and "model" in init:
+            raise ValueError("init carries load options; the model is the model argument")
         key = (
             model,
             threads,
             None if rootdir is None else str(rootdir),
-            None if init is None else tuple(sorted(init.items())),
+            None if init is None else json.dumps(init, sort_keys=True),
         )
         if (worker := self._workers.get(key)) is not None:
             return worker

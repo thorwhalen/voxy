@@ -248,7 +248,8 @@ def test_embedding_runs_on_the_cpu_unless_a_device_is_asked_for(monkeypatch, tmp
     speakers, made = _spy_pool(monkeypatch)
     try:
         speakers.embed_windows(tmp_path / "a.wav")
-        assert "init" not in made[0]  # the adapter's own default: cpu
+        speakers.embed_windows(tmp_path / "a.wav", device="cpu")  # the same worker
+        assert len(made) == 1 and "init" not in made[0]  # the adapter's own default: cpu
         speakers.embed_windows(tmp_path / "a.wav", device="mps")
         speakers.embed_windows(tmp_path / "a.wav", device="mps")  # shared
         speakers.embed_windows(tmp_path / "a.wav", device="auto")
@@ -262,9 +263,9 @@ def test_pick_device_resolves_auto_to_the_best_available():
     import sys
     from types import SimpleNamespace as NS
 
-    path = importlib.util.spec_from_file_location(
-        "speaker_adapter", "voxy/workers/speaker_adapter.py"
-    )
+    from voxy.workers import adapter_path
+
+    path = importlib.util.spec_from_file_location("speaker_adapter", adapter_path("speaker"))
     adapter = importlib.util.module_from_spec(path)
     path.loader.exec_module(adapter)
 

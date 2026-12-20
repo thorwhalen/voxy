@@ -113,12 +113,12 @@ def embed_windows(
     ``spans`` restricts the windows to those ``(start, end)`` stretches (default:
     the whole file). Any sample rate; the worker resamples to 16 kHz.
 
-    ``device`` is where the encoder runs: None (the default) is the CPU; ``"auto"``
+    ``device`` is where the encoder runs: None (the default) or ``"cpu"`` is the CPU; ``"auto"``
     picks cuda, then mps, then cpu inside the worker; or name one (``"mps"``). A long
     recording is several times faster on a GPU. ``voice_print`` and ``cluster_prints``
     pass it on (their ``**embed_kwargs``).
     """
-    init = None if device is None else {"device": device}
+    init = None if device in (None, "cpu") else {"device": device}  # cpu: the adapter's default
     worker = _SPEAKER_POOL.get(model, threads, rootdir, init=init)
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "windows.npz")
