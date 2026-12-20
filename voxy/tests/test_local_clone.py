@@ -259,7 +259,7 @@ def test_transcription_from_threads_starts_one_asr_worker(monkeypatch):
             pass
 
     def make(**key):
-        made.append(("asr", key["rootdir"]))
+        made.append(key["rootdir"])
         time.sleep(0.05)
         return FakeASR()
 
@@ -276,7 +276,7 @@ def test_transcription_from_threads_starts_one_asr_worker(monkeypatch):
             t.start()
         for t in threads:
             t.join()
-        assert made == [("asr", None)]  # "" is the default data root, like None
+        assert made == [None] and refprep._ASR_POOL.adapter == "asr"  # "" is the default data root, like None
     finally:
         refprep.close_asr()
 
