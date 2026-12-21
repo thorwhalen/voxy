@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-20T22:07:06Z",
+  "built_at": "2026-12-21T01:58:38Z",
   "package": {
     "name": "voxy",
-    "version": "0.0.91",
+    "version": "0.0.92",
     "display_name": "voxy",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "e3eda1a3c28271d5fb60052c4bc8ae5ed0088629",
-    "short_commit": "e3eda1a",
+    "commit": "721e1827b5d7761f2b81deb1a7970cefc6c44bfa",
+    "short_commit": "721e182",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/voxy",
-    "commit_url": "https://github.com/thorwhalen/voxy/commit/e3eda1a3c28271d5fb60052c4bc8ae5ed0088629",
+    "commit_url": "https://github.com/thorwhalen/voxy/commit/721e1827b5d7761f2b81deb1a7970cefc6c44bfa",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/voxy",
-    "sha": "e3eda1a3c28271d5fb60052c4bc8ae5ed0088629",
+    "sha": "721e1827b5d7761f2b81deb1a7970cefc6c44bfa",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50685982191",
-    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/50685982191",
+    "run_id": "50710699370",
+    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/50710699370",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 52,
-    "objects_documented": 601
+    "objects_documented": 600
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.91",
+    "latest": "0.0.92",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout e3eda1a3c28271d5fb60052c4bc8ae5ed0088629\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 721e1827b5d7761f2b81deb1a7970cefc6c44bfa\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

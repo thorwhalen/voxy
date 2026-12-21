@@ -20,7 +20,6 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 |-------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`WAVE_FORMAT_FLOAT`](#voxy.wavutil.WAVE_FORMAT_FLOAT)      | integer PCM, IEEE float, and the extensible wrapper.                                                                                                   |
 | [`WAVE_FORMAT_EXTENSIBLE`](#voxy.wavutil.WAVE_FORMAT_EXTENSIBLE) | integer PCM, IEEE float, and the extensible wrapper.                                                                                                   |
-| [`TRAILING_CHUNK_IDS`](#voxy.wavutil.TRAILING_CHUNK_IDS)     | Chunks that can follow audio whose `data` size is a streaming placeholder.                                                                             |
 | [`DFLT_LOSSY_BITRATE`](#voxy.wavutil.DFLT_LOSSY_BITRATE)     | Bitrate when a render is encoded to a lossy format (mp3, aac, opus) and none is given.                                                                 |
 | [`LOSSY_FORMATS`](#voxy.wavutil.LOSSY_FORMATS)          | Formats whose encoder takes a bitrate (`-b:a`).                                                                                                        |
 | [`RAW_FORMATS`](#voxy.wavutil.RAW_FORMATS)            | Raw (headerless) formats voxy backends return, and ffmpeg's names for them.                                                                            |
@@ -70,10 +69,6 @@ Formats whose encoder takes a bitrate (`-b:a`).
 ### voxy.wavutil.RAW_FORMATS *= {'alaw': 'alaw', 'pcm': 's16le', 'ulaw': 'mulaw'}*
 
 Raw (headerless) formats voxy backends return, and ffmpeg’s names for them.
-
-### voxy.wavutil.TRAILING_CHUNK_IDS *= re.compile(b'LIST|id3 |ID3 |fact|cue |smpl|bext|JUNK|PAD |iXML|_PMX|acid|inst|plst')*
-
-Chunks that can follow audio whose `data` size is a streaming placeholder.
 
 ### voxy.wavutil.UPSAMPLE_EDGE *= 1024*
 
