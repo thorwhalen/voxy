@@ -186,7 +186,7 @@ def test_lowpass_keeps_the_length_of_a_short_input():
 
 
 def test_a_placeholder_data_chunk_ends_at_a_trailing_chunk_of_any_id():
-    """One walker (recode's) finds the end by parsing, not by a list of known ids (voxy#85)."""
+    """One walker (recode's) ends the placeholder data at a trailing chunk list that parses to the end (voxy#85)."""
     import struct
 
     frames = np.array([0, 16384, -16384, 8192], "<i2").tobytes()
