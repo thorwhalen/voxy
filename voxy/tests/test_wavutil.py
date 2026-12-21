@@ -85,7 +85,7 @@ def test_it_reads_what_the_wave_module_writes_and_refuses_what_it_cannot():
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(22050)
         w.writeframes(np.array([100, -100], "<i2").tobytes())
     assert read_wav(buffer.getvalue())[1] == 22050
-    with pytest.raises(ValueError, match="Not a WAV"):
+    with pytest.raises(ValueError, match="Not WAV"):
         read_wav(b"ID3\x04" + b"\x00" * 40)
     with pytest.raises(ValueError, match="Unsupported WAV format"):
         read_wav(wav(b"\x00" * 8, width=4, tag=6))  # A-law
@@ -183,3 +183,13 @@ def test_lowpass_keeps_the_length_of_a_short_input():
 
     for n in (1, 50, 254, 255, 1000):
         assert len(lowpass(np.ones(n), 4000, 48000)) == n
+
+
+def test_a_placeholder_data_chunk_ends_at_a_trailing_chunk_of_any_id():
+    """One walker (recode's) ends the placeholder data at a trailing chunk list that parses to the end (voxy#85)."""
+    import struct
+
+    frames = np.array([0, 16384, -16384, 8192], "<i2").tobytes()
+    tail = b"ZZQX" + struct.pack("<I", 6) + b"abcdef"
+    samples, _ = read_wav(wav(frames, data_size=0) + tail)
+    assert samples.shape == (4,) and np.allclose(samples[:3], [0, 0.5, -0.5], atol=1e-4)
