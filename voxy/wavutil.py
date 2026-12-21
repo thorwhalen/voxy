@@ -347,6 +347,7 @@ def ffmpeg_decode(
     audio_format: str | None = None,
     sample_rate: int | None = None,
     ffmpeg: str | None = None,
+    timeout: float | None = None,
 ) -> tuple[np.ndarray, int]:
     """``(samples, sample_rate)`` of audio in any format ffmpeg reads (mp3, ...),
     channels averaged, like :func:`read_wav`.
@@ -361,7 +362,7 @@ def ffmpeg_decode(
             raise ValueError(f"Raw {audio_format!r} audio needs its sample_rate")
         cmd += ["-f", RAW_FORMATS[audio_format], "-ar", str(sample_rate), "-ac", "1"]
     cmd += ["-i", "pipe:0", "-f", "wav", "-c:a", "pcm_f32le", "pipe:1"]
-    return read_wav(_run_ffmpeg(cmd, audio, "decode"))
+    return read_wav(_run_ffmpeg(cmd, audio, "decode", timeout=timeout))
 
 
 def ffmpeg_encode(
@@ -371,15 +372,18 @@ def ffmpeg_encode(
     *,
     bitrate: str | None = DFLT_LOSSY_BITRATE,
     ffmpeg: str | None = None,
+    timeout: float | None = None,
 ) -> bytes:
     """``samples`` (floats in ``[-1, 1]``) as ``audio_format`` bytes ('mp3', 'flac', ...).
 
     ``bitrate`` applies to the lossy formats (``LOSSY_FORMATS``); ``None`` leaves
-    the encoder's default.
+    the encoder's default; ``timeout`` (seconds) kills a stuck ffmpeg.
     """
     check_audio_format(audio_format)
     cmd = [_ffmpeg_path(ffmpeg), "-hide_banner", "-loglevel", "error", "-i", "pipe:0"]
     if bitrate and audio_format in LOSSY_FORMATS:
         cmd += ["-b:a", bitrate]
     cmd += ["-f", FFMPEG_MUXERS[audio_format], "pipe:1"]
-    return _run_ffmpeg(cmd, write_wav(samples, sample_rate), f"encode {audio_format}")
+    return _run_ffmpeg(
+        cmd, write_wav(samples, sample_rate), f"encode {audio_format}", timeout=timeout
+    )

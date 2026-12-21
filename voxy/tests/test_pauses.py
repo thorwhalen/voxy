@@ -213,3 +213,15 @@ def test_text_to_speech_mp3_output_format_keeps_mp3_and_rate():
     assert out.format == "mp3" and out.sample_rate == 44100
     formats = [c[2]["output_format"] for c in client.calls if c[0] == "convert"]
     assert formats == ["mp3_44100_128"] * 2
+
+
+def test_ffmpeg_codecs_take_a_timeout_and_diagnosis_asks_the_fleets_lookup(monkeypatch):
+    from voxy import diagnosis
+    from voxy.wavutil import ffmpeg_decode
+
+    monkeypatch.setattr("mixing.util.ffmpeg_exe", lambda: sys.executable)  # not an ffmpeg: it fails or hangs
+    with pytest.raises(Exception):
+        ffmpeg_decode(b"x", timeout=0.5)
+    assert diagnosis._has_ffmpeg() is True
+    monkeypatch.setattr("mixing.util.ffmpeg_exe", lambda: (_ for _ in ()).throw(RuntimeError("none")))
+    assert diagnosis._has_ffmpeg() is False

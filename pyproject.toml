@@ -50,7 +50,7 @@ dependencies = [
     # voxy.envs / voxy.worker: building isolated environments and running adapters
     "ps>=0.1.29",
     # voxy.pronounce.align_words: the fleet's text-to-heard-word aligner (base install: pure modules)
-    "mixing>=0.0.123",
+    "mixing>=0.0.143",
     # voxy.wavutil: the fleet's one RIFF chunk walker
     "recode>=0.1.43",
 ]
