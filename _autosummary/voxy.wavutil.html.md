@@ -103,7 +103,7 @@ Raise `ValueError` (before any paid work) for a format ffmpeg_\* can’t do.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.wavutil.ffmpeg_decode(audio, `*`, audio_format=None, sample_rate=None, ffmpeg=None)
+### voxy.wavutil.ffmpeg_decode(audio, `*`, audio_format=None, sample_rate=None, ffmpeg=None, timeout=None)
 
 `(samples, sample_rate)` of audio in any format ffmpeg reads (mp3, …),
 channels averaged, like [`read_wav()`](#voxy.wavutil.read_wav).
@@ -115,12 +115,12 @@ remedy) when ffmpeg is not installed.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### voxy.wavutil.ffmpeg_encode(samples, sample_rate, audio_format, `*`, bitrate='192k', ffmpeg=None)
+### voxy.wavutil.ffmpeg_encode(samples, sample_rate, audio_format, `*`, bitrate='192k', ffmpeg=None, timeout=None)
 
 `samples` (floats in `[-1, 1]`) as `audio_format` bytes (‘mp3’, ‘flac’, …).
 
 `bitrate` applies to the lossy formats (`LOSSY_FORMATS`); `None` leaves
-the encoder’s default.
+the encoder’s default; `timeout` (seconds) kills a stuck ffmpeg.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)

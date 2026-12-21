@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-21T01:58:38Z",
+  "built_at": "2026-12-21T02:07:23Z",
   "package": {
     "name": "voxy",
-    "version": "0.0.92",
+    "version": "0.0.93",
     "display_name": "voxy",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "721e1827b5d7761f2b81deb1a7970cefc6c44bfa",
-    "short_commit": "721e182",
+    "commit": "cdee1a19fffec718e9e1cab117d4bb60a5ee6291",
+    "short_commit": "cdee1a1",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/voxy",
-    "commit_url": "https://github.com/thorwhalen/voxy/commit/721e1827b5d7761f2b81deb1a7970cefc6c44bfa",
+    "commit_url": "https://github.com/thorwhalen/voxy/commit/cdee1a19fffec718e9e1cab117d4bb60a5ee6291",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/voxy",
-    "sha": "721e1827b5d7761f2b81deb1a7970cefc6c44bfa",
+    "sha": "cdee1a19fffec718e9e1cab117d4bb60a5ee6291",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50710699370",
-    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/50710699370",
+    "run_id": "50711654282",
+    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/50711654282",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.92",
+    "latest": "0.0.93",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 721e1827b5d7761f2b81deb1a7970cefc6c44bfa\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout cdee1a19fffec718e9e1cab117d4bb60a5ee6291\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

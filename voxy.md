@@ -1,4 +1,4 @@
-> built 2026-12-21 01:58 UTC from 721e182 (main) · voxy 0.0.92. Details: build_info.json
+> built 2026-12-21 02:07 UTC from cdee1a1 (main) · voxy 0.0.93. Details: build_info.json
 
 # index.html.md
 
@@ -8338,7 +8338,7 @@ Raise `ValueError` (before any paid work) for a format ffmpeg_\* can’t do.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.wavutil.ffmpeg_decode(audio, `*`, audio_format=None, sample_rate=None, ffmpeg=None)
+### voxy.wavutil.ffmpeg_decode(audio, `*`, audio_format=None, sample_rate=None, ffmpeg=None, timeout=None)
 
 `(samples, sample_rate)` of audio in any format ffmpeg reads (mp3, …),
 channels averaged, like [`read_wav()`](_autosummary/voxy.wavutil.html.md#voxy.wavutil.read_wav).
@@ -8350,12 +8350,12 @@ remedy) when ffmpeg is not installed.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### voxy.wavutil.ffmpeg_encode(samples, sample_rate, audio_format, `*`, bitrate='192k', ffmpeg=None)
+### voxy.wavutil.ffmpeg_encode(samples, sample_rate, audio_format, `*`, bitrate='192k', ffmpeg=None, timeout=None)
 
 `samples` (floats in `[-1, 1]`) as `audio_format` bytes (‘mp3’, ‘flac’, …).
 
 `bitrate` applies to the lossy formats (`LOSSY_FORMATS`); `None` leaves
-the encoder’s default.
+the encoder’s default; `timeout` (seconds) kills a stuck ffmpeg.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
@@ -9066,7 +9066,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 01:58 UTC** from commit 721e182 on branch main, for **voxy 0.0.92** (from pyproject.toml).
+This documentation was built on **2026-12-21 02:07 UTC** from commit cdee1a1 on branch main, for **voxy 0.0.93** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9075,7 +9075,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 721e1827b5d7761f2b81deb1a7970cefc6c44bfa |
+| Commit              | cdee1a19fffec718e9e1cab117d4bb60a5ee6291 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9086,9 +9086,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50710699370                                                                   |
+| Run          | 50711654282                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 721e1827b5d7761f2b81deb1a7970cefc6c44bfa (in the history of the built commit) |
+| Event commit | cdee1a19fffec718e9e1cab117d4bb60a5ee6291 (in the history of the built commit) |
 
 ## Tools
 
@@ -9113,13 +9113,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.92, the same as the documented version.
+Latest release: 0.0.93, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 721e1827b5d7761f2b81deb1a7970cefc6c44bfa
+git checkout cdee1a19fffec718e9e1cab117d4bb60a5ee6291
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
