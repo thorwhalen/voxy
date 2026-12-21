@@ -39,7 +39,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from voxy.wavutil import ffmpeg_encode, read_wav
+from voxy.wavutil import _ffmpeg_path, ffmpeg_encode, read_wav
 
 RESULTS_FILE = "results.json"
 AUDIO_DIR = "audio"
@@ -140,9 +140,18 @@ def expand_grid(
     return variants
 
 
+def _has_ffmpeg() -> bool:
+    """Whether the fleet's ffmpeg lookup finds one (PATH, or the bundled build)."""
+    try:
+        _ffmpeg_path(None)
+    except RuntimeError:
+        return False
+    return True
+
+
 def _encode_audio(wav_bytes: bytes, path: Path, audio_format: str) -> Path:
     """Write the audio as WAV, or transcode it with ffmpeg (mp3 for phones)."""
-    if audio_format == "wav" or shutil.which("ffmpeg") is None:
+    if audio_format == "wav" or not _has_ffmpeg():
         path = path.with_suffix(".wav")
         path.write_bytes(wav_bytes)
         return path

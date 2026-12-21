@@ -14,7 +14,6 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 
 import io
 import os
-import shutil
 import subprocess
 import wave
 
@@ -312,22 +311,34 @@ def check_audio_format(audio_format: str) -> None:
 
 
 def _ffmpeg_path(ffmpeg: str | None) -> str:
-    path = ffmpeg or shutil.which("ffmpeg")
-    if path is None:
+    """``ffmpeg``, else the fleet's lookup (``mixing.util.ffmpeg_exe``: ``$MIXING_FFMPEG``,
+    ``PATH``, then imageio-ffmpeg's bundled build)."""
+    if ffmpeg:
+        return ffmpeg
+    from mixing.util import ffmpeg_exe
+
+    try:
+        return ffmpeg_exe()
+    except RuntimeError as e:
         raise RuntimeError(
-            "This needs ffmpeg for compressed audio and it is not on PATH: install "
+            "This needs ffmpeg for compressed audio and it was not found: install "
             "it (brew install ffmpeg / apt install ffmpeg), or ask the backend for "
-            "WAV or PCM output instead"
-        )
-    return path
+            f"WAV or PCM output instead ({e})"
+        ) from e
 
 
-def _run_ffmpeg(cmd: list[str], data: bytes, what: str) -> bytes:
-    done = subprocess.run(cmd, input=data, capture_output=True)
-    if done.returncode:
-        err = done.stderr.decode(errors="replace")[-300:]
-        raise RuntimeError(f"ffmpeg could not {what}: {err}")
-    return done.stdout
+def _run_ffmpeg(
+    cmd: list[str], data: bytes, what: str, *, timeout: float | None = None
+) -> bytes:
+    """ffmpeg's stdout for ``data`` on its stdin, through the fleet's runner
+    (``mixing.ffmpeg.run_ffmpeg``: stderr kept, a ``timeout`` kills the process tree)."""
+    from mixing.ffmpeg import run_ffmpeg
+
+    with run_ffmpeg(
+        cmd, what=what, stdin=subprocess.PIPE, stdout=subprocess.PIPE, timeout=timeout
+    ) as proc:
+        out, _ = proc.communicate(data)
+    return out
 
 
 def ffmpeg_decode(
@@ -336,6 +347,7 @@ def ffmpeg_decode(
     audio_format: str | None = None,
     sample_rate: int | None = None,
     ffmpeg: str | None = None,
+    timeout: float | None = None,
 ) -> tuple[np.ndarray, int]:
     """``(samples, sample_rate)`` of audio in any format ffmpeg reads (mp3, ...),
     channels averaged, like :func:`read_wav`.
@@ -350,7 +362,7 @@ def ffmpeg_decode(
             raise ValueError(f"Raw {audio_format!r} audio needs its sample_rate")
         cmd += ["-f", RAW_FORMATS[audio_format], "-ar", str(sample_rate), "-ac", "1"]
     cmd += ["-i", "pipe:0", "-f", "wav", "-c:a", "pcm_f32le", "pipe:1"]
-    return read_wav(_run_ffmpeg(cmd, audio, "decode"))
+    return read_wav(_run_ffmpeg(cmd, audio, "decode", timeout=timeout))
 
 
 def ffmpeg_encode(
@@ -360,15 +372,18 @@ def ffmpeg_encode(
     *,
     bitrate: str | None = DFLT_LOSSY_BITRATE,
     ffmpeg: str | None = None,
+    timeout: float | None = None,
 ) -> bytes:
     """``samples`` (floats in ``[-1, 1]``) as ``audio_format`` bytes ('mp3', 'flac', ...).
 
     ``bitrate`` applies to the lossy formats (``LOSSY_FORMATS``); ``None`` leaves
-    the encoder's default.
+    the encoder's default; ``timeout`` (seconds) kills a stuck ffmpeg.
     """
     check_audio_format(audio_format)
     cmd = [_ffmpeg_path(ffmpeg), "-hide_banner", "-loglevel", "error", "-i", "pipe:0"]
     if bitrate and audio_format in LOSSY_FORMATS:
         cmd += ["-b:a", bitrate]
     cmd += ["-f", FFMPEG_MUXERS[audio_format], "pipe:1"]
-    return _run_ffmpeg(cmd, write_wav(samples, sample_rate), f"encode {audio_format}")
+    return _run_ffmpeg(
+        cmd, write_wav(samples, sample_rate), f"encode {audio_format}", timeout=timeout
+    )
