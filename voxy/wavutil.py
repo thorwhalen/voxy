@@ -14,7 +14,6 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 
 import io
 import os
-import re
 import shutil
 import subprocess
 import wave
@@ -25,10 +24,6 @@ PCM_SAMPLE_WIDTH = 2
 PCM_SCALE = 32767.0
 #: WAV ``fmt`` format tags: integer PCM, IEEE float, and the extensible wrapper.
 WAVE_FORMAT_PCM, WAVE_FORMAT_FLOAT, WAVE_FORMAT_EXTENSIBLE = 1, 3, 0xFFFE
-#: Chunks that can follow audio whose ``data`` size is a streaming placeholder.
-TRAILING_CHUNK_IDS = re.compile(
-    rb"LIST|id3 |ID3 |fact|cue |smpl|bext|JUNK|PAD |iXML|_PMX|acid|inst|plst"
-)
 DFLT_SILENCE_DB = -45.0
 DFLT_KEEP_MS = 60
 FRAME_MS = 10
@@ -72,46 +67,18 @@ def pcm_to_float(raw: bytes, width: int = PCM_SAMPLE_WIDTH) -> np.ndarray:
     raise ValueError(f"Unsupported PCM sample width: {width} bytes")
 
 
-def _chunks_reach_end(data, pos: int) -> bool:
-    """Does ``data`` from ``pos`` read as whole known trailing chunks ending exactly at
-    its end? (Known ids only: a run of digital silence would otherwise read as
-    zero-size chunks all the way to the end.)"""
-    while pos < len(data):
-        if pos + 8 > len(data) or not TRAILING_CHUNK_IDS.fullmatch(data[pos : pos + 4]):
-            return False
-        size = int.from_bytes(data[pos + 4 : pos + 8], "little")
-        pos += 8 + size + size % 2
-    return pos in (len(data), len(data) + 1)  # a final pad byte may be missing
-
-
-def _placeholder_data_end(data, body: int) -> int:
-    """Where audio whose ``data`` size is unusable really ends: at the first known
-    chunk id (word-aligned) from which the rest parses as chunks to the end of the
-    payload, else at the end (a stream cut short)."""
-    for match in TRAILING_CHUNK_IDS.finditer(data, body):
-        pos = match.start()
-        if pos % 2 == 0 and _chunks_reach_end(data, pos):
-            return pos
-    return len(data)
-
-
 def _wav_chunks(data: bytes):
-    """``(chunk id, body)`` of a RIFF/WAVE payload, the bodies as memoryviews (no
-    copies). A ``data`` chunk whose size is a streaming placeholder (0 or past the
-    end) runs to the next trailing chunk, or to the end of the payload."""
-    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
-        raise ValueError("Not a WAV payload")
-    view, pos = memoryview(data), 12
-    while pos + 8 <= len(data):
-        chunk, size = (
-            data[pos : pos + 4],
-            int.from_bytes(data[pos + 4 : pos + 8], "little"),
-        )
-        body = pos + 8
-        if chunk == b"data" and not 0 < size <= len(data) - body:
-            size = _placeholder_data_end(data, body) - body
-        yield chunk, view[body : body + size]
-        pos = body + size + size % 2
+    """``(chunk id, body)`` of a RIFF/WAVE payload, the bodies as memoryviews (no copies).
+
+    The walk is the fleet's one RIFF walker, ``recode.wav_chunks`` (a ``data`` chunk
+    with a streaming-placeholder size ends where the chunks after it begin, or at the
+    end of the payload).
+    """
+    from recode import wav_chunks
+
+    view = memoryview(data)
+    for chunk_id, offset, size in wav_chunks(data):
+        yield chunk_id, view[offset : offset + size]
 
 
 def read_wav_channels(source: str | os.PathLike | bytes) -> tuple[np.ndarray, int]:

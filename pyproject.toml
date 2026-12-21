@@ -51,6 +51,8 @@ dependencies = [
     "ps>=0.1.29",
     # voxy.pronounce.align_words: the fleet's text-to-heard-word aligner (base install: pure modules)
     "mixing>=0.0.123",
+    # voxy.wavutil: the fleet's one RIFF chunk walker
+    "recode>=0.1.43",
 ]
 
 [project.urls]
