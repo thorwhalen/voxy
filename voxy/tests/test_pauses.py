@@ -1,6 +1,7 @@
 """SSML pauses: parsing, planning per backend, and the facade's split-and-join."""
 
 import shutil
+import sys
 
 import numpy as np
 import pytest
@@ -124,9 +125,23 @@ def test_compressed_sections_join_through_injected_codecs():
 
 
 def test_compressed_without_ffmpeg_is_explained(monkeypatch):
-    monkeypatch.setattr("voxy.wavutil.shutil.which", lambda name: None)
+    def missing():
+        raise RuntimeError("no ffmpeg")
+
+    monkeypatch.setattr("mixing.util.ffmpeg_exe", missing)
     with pytest.raises(RuntimeError, match="needs ffmpeg"):
         join_sections([Section("One.")], lambda part: Speech(b"x", format="mp3"))
+
+
+def test_ffmpeg_runs_under_the_fleets_runner_with_a_timeout_and_a_clear_failure():
+    from voxy.wavutil import _run_ffmpeg
+
+    cmd = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read()[::-1])"]
+    assert _run_ffmpeg(cmd, b"abc", "reverse") == b"cba"
+    with pytest.raises(RuntimeError, match="ffmpeg could not break: boom"):
+        _run_ffmpeg([sys.executable, "-c", "import sys; sys.stderr.write('boom'); sys.exit(3)"], b"", "break")
+    with pytest.raises(TimeoutError, match="took more than"):
+        _run_ffmpeg([sys.executable, "-c", "import time; time.sleep(30)"], b"", "wait", timeout=0.5)
 
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
