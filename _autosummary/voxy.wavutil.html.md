@@ -22,6 +22,7 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 | [`WAVE_FORMAT_EXTENSIBLE`](#voxy.wavutil.WAVE_FORMAT_EXTENSIBLE) | integer PCM, IEEE float, and the extensible wrapper.                                                                                                   |
 | [`DFLT_LOSSY_BITRATE`](#voxy.wavutil.DFLT_LOSSY_BITRATE)     | Bitrate when a render is encoded to a lossy format (mp3, aac, opus) and none is given.                                                                 |
 | [`LOSSY_FORMATS`](#voxy.wavutil.LOSSY_FORMATS)          | Formats whose encoder takes a bitrate (`-b:a`).                                                                                                        |
+| [`SEEKABLE_FORMATS`](#voxy.wavutil.SEEKABLE_FORMATS)       | Formats that state no duration at all unless the muxer can seek back and write it in the header, which a pipe does not allow.                          |
 | [`RAW_FORMATS`](#voxy.wavutil.RAW_FORMATS)            | Raw (headerless) formats voxy backends return, and ffmpeg's names for them.                                                                            |
 | [`FFMPEG_MUXERS`](#voxy.wavutil.FFMPEG_MUXERS)          | Audio formats ffmpeg_decode / ffmpeg_encode handle, with the muxer ffmpeg calls each one when that is not its own name.                                |
 | [`DFLT_LOWPASS_TAPS`](#voxy.wavutil.DFLT_LOWPASS_TAPS)      | Taps of the anti-aliasing filter applied before downsampling (odd).                                                                                    |
@@ -69,6 +70,11 @@ Formats whose encoder takes a bitrate (`-b:a`).
 ### voxy.wavutil.RAW_FORMATS *= {'alaw': 'alaw', 'pcm': 's16le', 'ulaw': 'mulaw'}*
 
 Raw (headerless) formats voxy backends return, and ffmpeg’s names for them.
+
+### voxy.wavutil.SEEKABLE_FORMATS *= frozenset({'flac'})*
+
+Formats that state no duration at all unless the muxer can seek back and write it
+in the header, which a pipe does not allow.
 
 ### voxy.wavutil.UPSAMPLE_EDGE *= 1024*
 

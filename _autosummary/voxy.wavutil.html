@@ -183,19 +183,22 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 <tr class="row-odd"><td><p><a class="reference internal" href="#voxy.wavutil.LOSSY_FORMATS" title="voxy.wavutil.LOSSY_FORMATS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOSSY_FORMATS</span></code></a></p></td>
 <td><p>Formats whose encoder takes a bitrate (<code class="docutils literal notranslate"><span class="pre">-b:a</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#voxy.wavutil.RAW_FORMATS" title="voxy.wavutil.RAW_FORMATS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RAW_FORMATS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#voxy.wavutil.SEEKABLE_FORMATS" title="voxy.wavutil.SEEKABLE_FORMATS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SEEKABLE_FORMATS</span></code></a></p></td>
+<td><p>Formats that state no duration at all unless the muxer can seek back and write it in the header, which a pipe does not allow.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#voxy.wavutil.RAW_FORMATS" title="voxy.wavutil.RAW_FORMATS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RAW_FORMATS</span></code></a></p></td>
 <td><p>Raw (headerless) formats voxy backends return, and ffmpeg's names for them.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#voxy.wavutil.FFMPEG_MUXERS" title="voxy.wavutil.FFMPEG_MUXERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FFMPEG_MUXERS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#voxy.wavutil.FFMPEG_MUXERS" title="voxy.wavutil.FFMPEG_MUXERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FFMPEG_MUXERS</span></code></a></p></td>
 <td><p>Audio formats ffmpeg_decode / ffmpeg_encode handle, with the muxer ffmpeg calls each one when that is not its own name.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#voxy.wavutil.DFLT_LOWPASS_TAPS" title="voxy.wavutil.DFLT_LOWPASS_TAPS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_LOWPASS_TAPS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#voxy.wavutil.DFLT_LOWPASS_TAPS" title="voxy.wavutil.DFLT_LOWPASS_TAPS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_LOWPASS_TAPS</span></code></a></p></td>
 <td><p>Taps of the anti-aliasing filter applied before downsampling (odd).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#voxy.wavutil.DFLT_LOWPASS_SHARE" title="voxy.wavutil.DFLT_LOWPASS_SHARE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_LOWPASS_SHARE</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#voxy.wavutil.DFLT_LOWPASS_SHARE" title="voxy.wavutil.DFLT_LOWPASS_SHARE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_LOWPASS_SHARE</span></code></a></p></td>
 <td><p>The filter's cutoff, as a share of the target rate's Nyquist frequency.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#voxy.wavutil.UPSAMPLE_EDGE" title="voxy.wavutil.UPSAMPLE_EDGE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UPSAMPLE_EDGE</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#voxy.wavutil.UPSAMPLE_EDGE" title="voxy.wavutil.UPSAMPLE_EDGE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UPSAMPLE_EDGE</span></code></a></p></td>
 <td><p>Samples mirrored at each edge before band-limited interpolation, so the FFT does not wrap the end of the signal onto its start (a click at both ends).</p></td>
 </tr>
 </tbody>
@@ -274,6 +277,12 @@ calls each one when that is not its own name.</p>
 <dt class="sig sig-object py" id="voxy.wavutil.RAW_FORMATS">
 <span class="sig-prename descclassname"><span class="pre">voxy.wavutil.</span></span><span class="sig-name descname"><span class="pre">RAW_FORMATS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'alaw':</span> <span class="pre">'alaw',</span> <span class="pre">'pcm':</span> <span class="pre">'s16le',</span> <span class="pre">'ulaw':</span> <span class="pre">'mulaw'}</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.wavutil.RAW_FORMATS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.wavutil.RAW_FORMATS'">¶</a></dt>
 <dd><p>Raw (headerless) formats voxy backends return, and ffmpeg’s names for them.</p>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="voxy.wavutil.SEEKABLE_FORMATS">
+<span class="sig-prename descclassname"><span class="pre">voxy.wavutil.</span></span><span class="sig-name descname"><span class="pre">SEEKABLE_FORMATS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'flac'})</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.wavutil.SEEKABLE_FORMATS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.wavutil.SEEKABLE_FORMATS'">¶</a></dt>
+<dd><p>Formats that state no duration at all unless the muxer can seek back and write it
+in the header, which a pipe does not allow.</p>
 </dd></dl>
 <dl class="py data">
 <dt class="sig sig-object py" id="voxy.wavutil.UPSAMPLE_EDGE">
@@ -506,6 +515,7 @@ lossless, for handing audio to another process.</p>
 <li><a :data-current="activeSection === '#voxy.wavutil.FFMPEG_MUXERS'" class="reference internal" href="#voxy.wavutil.FFMPEG_MUXERS"><code class="docutils literal notranslate"><span class="pre">FFMPEG_MUXERS</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.wavutil.LOSSY_FORMATS'" class="reference internal" href="#voxy.wavutil.LOSSY_FORMATS"><code class="docutils literal notranslate"><span class="pre">LOSSY_FORMATS</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.wavutil.RAW_FORMATS'" class="reference internal" href="#voxy.wavutil.RAW_FORMATS"><code class="docutils literal notranslate"><span class="pre">RAW_FORMATS</span></code></a></li>
+<li><a :data-current="activeSection === '#voxy.wavutil.SEEKABLE_FORMATS'" class="reference internal" href="#voxy.wavutil.SEEKABLE_FORMATS"><code class="docutils literal notranslate"><span class="pre">SEEKABLE_FORMATS</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.wavutil.UPSAMPLE_EDGE'" class="reference internal" href="#voxy.wavutil.UPSAMPLE_EDGE"><code class="docutils literal notranslate"><span class="pre">UPSAMPLE_EDGE</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.wavutil.WAVE_FORMAT_EXTENSIBLE'" class="reference internal" href="#voxy.wavutil.WAVE_FORMAT_EXTENSIBLE"><code class="docutils literal notranslate"><span class="pre">WAVE_FORMAT_EXTENSIBLE</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.wavutil.WAVE_FORMAT_FLOAT'" class="reference internal" href="#voxy.wavutil.WAVE_FORMAT_FLOAT"><code class="docutils literal notranslate"><span class="pre">WAVE_FORMAT_FLOAT</span></code></a></li>
@@ -536,7 +546,7 @@ lossless, for handing audio to another process.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=5751785c"></script>
+<script src="../_static/documentation_options.js?v=f329fc45"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

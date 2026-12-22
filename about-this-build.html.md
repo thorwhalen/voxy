@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-22 03:09 UTC** from commit 5e5d0ed on branch main, for **voxy 0.0.96** (from pyproject.toml).
+This documentation was built on **2026-12-22 05:18 UTC** from commit a83ad88 on branch main, for **voxy 0.0.97** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 5e5d0edf1769013da223fa73e2b1f4ed515c2173 |
+| Commit              | a83ad882a760bda327db19ce20539517cc1c34bc |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50960035323                                                                   |
+| Run          | 50979150864                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 5e5d0edf1769013da223fa73e2b1f4ed515c2173 (in the history of the built commit) |
+| Event commit | a83ad882a760bda327db19ce20539517cc1c34bc (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.96, the same as the documented version.
+Latest release: 0.0.97, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 5e5d0edf1769013da223fa73e2b1f4ed515c2173
+git checkout a83ad882a760bda327db19ce20539517cc1c34bc
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

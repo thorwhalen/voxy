@@ -1,4 +1,4 @@
-> built 2026-12-22 03:09 UTC from 5e5d0ed (main) · voxy 0.0.96. Details: build_info.json
+> built 2026-12-22 05:18 UTC from a83ad88 (main) · voxy 0.0.97. Details: build_info.json
 
 # index.html.md
 
@@ -8266,6 +8266,7 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 | [`WAVE_FORMAT_EXTENSIBLE`](_autosummary/voxy.wavutil.html.md#voxy.wavutil.WAVE_FORMAT_EXTENSIBLE) | integer PCM, IEEE float, and the extensible wrapper.                                                                                                   |
 | [`DFLT_LOSSY_BITRATE`](_autosummary/voxy.wavutil.html.md#voxy.wavutil.DFLT_LOSSY_BITRATE)     | Bitrate when a render is encoded to a lossy format (mp3, aac, opus) and none is given.                                                                 |
 | [`LOSSY_FORMATS`](_autosummary/voxy.wavutil.html.md#voxy.wavutil.LOSSY_FORMATS)          | Formats whose encoder takes a bitrate (`-b:a`).                                                                                                        |
+| [`SEEKABLE_FORMATS`](_autosummary/voxy.wavutil.html.md#voxy.wavutil.SEEKABLE_FORMATS)       | Formats that state no duration at all unless the muxer can seek back and write it in the header, which a pipe does not allow.                          |
 | [`RAW_FORMATS`](_autosummary/voxy.wavutil.html.md#voxy.wavutil.RAW_FORMATS)            | Raw (headerless) formats voxy backends return, and ffmpeg's names for them.                                                                            |
 | [`FFMPEG_MUXERS`](_autosummary/voxy.wavutil.html.md#voxy.wavutil.FFMPEG_MUXERS)          | Audio formats ffmpeg_decode / ffmpeg_encode handle, with the muxer ffmpeg calls each one when that is not its own name.                                |
 | [`DFLT_LOWPASS_TAPS`](_autosummary/voxy.wavutil.html.md#voxy.wavutil.DFLT_LOWPASS_TAPS)      | Taps of the anti-aliasing filter applied before downsampling (odd).                                                                                    |
@@ -8313,6 +8314,11 @@ Formats whose encoder takes a bitrate (`-b:a`).
 ### voxy.wavutil.RAW_FORMATS *= {'alaw': 'alaw', 'pcm': 's16le', 'ulaw': 'mulaw'}*
 
 Raw (headerless) formats voxy backends return, and ffmpeg’s names for them.
+
+### voxy.wavutil.SEEKABLE_FORMATS *= frozenset({'flac'})*
+
+Formats that state no duration at all unless the muxer can seek back and write it
+in the header, which a pipe does not allow.
 
 ### voxy.wavutil.UPSAMPLE_EDGE *= 1024*
 
@@ -9075,7 +9081,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 03:09 UTC** from commit 5e5d0ed on branch main, for **voxy 0.0.96** (from pyproject.toml).
+This documentation was built on **2026-12-22 05:18 UTC** from commit a83ad88 on branch main, for **voxy 0.0.97** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9084,7 +9090,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 5e5d0edf1769013da223fa73e2b1f4ed515c2173 |
+| Commit              | a83ad882a760bda327db19ce20539517cc1c34bc |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9095,9 +9101,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50960035323                                                                   |
+| Run          | 50979150864                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 5e5d0edf1769013da223fa73e2b1f4ed515c2173 (in the history of the built commit) |
+| Event commit | a83ad882a760bda327db19ce20539517cc1c34bc (in the history of the built commit) |
 
 ## Tools
 
@@ -9122,13 +9128,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.96, the same as the documented version.
+Latest release: 0.0.97, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 5e5d0edf1769013da223fa73e2b1f4ed515c2173
+git checkout a83ad882a760bda327db19ce20539517cc1c34bc
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
