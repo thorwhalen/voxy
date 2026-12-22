@@ -225,3 +225,20 @@ def test_ffmpeg_codecs_take_a_timeout_and_diagnosis_asks_the_fleets_lookup(monke
     assert diagnosis._has_ffmpeg() is True
     monkeypatch.setattr("mixing.util.ffmpeg_exe", lambda: (_ for _ in ()).throw(RuntimeError("none")))
     assert diagnosis._has_ffmpeg() is False
+
+
+def test_a_run_that_succeeds_with_errors_warns():
+    from voxy.wavutil import _run_ffmpeg
+
+    cmd = [sys.executable, "-c", "import sys; sys.stderr.write('Header missing')"]
+    with pytest.warns(UserWarning, match="Header missing"):
+        _run_ffmpeg(cmd, b"", "condition the audio")
+
+
+def test_condition_uses_an_injected_runner(tmp_path, monkeypatch):
+    from voxy import refprep
+
+    monkeypatch.setattr(refprep, "_ffmpeg_path", lambda _: "ffmpeg-x")
+    calls = []
+    refprep.condition("in.mp3", tmp_path / "o.wav", run=lambda c, check: calls.append(c))
+    assert calls[0][0] == "ffmpeg-x"

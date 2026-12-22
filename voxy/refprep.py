@@ -49,7 +49,7 @@ import numpy as np
 
 from voxy.envs import EnvSpec, ensure_env, worker_environ
 from voxy.worker import WorkerPool
-from voxy.wavutil import _run_ffmpeg, frame_db, read_wav, write_wav
+from voxy.wavutil import _ffmpeg_path, _run_ffmpeg, frame_db, read_wav, write_wav
 
 DFLT_SAMPLE_RATE = 24000
 DFLT_LOUDNESS_LUFS = -20.0
@@ -118,18 +118,6 @@ ASR_ENV = EnvSpec("asr", ("scribed[faster-whisper]>=0.0.5", "soundfile"))
 # 1. conditioning --------------------------------------------------------------
 
 
-def _ffmpeg() -> str:
-    from mixing.util import ffmpeg_exe
-
-    try:
-        return ffmpeg_exe()
-    except RuntimeError as e:
-        raise RuntimeError(
-            "Preparing audio needs ffmpeg: apt-get install ffmpeg (Linux), "
-            f"brew install ffmpeg (macOS), or https://ffmpeg.org/download.html ({e})"
-        ) from e
-
-
 def conditioning_filters(
     *,
     denoise: str | None = DFLT_DENOISE,
@@ -165,7 +153,7 @@ def condition(
     ``run`` replaces the fleet's ffmpeg runner (``run(cmd, check=True)``).
     """
     filters = conditioning_filters() if filters is None else list(filters)
-    cmd = [_ffmpeg(), "-hide_banner", "-loglevel", "error", "-y"]
+    cmd = [_ffmpeg_path(None), "-hide_banner", "-loglevel", "error", "-y"]
     if start is not None:
         cmd += ["-ss", f"{start:.3f}"]
     if duration is not None:
