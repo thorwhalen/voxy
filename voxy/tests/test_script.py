@@ -46,7 +46,7 @@ def _render(root, **kw):
 
 
 needs_ffmpeg = pytest.mark.skipif(
-    not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="ffmpeg not installed"
+    not shutil.which("ffmpeg"), reason="ffmpeg not installed"
 )
 
 

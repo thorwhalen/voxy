@@ -15,6 +15,7 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 import io
 import os
 import subprocess
+import warnings
 import wave
 
 import numpy as np
@@ -321,9 +322,9 @@ def _ffmpeg_path(ffmpeg: str | None) -> str:
         return ffmpeg_exe()
     except RuntimeError as e:
         raise RuntimeError(
-            "This needs ffmpeg for compressed audio and it was not found: install "
-            "it (brew install ffmpeg / apt install ffmpeg), or ask the backend for "
-            f"WAV or PCM output instead ({e})"
+            "This needs ffmpeg and it was not found: install it (brew install "
+            "ffmpeg / apt install ffmpeg). For speech output alone, asking the "
+            f"backend for WAV or PCM avoids it ({e})"
         ) from e
 
 
@@ -338,7 +339,20 @@ def _run_ffmpeg(
         cmd, what=what, stdin=subprocess.PIPE, stdout=subprocess.PIPE, timeout=timeout
     ) as proc:
         out, _ = proc.communicate(data)
+    if proc.message:  # exit 0 with errors (-loglevel error): a damaged input
+        warnings.warn(f"ffmpeg, while it did {what!r}: {proc.message[-500:]}")
     return out
+
+
+def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
+    """Duration of an audio file, by the fleet's probe (``mixing.probe``, no ffprobe
+    needed; ffmpeg's banner states it in 10 ms steps)."""
+    from mixing.probe import probe
+
+    seconds = probe(path, ffprobe=None, ffmpeg=_ffmpeg_path(ffmpeg)).duration
+    if seconds is None:
+        raise RuntimeError(f"{path} states no duration")
+    return seconds
 
 
 def ffmpeg_decode(
