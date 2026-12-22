@@ -351,18 +351,35 @@ def _run_ffmpeg(
     return out
 
 
+def _is_adts(path) -> bool:
+    """Whether ``path`` holds raw (ADTS) AAC, after an ID3v2 tag if it has one."""
+    with open(path, "rb") as f:
+        head = f.read(10)
+        if head[:3] == b"ID3" and len(head) == 10:
+            size = 0
+            for byte in head[6:10]:  # four 7-bit groups
+                size = size << 7 | byte & 0x7F
+            f.seek(10 + size + (10 if head[5] & 0x10 else 0))  # and the footer
+            head = f.read(2)
+    # twelve sync bits, then a layer of 00 (MPEG audio such as mp3 has another)
+    return len(head) >= 2 and head[0] == 0xFF and head[1] & 0xF6 == 0xF0
+
+
 def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
     """Duration of an audio file, by the fleet's probe (``mixing.probe``, no ffprobe
     needed; ffmpeg's banner states it in 10 ms steps). A file whose header states
-    none (FLAC written to a pipe) is decoded and its samples counted."""
+    none is decoded and its samples counted: FLAC written to a pipe, and raw AAC,
+    for which ffmpeg states a guess from the bitrate that can be many times off."""
     from mixing.probe import DEFAULT_PROBE_DURATION_TIMEOUT, probe
 
-    seconds = probe(
-        path,
-        ffprobe=None,
-        ffmpeg=_ffmpeg_path(ffmpeg),
-        timeout=DEFAULT_PROBE_DURATION_TIMEOUT,  # a stalled file must not hang
-    ).duration
+    seconds = None
+    if not _is_adts(path):
+        seconds = probe(
+            path,
+            ffprobe=None,
+            ffmpeg=_ffmpeg_path(ffmpeg),
+            timeout=DEFAULT_PROBE_DURATION_TIMEOUT,  # a stalled file must not hang
+        ).duration
     if seconds is None:
         with open(path, "rb") as f:
             samples, sample_rate = ffmpeg_decode(

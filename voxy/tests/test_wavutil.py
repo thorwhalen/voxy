@@ -1,6 +1,7 @@
 """Tests for voxy.wavutil's one WAV decoder and the encoder's input layouts (#71)."""
 
 import io
+import shutil
 import struct
 import wave
 
@@ -221,3 +222,14 @@ def test_flac_duration(tmp_path, piped):
     path = tmp_path / "a.flac"
     path.write_bytes(data)
     assert _media_seconds(path) == pytest.approx(1.5, abs=0.01)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+@pytest.mark.parametrize("tag", [b"", b"ID3\x04\x00\x00\x00\x00\x00\x05" + b"\x00" * 5])
+def test_the_duration_of_raw_aac_is_counted_not_guessed(tmp_path, tag):
+    sample_rate = 16_000
+    noise = np.random.default_rng(0).uniform(-0.5, 0.5, 2 * sample_rate)
+    samples = np.concatenate([np.zeros(3 * sample_rate), noise]).astype(np.float32)
+    path = tmp_path / "speech.aac"
+    path.write_bytes(tag + ffmpeg_encode(samples, sample_rate, "aac"))
+    assert _media_seconds(path) == pytest.approx(5.0, abs=0.2)
