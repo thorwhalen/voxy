@@ -340,16 +340,24 @@ def _run_ffmpeg(
     ) as proc:
         out, _ = proc.communicate(data)
     if proc.message:  # exit 0 with errors (-loglevel error): a damaged input
-        warnings.warn(f"ffmpeg, while it did {what!r}: {proc.message[-500:]}")
+        # stacklevel: the caller of the voxy function that ran ffmpeg
+        warnings.warn(
+            f"ffmpeg, while it did {what!r}: {proc.message[-500:]}", stacklevel=3
+        )
     return out
 
 
 def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
     """Duration of an audio file, by the fleet's probe (``mixing.probe``, no ffprobe
     needed; ffmpeg's banner states it in 10 ms steps)."""
-    from mixing.probe import probe
+    from mixing.probe import DEFAULT_PROBE_DURATION_TIMEOUT, probe
 
-    seconds = probe(path, ffprobe=None, ffmpeg=_ffmpeg_path(ffmpeg)).duration
+    seconds = probe(
+        path,
+        ffprobe=None,
+        ffmpeg=_ffmpeg_path(ffmpeg),
+        timeout=DEFAULT_PROBE_DURATION_TIMEOUT,  # a stalled file must not hang
+    ).duration
     if seconds is None:
         raise RuntimeError(f"{path} states no duration")
     return seconds
