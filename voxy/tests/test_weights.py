@@ -8,8 +8,10 @@ import pytest
 from voxy import weights
 
 s3dol = pytest.importorskip("s3dol")
-if not hasattr(s3dol, "pull_tree") or sys.version_info < (3, 11):
-    pytest.skip("needs s3dol.pull_tree and tomllib", allow_module_level=True)
+if not hasattr(s3dol, "pull_tree"):
+    pytest.skip("needs s3dol.pull_tree", allow_module_level=True)
+if sys.version_info < (3, 11):
+    pytest.importorskip("tomli")
 
 MANIFEST = "_meta/me/voxy/models.json"
 F5 = "hf/hub/models--SWivid--F5-TTS/snapshots/r1/model.bin"
@@ -36,6 +38,7 @@ def make_store(tmp_path, models):
     (src / F5).parent.mkdir(parents=True)
     (src / F5).symlink_to(blob)
     (src / "xtts").mkdir()
+    (src / "xtts/config.json").write_bytes(b"{}")
     (src / "xtts/model.pth").write_bytes(b"xtts weights")
     manifest = {"status": "complete", **s3dol.tree_manifest(src)}
     bucket = mock_s3()
@@ -76,6 +79,49 @@ def test_an_unusable_copy_warns_and_leaves_it_to_the_hub(models, make_store, sta
         del make_store.bucket[MANIFEST]
     with pytest.warns(weights.WeightsWarning, match="from the Hub"):
         assert weights.ensure_weights("xtts", make_store=make_store) == []
+
+
+def test_a_failed_download_leaves_nothing_and_is_tried_again(models, make_store):
+    key = "me/voxy/models/xtts/model.pth"
+    good, make_store.bucket[key] = make_store.bucket[key], b"XTTS weights"
+    models.mkdir()
+    (models / "mine.txt").write_text("not from the copy")
+    with pytest.warns(weights.WeightsWarning, match="sha256"):
+        weights.ensure_weights("xtts", make_store=make_store)
+    assert [p.name for p in models.rglob("*") if p.is_file()] == ["mine.txt"]
+    make_store.bucket[key] = good
+    weights.ensure_weights("xtts", make_store=make_store)
+    assert (models / "xtts/model.pth").read_bytes() == b"xtts weights"
+
+
+@pytest.mark.parametrize("reachable", [True, False])
+def test_a_killed_download_is_not_taken_for_whole_weights(
+    models, make_store, reachable, monkeypatch
+):
+    def killed(*args, **kwargs):
+        (models / "xtts").mkdir(parents=True)
+        (models / "xtts/config.json").write_bytes(b"{}")
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as m, pytest.raises(KeyboardInterrupt):
+        m.setattr(s3dol, "pull_tree", killed)
+        weights.ensure_weights("xtts", make_store=make_store)
+    if reachable:
+        assert weights.ensure_weights("xtts", make_store=make_store) == [
+            "xtts/model.pth"
+        ]
+    else:
+        del make_store.bucket[MANIFEST]
+        with pytest.warns(weights.WeightsWarning):
+            weights.ensure_weights("xtts", make_store=make_store)
+        assert not [p for p in models.rglob("*") if p.is_file()]
+
+
+def test_a_hub_folder_without_snapshots_is_not_complete(models):
+    refs = models / "hf/hub/models--a--b/refs"
+    refs.mkdir(parents=True)
+    (refs / "main").write_text("r1")
+    assert not weights._is_complete(models / "hf/hub/models--a--b")
 
 
 def test_no_configuration_or_another_data_root_means_no_copy(

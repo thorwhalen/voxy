@@ -42,6 +42,8 @@ from voxy.stores import APP_NAME, VOXY_DATA_DIR_ENVVAR
 STORES_ENVVAR = "APPDATA_STORES"
 DFLT_STORES_FILE = "~/.config/appdata/stores.toml"
 S3_BACKEND = "s3"
+#: Under ``models/``: what a download from the copy is creating, until it has finished.
+UNFINISHED = ".unfinished-{}.json"
 #: The files that make ``hub/blobs`` a store shared between models, for the hub's own code.
 HUB_FILES = (f"{HF_SUBDIR}/hub/blobs/.huggingface-shared-blobs",)
 
@@ -104,7 +106,13 @@ def weights_source() -> Mapping | None:
     path = Path(os.environ.get(STORES_ENVVAR) or DFLT_STORES_FILE).expanduser()
     if os.environ.get(VOXY_DATA_DIR_ENVVAR) or not path.is_file():
         return None
-    import tomllib  # Python 3.11+: only a machine with a stores file needs it
+    try:
+        import tomllib
+    except ImportError:  # Python 3.10
+        try:
+            import tomli as tomllib  # in the ``s3`` extra
+        except ImportError:
+            return None  # the extra is not installed: no copy was asked for
 
     entry = tomllib.loads(path.read_text()).get(APP_NAME, {}).get(MODELS_KIND, {})
     return entry if entry.get("backend") == S3_BACKEND else None
@@ -134,10 +142,14 @@ def ensure_weights(
     if rootdir:
         return []
     wanted = weights_of(env_name, init)
-    if not wanted or all(_is_complete(models_dir(p)) for p in wanted):
+    unfinished = models_dir(UNFINISHED.format(env_name))
+    if not wanted or (
+        not unfinished.exists() and all(_is_complete(models_dir(p)) for p in wanted)
+    ):
         return []
     try:
         if not (entry := weights_source()):
+            _undo(unfinished)
             return []
         from s3dol import pull_tree
 
@@ -153,10 +165,14 @@ def ensure_weights(
             if any(k == p or k.startswith(p + "/") for k in held)
         ]
         store = make_store(entry, f"{tenant}/{APP_NAME}/{MODELS_KIND}/")
-        return pull_tree(
+        _note(unfinished, _absent(held, only), log=log)
+        created = pull_tree(
             store, models_dir(), manifest, only=only, differing="keep", log=log
         )
+        unfinished.unlink()
+        return created
     except Exception as error:  # any failure of the copy: the Hub still has the weights
+        _undo(unfinished)
         warnings.warn(
             f"The S3 copy of the {env_name!r} weights could not be used "
             f"({type(error).__name__}: {error}); they will come from the Hub.",
@@ -166,8 +182,40 @@ def ensure_weights(
         return []
 
 
+def _absent(held: list[str], only: list[str]) -> list[str]:
+    """The paths of the copy under ``only`` that are not here yet."""
+    under = (p for p in held if any(p == o or p.startswith(o + "/") for o in only))
+    return [p for p in under if not os.path.lexists(models_dir(p))]
+
+
+def _note(unfinished: Path, paths: list[str], *, log) -> None:
+    """Write down what is about to be created (with what an earlier, killed run noted)."""
+    earlier = json.loads(unfinished.read_text()) if unfinished.exists() else []
+    if earlier:
+        log(f"Taking up an unfinished download of {len(earlier)} files")
+    unfinished.parent.mkdir(parents=True, exist_ok=True)
+    part = unfinished.with_name(f"{unfinished.name}.{os.getpid()}")
+    part.write_text(json.dumps(sorted({*earlier, *paths})))
+    os.replace(part, unfinished)
+
+
+def _undo(unfinished: Path) -> None:
+    """Remove the files an unfinished download created, and nothing else.
+
+    Half a model would otherwise pass for a whole one: coqui-tts, for one, only looks at
+    a small file beside the weights before it decides there is nothing to download.
+    """
+    if not unfinished.exists():
+        return
+    for path in json.loads(unfinished.read_text()):
+        models_dir(path).unlink(missing_ok=True)
+    unfinished.unlink()
+
+
 def _is_complete(path: Path) -> bool:
     """True if ``path`` is there with no dangling link (its files were not removed)."""
+    if path.name.startswith("models--"):
+        path = path / "snapshots"  # without them, a Hub folder is only bookkeeping
     if not path.is_dir():
         return path.exists()
     entries = list(path.rglob("*"))
