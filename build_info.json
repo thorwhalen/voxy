@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T19:08:59Z",
+  "built_at": "2026-12-22T19:59:34Z",
   "package": {
     "name": "voxy",
-    "version": "0.0.98",
+    "version": "0.0.100",
     "display_name": "voxy",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "85093effadda3be4c90167842f0527ee963664fa",
-    "short_commit": "85093ef",
+    "commit": "0c940ed99b6a36094a5accf0e0c328af44c1fafd",
+    "short_commit": "0c940ed",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/voxy",
-    "commit_url": "https://github.com/thorwhalen/voxy/commit/85093effadda3be4c90167842f0527ee963664fa",
+    "commit_url": "https://github.com/thorwhalen/voxy/commit/0c940ed99b6a36094a5accf0e0c328af44c1fafd",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/voxy",
-    "sha": "85093effadda3be4c90167842f0527ee963664fa",
+    "sha": "8cd4e79ad924e6acfb1cc1fe9387caf3019a9e11",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51144340337",
-    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/51144340337",
+    "run_id": "51155160422",
+    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/51155160422",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.98",
-    "relation": "same",
+    "latest": "0.0.99",
+    "relation": "ahead",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 85093effadda3be4c90167842f0527ee963664fa\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 0c940ed99b6a36094a5accf0e0c328af44c1fafd\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.100) is ahead of the latest release on PyPI (0.0.99): these docs describe unreleased code."
+    ]
   }
 }

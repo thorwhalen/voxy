@@ -1,15 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-22 19:08 UTC** from commit 85093ef on branch main, for **voxy 0.0.98** (from pyproject.toml).
+This documentation was built on **2026-12-22 19:59 UTC** from commit 0c940ed on branch main, for **voxy 0.0.100** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.100) is ahead of the latest release on PyPI (0.0.99): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 85093effadda3be4c90167842f0527ee963664fa |
+| Commit              | 0c940ed99b6a36094a5accf0e0c328af44c1fafd |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51144340337                                                                   |
+| Run          | 51155160422                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 85093effadda3be4c90167842f0527ee963664fa (in the history of the built commit) |
+| Event commit | 8cd4e79ad924e6acfb1cc1fe9387caf3019a9e11 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.98, the same as the documented version.
+Latest release: 0.0.99, older than the documented version (0.0.100).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 85093effadda3be4c90167842f0527ee963664fa
+git checkout 0c940ed99b6a36094a5accf0e0c328af44c1fafd
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

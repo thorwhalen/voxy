@@ -127,6 +127,9 @@ remedy) when ffmpeg is not installed.
 
 `bitrate` applies to the lossy formats (`LOSSY_FORMATS`); `None` leaves
 the encoder’s default; `timeout` (seconds) kills a stuck ffmpeg.
+libvorbis (‘ogg’) refuses a bitrate too high for the sample rate: the value
+`DFLT_LOSSY_BITRATE`, passed or not, is then left to the encoder, any other
+is an error.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
