@@ -391,8 +391,10 @@ def _adts_seconds(path) -> tuple[bool, float | None]:
             position += length
     if position == start:
         return False, None
-    # a partial header or an ID3v1 tag may trail the last frame
-    complete = size - position < 7 or head[:3] == b"TAG"
+    # only a partial header or a closing ID3v1 tag may trail the last frame; a negative
+    # rest is a frame longer than the file (truncated, or a damaged length)
+    rest = size - position
+    complete = 0 <= rest < 7 or (rest == 128 and head[:3] == b"TAG")
     return True, seconds if complete else None
 
 

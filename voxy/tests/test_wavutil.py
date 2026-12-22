@@ -11,6 +11,7 @@ import pytest
 from voxy.base import tensor_to_wav_bytes
 from voxy.wavutil import (
     _ffmpeg_path,
+    _adts_seconds,
     _media_seconds,
     _run_ffmpeg,
     ffmpeg_encode,
@@ -234,3 +235,18 @@ def test_the_duration_of_raw_aac_is_counted_not_guessed(tmp_path, tags):
     tag = b"ID3\x04\x00\x00\x00\x00\x00\x05" + b"\x00" * 5
     path.write_bytes(tag * tags + ffmpeg_encode(samples, sample_rate, "aac"))
     assert _media_seconds(path) == pytest.approx(5.0, abs=0.2)
+
+
+def test_a_damaged_adts_stream_is_not_walked_to_a_wrong_duration(tmp_path):
+    frame = bytes([0xFF, 0xF1, 0x60, 0x40, 0x01, 0x00, 0xFC, 0])  # 8 bytes at 16 kHz
+    path = tmp_path / "x.aac"
+    tag = b"TAG" + b"\x00" * 125
+    for data, seconds in [
+        (frame * 10, 10 * 1024 / 16000),
+        (frame * 10 + tag, 10 * 1024 / 16000),
+        (frame * 10 + tag + frame * 10, None),  # a tag that does not close the file
+        (frame * 10 + frame[:7], None),  # a frame cut short, or a length too long
+    ]:
+        path.write_bytes(data)
+        counted = _adts_seconds(path)
+        assert counted[0] and counted[1] == (seconds and pytest.approx(seconds))
