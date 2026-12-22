@@ -31,7 +31,9 @@ store = s3dol.sub(bucket, "me/voxy/models/")  # "me" is the entry's tenant
 manifest = s3dol.tree_manifest(models_dir(), exclude=["*/.locks/*", "hf/xet/*"])
 s3dol.push_tree(store, models_dir(), manifest)
 assert not s3dol.verify_tree(store, manifest)
-bucket["_meta/me/voxy/models.json"] = json.dumps({"status": "complete", **manifest}).encode()
+bucket["_meta/me/voxy/models.json"] = json.dumps(
+    {"status": "complete", **manifest}
+).encode()
 ```
 
 Mind the licences: a private copy for yourself is one thing, passing it on is another, above all for the non-commercial ones.
