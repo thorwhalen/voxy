@@ -2,6 +2,7 @@
 
 import json
 import sys
+import warnings
 
 import pytest
 
@@ -81,40 +82,49 @@ def test_an_unusable_copy_warns_and_leaves_it_to_the_hub(models, make_store, sta
         assert weights.ensure_weights("xtts", make_store=make_store) == []
 
 
-def test_a_failed_download_leaves_nothing_and_is_tried_again(models, make_store):
+def _in_place(models):
+    return sorted(
+        p.relative_to(models).as_posix()
+        for p in models.rglob("*")
+        if p.is_file() and weights.STAGING not in p.parts
+    )
+
+
+def test_a_failed_download_puts_nothing_in_place_and_is_tried_again(models, make_store):
     key = "me/voxy/models/xtts/model.pth"
     good, make_store.bucket[key] = make_store.bucket[key], b"XTTS weights"
-    models.mkdir()
-    (models / "mine.txt").write_text("not from the copy")
     with pytest.warns(weights.WeightsWarning, match="sha256"):
         weights.ensure_weights("xtts", make_store=make_store)
-    assert [p.name for p in models.rglob("*") if p.is_file()] == ["mine.txt"]
+    assert _in_place(models) == []
     make_store.bucket[key] = good
     weights.ensure_weights("xtts", make_store=make_store)
-    assert (models / "xtts/model.pth").read_bytes() == b"xtts weights"
+    assert _in_place(models) == ["xtts/config.json", "xtts/model.pth"]
 
 
-@pytest.mark.parametrize("reachable", [True, False])
-def test_a_killed_download_is_not_taken_for_whole_weights(
-    models, make_store, reachable, monkeypatch
-):
-    def killed(*args, **kwargs):
-        (models / "xtts").mkdir(parents=True)
-        (models / "xtts/config.json").write_bytes(b"{}")
-        raise KeyboardInterrupt
-
-    with monkeypatch.context() as m, pytest.raises(KeyboardInterrupt):
-        m.setattr(s3dol, "pull_tree", killed)
+def test_files_that_came_from_elsewhere_are_never_touched(models, make_store):
+    key = "me/voxy/models/xtts/model.pth"
+    make_store.bucket[key] = b"XTTS weights"
+    with pytest.warns(weights.WeightsWarning):
         weights.ensure_weights("xtts", make_store=make_store)
-    if reachable:
-        assert weights.ensure_weights("xtts", make_store=make_store) == [
-            "xtts/model.pth"
+    (models / "xtts").mkdir(parents=True)
+    (models / "xtts/model.pth").write_bytes(b"from the Hub")
+    del make_store.bucket[MANIFEST]
+    weights.ensure_weights("xtts", make_store=make_store)
+    assert (models / "xtts/model.pth").read_bytes() == b"from the Hub"
+
+
+def test_several_processes_at_once(models, make_store):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(8) as pool, warnings.catch_warnings():
+        warnings.simplefilter("error")
+        jobs = [
+            pool.submit(weights.ensure_weights, env, make_store=make_store)
+            for env in ("xtts", "f5tts") * 8
         ]
-    else:
-        del make_store.bucket[MANIFEST]
-        with pytest.warns(weights.WeightsWarning):
-            weights.ensure_weights("xtts", make_store=make_store)
-        assert not [p for p in models.rglob("*") if p.is_file()]
+        [job.result() for job in jobs]
+    assert (models / F5).read_bytes() == b"f5 weights"
+    assert (models / "xtts/model.pth").read_bytes() == b"xtts weights"
 
 
 def test_a_hub_folder_without_snapshots_is_not_complete(models):

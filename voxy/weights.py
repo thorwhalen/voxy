@@ -42,8 +42,8 @@ from voxy.stores import APP_NAME, VOXY_DATA_DIR_ENVVAR
 STORES_ENVVAR = "APPDATA_STORES"
 DFLT_STORES_FILE = "~/.config/appdata/stores.toml"
 S3_BACKEND = "s3"
-#: Under ``models/``: what a download from the copy is creating, until it has finished.
-UNFINISHED = ".unfinished-{}.json"
+#: Under ``models/``: where downloads from the copy are completed.
+STAGING = ".from-copy"
 #: The files that make ``hub/blobs`` a store shared between models, for the hub's own code.
 HUB_FILES = (f"{HF_SUBDIR}/hub/blobs/.huggingface-shared-blobs",)
 
@@ -142,17 +142,11 @@ def ensure_weights(
     if rootdir:
         return []
     wanted = weights_of(env_name, init)
-    unfinished = models_dir(UNFINISHED.format(env_name))
-    if not wanted or (
-        not unfinished.exists() and all(_is_complete(models_dir(p)) for p in wanted)
-    ):
+    if not wanted or all(_is_complete(models_dir(p)) for p in wanted):
         return []
     try:
         if not (entry := weights_source()):
-            _undo(unfinished)
             return []
-        from s3dol import pull_tree
-
         tenant = entry["tenant"]
         meta = make_store(entry, f"_meta/{tenant}/{APP_NAME}/")
         manifest = json.loads(meta[f"{MODELS_KIND}.json"])
@@ -165,14 +159,10 @@ def ensure_weights(
             if any(k == p or k.startswith(p + "/") for k in held)
         ]
         store = make_store(entry, f"{tenant}/{APP_NAME}/{MODELS_KIND}/")
-        _note(unfinished, _absent(held, only), log=log)
-        created = pull_tree(
-            store, models_dir(), manifest, only=only, differing="keep", log=log
+        return _pull(
+            store, manifest, only, staging=models_dir(STAGING, env_name), log=log
         )
-        unfinished.unlink()
-        return created
     except Exception as error:  # any failure of the copy: the Hub still has the weights
-        _undo(unfinished)
         warnings.warn(
             f"The S3 copy of the {env_name!r} weights could not be used "
             f"({type(error).__name__}: {error}); they will come from the Hub.",
@@ -182,34 +172,61 @@ def ensure_weights(
         return []
 
 
-def _absent(held: list[str], only: list[str]) -> list[str]:
-    """The paths of the copy under ``only`` that are not here yet."""
-    under = (p for p in held if any(p == o or p.startswith(o + "/") for o in only))
-    return [p for p in under if not os.path.lexists(models_dir(p))]
+def _pull(
+    store, manifest: Mapping, only: list[str], *, staging: Path, log
+) -> list[str]:
+    """Bring what is missing under ``models/``, each model whole or not at all.
 
-
-def _note(unfinished: Path, paths: list[str], *, log) -> None:
-    """Write down what is about to be created (with what an earlier, killed run noted)."""
-    earlier = json.loads(unfinished.read_text()) if unfinished.exists() else []
-    if earlier:
-        log(f"Taking up an unfinished download of {len(earlier)} files")
-    unfinished.parent.mkdir(parents=True, exist_ok=True)
-    part = unfinished.with_name(f"{unfinished.name}.{os.getpid()}")
-    part.write_text(json.dumps(sorted({*earlier, *paths})))
-    os.replace(part, unfinished)
-
-
-def _undo(unfinished: Path) -> None:
-    """Remove the files an unfinished download created, and nothing else.
-
-    Half a model would otherwise pass for a whole one: coqui-tts, for one, only looks at
-    a small file beside the weights before it decides there is nothing to download.
+    Files are completed in ``staging`` first. Half a model in place would pass for a
+    whole one: coqui-tts, for one, only looks at a small file beside the weights before
+    it decides there is nothing to download. An interrupted download is taken up again
+    from there, and several processes may do this at once.
     """
-    if not unfinished.exists():
-        return
-    for path in json.loads(unfinished.read_text()):
-        models_dir(path).unlink(missing_ok=True)
-    unfinished.unlink()
+    from s3dol import pull_tree
+
+    files = manifest["files"]
+    absent = [p for p in _files_under(manifest, only) if not models_dir(p).exists()]
+    pull_tree(
+        store,
+        staging,
+        {"files": {p: files[p] for p in absent}},
+        check="sha256",
+        differing="replace",
+        log=log,
+    )
+    # The big files first: without the small ones, nothing takes a model for complete.
+    for p in sorted(absent, key=lambda p: -files[p]["size"]):
+        target = models_dir(p)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.replace(staging / p, target)
+        except FileNotFoundError:
+            if not target.exists():  # else another process moved it
+                raise
+    links = pull_tree(
+        store, models_dir(), manifest, only=only, differing="keep", log=log
+    )
+    return absent + links
+
+
+def _files_under(manifest: Mapping, only: list[str]) -> list[str]:
+    """The files under the paths ``only``, and those that links under them lead to.
+
+    >>> m = {"files": {"b/w": {}, "x": {}}, "links": {"m/w": "b/w"}}
+    >>> _files_under(m, ["m"])
+    ['b/w']
+    """
+    links, seen, todo = manifest.get("links", {}), set(), list(only)
+    while todo:
+        path = todo.pop()
+        under = {
+            p
+            for p in (*manifest["files"], *links)
+            if p == path or p.startswith(path + "/")
+        }
+        todo += [links[p] for p in under - seen if p in links]
+        seen |= under
+    return sorted(seen & manifest["files"].keys())
 
 
 def _is_complete(path: Path) -> bool:
