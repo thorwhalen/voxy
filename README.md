@@ -132,6 +132,10 @@ voxy.text_to_speech(
 
 `time` takes `s` or `ms`; `<break strength="strong"/>` works too. `voxy.parse_sections(text)` gives the text as `Section(text, pause_s, mark)`, cut at every break and at every `<mark name="..."/>`: what a player that waits at a mark for the listener would read. Why SSML and not a custom tag, and the limits per engine: `misc/docs/research/ssml-pauses-and-hold-points.md`.
 
+### Weights from your own copy
+
+The local backends download their weights from the Hugging Face Hub on first use. To serve them from a copy you keep in S3 instead (weights get withdrawn, unpinned models change), install `voxy[s3]` and add a `[voxy.models]` entry to `~/.config/appdata/stores.toml`: the `voxy.weights` docstring has the fields. What a backend needs is then downloaded from your bucket when it is missing, checked by sha256. If the copy can't be read, voxy warns and the Hub serves as usual. [`docs/model-weights.md`](docs/model-weights.md) lists each backend's weights, their source, size and licence.
+
 ## Features
 
 - Voice cloning from audio samples

@@ -71,6 +71,10 @@ local = [
     "torchaudio",
     "huggingface-hub",
 ]
+# The weights of the local backends from your own S3 copy (voxy.weights).
+s3 = [
+    "s3dol>=1.0.20",
+]
 # Automatic transcription (audio_to_text, and voice cloning without an explicit
 # transcript): whisper, imported when first needed, plus the torch/torchaudio it
 # decodes audio with.
