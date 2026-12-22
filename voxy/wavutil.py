@@ -12,8 +12,8 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 (8000, [0.0, 0.5, -0.5])
 """
 
-import io
 import functools
+import io
 import os
 import subprocess
 import tempfile
