@@ -43,6 +43,11 @@ FFMPEG_MUXERS = {"mp3": "mp3", "flac": "flac", "ogg": "ogg", "opus": "opus",
                  "aac": "adts", **RAW_FORMATS}  # fmt: skip
 
 
+#: ADTS's sampling_frequency_index, in order.
+_ADTS_RATES = (96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050,
+               16000, 12000, 11025, 8000, 7350)  # fmt: skip
+
+
 def pcm_to_float(raw: bytes, width: int = PCM_SAMPLE_WIDTH) -> np.ndarray:
     """Little-endian PCM samples of ``width`` bytes as floats in about ``[-1, 1]``
     (the most negative sample is a hair below -1).
@@ -351,29 +356,56 @@ def _run_ffmpeg(
     return out
 
 
-def _is_adts(path) -> bool:
-    """Whether ``path`` holds raw (ADTS) AAC, after an ID3v2 tag if it has one."""
+def _adts_seconds(path) -> tuple[bool, float | None]:
+    """``(is it raw ADTS AAC, its duration)``, by walking the frame headers.
+
+    ADTS states no duration, but each frame states its length, its sample rate and
+    how many blocks of 1024 samples it holds, so nothing has to be decoded. The
+    duration is ``None`` when the walk stops before the end (a damaged stream).
+    ID3v2 tags before the audio are skipped.
+    """
     with open(path, "rb") as f:
-        head = f.read(10)
-        if head[:3] == b"ID3" and len(head) == 10:
-            size = 0
+        size = f.seek(0, os.SEEK_END)
+        start = 0
+        while True:
+            f.seek(start)
+            head = f.read(10)
+            if head[:3] != b"ID3" or len(head) < 10:
+                break
+            tag = 0
             for byte in head[6:10]:  # four 7-bit groups
-                size = size << 7 | byte & 0x7F
-            f.seek(10 + size + (10 if head[5] & 0x10 else 0))  # and the footer
-            head = f.read(2)
-    # twelve sync bits, then a layer of 00 (MPEG audio such as mp3 has another)
-    return len(head) >= 2 and head[0] == 0xFF and head[1] & 0xF6 == 0xF0
+                tag = tag << 7 | byte & 0x7F
+            start += 10 + tag + (10 if head[5] & 0x10 else 0)  # and the footer
+        seconds, position = 0.0, start
+        while True:
+            f.seek(position)
+            head = f.read(7)
+            # twelve sync bits, then a layer of 00 (MPEG audio such as mp3 has another)
+            if len(head) < 7 or head[0] != 0xFF or head[1] & 0xF6 != 0xF0:
+                break
+            rate_index = head[2] >> 2 & 0x0F
+            length = (head[3] & 0x03) << 11 | head[4] << 3 | head[5] >> 5
+            if rate_index >= len(_ADTS_RATES) or length < 7:
+                break
+            seconds += 1024 * ((head[6] & 0x03) + 1) / _ADTS_RATES[rate_index]
+            position += length
+    if position == start:
+        return False, None
+    # a partial header or an ID3v1 tag may trail the last frame
+    complete = size - position < 7 or head[:3] == b"TAG"
+    return True, seconds if complete else None
 
 
 def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
     """Duration of an audio file, by the fleet's probe (``mixing.probe``, no ffprobe
     needed; ffmpeg's banner states it in 10 ms steps). A file whose header states
-    none is decoded and its samples counted: FLAC written to a pipe, and raw AAC,
-    for which ffmpeg states a guess from the bitrate that can be many times off."""
+    none (FLAC written to a pipe) is decoded and its samples counted. For raw AAC,
+    ffmpeg states a guess from the bitrate that can be many times off, so its frames
+    are counted instead."""
     from mixing.probe import DEFAULT_PROBE_DURATION_TIMEOUT, probe
 
-    seconds = None
-    if not _is_adts(path):
+    is_adts, seconds = _adts_seconds(path)
+    if not is_adts:
         seconds = probe(
             path,
             ffprobe=None,
