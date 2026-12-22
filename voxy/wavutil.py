@@ -15,6 +15,7 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 import io
 import os
 import subprocess
+import tempfile
 import warnings
 import wave
 
@@ -31,6 +32,9 @@ FRAME_MS = 10
 DFLT_LOSSY_BITRATE = "192k"
 #: Formats whose encoder takes a bitrate (``-b:a``).
 LOSSY_FORMATS = frozenset({"mp3", "aac", "opus", "ogg"})
+#: Formats whose header states the duration, written only when the muxer can seek
+#: back: encoding them through a pipe leaves it out.
+SEEKABLE_FORMATS = frozenset({"flac"})
 #: Raw (headerless) formats voxy backends return, and ffmpeg's names for them.
 RAW_FORMATS = {"pcm": "s16le", "ulaw": "mulaw", "alaw": "alaw"}
 #: Audio formats ffmpeg_decode / ffmpeg_encode handle, with the muxer ffmpeg
@@ -349,7 +353,8 @@ def _run_ffmpeg(
 
 def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
     """Duration of an audio file, by the fleet's probe (``mixing.probe``, no ffprobe
-    needed; ffmpeg's banner states it in 10 ms steps)."""
+    needed; ffmpeg's banner states it in 10 ms steps). A file whose header states
+    none (FLAC written to a pipe) is decoded and its samples counted."""
     from mixing.probe import DEFAULT_PROBE_DURATION_TIMEOUT, probe
 
     seconds = probe(
@@ -359,7 +364,13 @@ def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
         timeout=DEFAULT_PROBE_DURATION_TIMEOUT,  # a stalled file must not hang
     ).duration
     if seconds is None:
-        raise RuntimeError(f"{path} states no duration")
+        with open(path, "rb") as f:
+            samples, sample_rate = ffmpeg_decode(
+                f.read(), ffmpeg=ffmpeg, timeout=DEFAULT_PROBE_DURATION_TIMEOUT
+            )
+        if not len(samples):
+            raise RuntimeError(f"{path} states no duration and holds no audio")
+        seconds = len(samples) / sample_rate
     return seconds
 
 
@@ -405,7 +416,12 @@ def ffmpeg_encode(
     cmd = [_ffmpeg_path(ffmpeg), "-hide_banner", "-loglevel", "error", "-i", "pipe:0"]
     if bitrate and audio_format in LOSSY_FORMATS:
         cmd += ["-b:a", bitrate]
-    cmd += ["-f", FFMPEG_MUXERS[audio_format], "pipe:1"]
-    return _run_ffmpeg(
-        cmd, write_wav(samples, sample_rate), f"encode {audio_format}", timeout=timeout
-    )
+    cmd += ["-f", FFMPEG_MUXERS[audio_format]]
+    wav, what = write_wav(samples, sample_rate), f"encode {audio_format}"
+    if audio_format not in SEEKABLE_FORMATS:
+        return _run_ffmpeg([*cmd, "pipe:1"], wav, what, timeout=timeout)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, f"out.{audio_format}")
+        _run_ffmpeg([*cmd, out], wav, what, timeout=timeout)
+        with open(out, "rb") as f:
+            return f.read()

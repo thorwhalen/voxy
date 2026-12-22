@@ -8,7 +8,15 @@ import numpy as np
 import pytest
 
 from voxy.base import tensor_to_wav_bytes
-from voxy.wavutil import pcm_to_float, read_wav, write_wav
+from voxy.wavutil import (
+    _ffmpeg_path,
+    _media_seconds,
+    _run_ffmpeg,
+    ffmpeg_encode,
+    pcm_to_float,
+    read_wav,
+    write_wav,
+)
 
 
 def wav(
@@ -193,3 +201,23 @@ def test_a_placeholder_data_chunk_ends_at_a_trailing_chunk_of_any_id():
     tail = b"ZZQX" + struct.pack("<I", 6) + b"abcdef"
     samples, _ = read_wav(wav(frames, data_size=0) + tail)
     assert samples.shape == (4,) and np.allclose(samples[:3], [0, 0.5, -0.5], atol=1e-4)
+
+
+@pytest.mark.parametrize("piped", [False, True])
+def test_flac_duration(tmp_path, piped):
+    """Our FLAC states its duration; one written to a pipe is decoded instead."""
+    try:
+        ffmpeg = _ffmpeg_path(None)
+    except RuntimeError:
+        pytest.skip("needs ffmpeg")
+    samples = np.zeros(12000, dtype=np.float32)
+    if piped:
+        cmd = [ffmpeg, "-loglevel", "error", "-i", "pipe:0", "-f", "flac", "pipe:1"]
+        data = _run_ffmpeg(cmd, write_wav(samples, 8000), "encode")
+    else:
+        data = ffmpeg_encode(samples, 8000, "flac")
+        # STREAMINFO's total-samples field: the low 36 bits of bytes 18-25
+        assert int.from_bytes(data[18:26], "big") & (2**36 - 1) == len(samples)
+    path = tmp_path / "a.flac"
+    path.write_bytes(data)
+    assert _media_seconds(path) == pytest.approx(1.5, abs=0.01)
