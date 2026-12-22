@@ -1,4 +1,4 @@
-> built 2026-12-21 02:07 UTC from cdee1a1 (main) · voxy 0.0.93. Details: build_info.json
+> built 2026-12-22 01:19 UTC from 2274293 (main) · voxy 0.0.94. Details: build_info.json
 
 # index.html.md
 
@@ -4910,9 +4910,11 @@ Stop the transcription workers (free their memory).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.refprep.condition(src, dst, \*, sample_rate=24000, start=None, duration=None, filters=None, run=<function run>)
+### voxy.refprep.condition(src, dst, `*`, sample_rate=24000, start=None, duration=None, filters=None, run=None)
 
 Convert `src` (any format ffmpeg reads) to clean mono 16-bit WAV at `dst`.
+
+`run` replaces the fleet’s ffmpeg runner (`run(cmd, check=True)`).
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
@@ -9066,7 +9068,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 02:07 UTC** from commit cdee1a1 on branch main, for **voxy 0.0.93** (from pyproject.toml).
+This documentation was built on **2026-12-22 01:19 UTC** from commit 2274293 on branch main, for **voxy 0.0.94** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9075,7 +9077,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | cdee1a19fffec718e9e1cab117d4bb60a5ee6291 |
+| Commit              | 2274293cae4c29b35d614ad3b88dc746accba229 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9086,9 +9088,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 50711654282                                                                   |
+| Run          | 50942966407                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | cdee1a19fffec718e9e1cab117d4bb60a5ee6291 (in the history of the built commit) |
+| Event commit | 2274293cae4c29b35d614ad3b88dc746accba229 (in the history of the built commit) |
 
 ## Tools
 
@@ -9113,13 +9115,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.93, the same as the documented version.
+Latest release: 0.0.94, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout cdee1a19fffec718e9e1cab117d4bb60a5ee6291
+git checkout 2274293cae4c29b35d614ad3b88dc746accba229
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -151,9 +151,11 @@ Stop the transcription workers (free their memory).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.refprep.condition(src, dst, \*, sample_rate=24000, start=None, duration=None, filters=None, run=<function run>)
+### voxy.refprep.condition(src, dst, `*`, sample_rate=24000, start=None, duration=None, filters=None, run=None)
 
 Convert `src` (any format ffmpeg reads) to clean mono 16-bit WAV at `dst`.
+
+`run` replaces the fleet’s ffmpeg runner (`run(cmd, check=True)`).
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
