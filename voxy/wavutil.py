@@ -13,6 +13,7 @@ silence, and joins pieces with pauses, using only numpy and the standard library
 """
 
 import io
+import functools
 import os
 import subprocess
 import tempfile
@@ -462,8 +463,22 @@ def ffmpeg_encode(
 
     ``bitrate`` applies to the lossy formats (``LOSSY_FORMATS``); ``None`` leaves
     the encoder's default; ``timeout`` (seconds) kills a stuck ffmpeg.
+    libvorbis ('ogg') refuses a bitrate too high for the sample rate: the default
+    one is then left to the encoder, any other is an error.
     """
     check_audio_format(audio_format)
+    encode = functools.partial(
+        _encode, samples, sample_rate, audio_format, ffmpeg=ffmpeg, timeout=timeout
+    )
+    try:
+        return encode(bitrate=bitrate)
+    except RuntimeError:
+        if audio_format != "ogg" or bitrate != DFLT_LOSSY_BITRATE:
+            raise
+        return encode(bitrate=None)
+
+
+def _encode(samples, sample_rate, audio_format, *, bitrate, ffmpeg, timeout) -> bytes:
     cmd = [_ffmpeg_path(ffmpeg), "-hide_banner", "-loglevel", "error", "-i", "pipe:0"]
     if bitrate and audio_format in LOSSY_FORMATS:
         cmd += ["-b:a", bitrate]

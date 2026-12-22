@@ -250,3 +250,22 @@ def test_a_damaged_adts_stream_is_not_walked_to_a_wrong_duration(tmp_path):
         path.write_bytes(data)
         counted = _adts_seconds(path)
         assert counted[0] and counted[1] == (seconds and pytest.approx(seconds))
+
+
+@pytest.mark.parametrize("rate", [8000, 16000, 24000, 44100])
+def test_ogg_encodes_at_any_rate_with_the_default_bitrate(rate):
+    try:
+        _ffmpeg_path(None)
+    except RuntimeError:
+        pytest.skip("needs ffmpeg")
+    data = ffmpeg_encode(np.zeros(rate, dtype=np.float32), rate, "ogg")
+    assert data[:4] == b"OggS"
+
+
+def test_ogg_refuses_a_bitrate_the_caller_chose_and_cannot_have():
+    try:
+        _ffmpeg_path(None)
+    except RuntimeError:
+        pytest.skip("needs ffmpeg")
+    with pytest.raises(RuntimeError):
+        ffmpeg_encode(np.zeros(8000, dtype=np.float32), 8000, "ogg", bitrate="191k")
