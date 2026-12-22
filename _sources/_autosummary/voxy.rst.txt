@@ -47,5 +47,6 @@
    voiceprints
    voicestudio_model
    wavutil
+   weights
    worker
    workers

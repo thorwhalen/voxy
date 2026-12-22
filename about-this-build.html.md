@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-22 19:59 UTC** from commit 0c940ed on branch main, for **voxy 0.0.100** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:07 UTC** from commit fc92a27 on branch main, for **voxy 0.0.100** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.100) is ahead of the latest release on PyPI (0.0.99): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 0c940ed99b6a36094a5accf0e0c328af44c1fafd |
+| Commit              | fc92a27d060d339a8d9aabcdc52d40685a9ff527 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +20,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51155160422                                                                   |
+| Run          | 51156837983                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8cd4e79ad924e6acfb1cc1fe9387caf3019a9e11 (in the history of the built commit) |
+| Event commit | fc92a27d060d339a8d9aabcdc52d40685a9ff527 (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +47,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.99, older than the documented version (0.0.100).
+Latest release: 0.0.100, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 0c940ed99b6a36094a5accf0e0c328af44c1fafd
+git checkout fc92a27d060d339a8d9aabcdc52d40685a9ff527
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

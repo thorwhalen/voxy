@@ -42,6 +42,7 @@
 - [voxy.voiceprints](voxy.voiceprints.html.md): Voice prints of known people, keyed by their acquaint id, behind a consent gate.
 - [voxy.voicestudio_model](voxy.voicestudio_model.html.md): Local description-prompted speech through VoiceStudio (Parler-TTS and friends).
 - [voxy.wavutil](voxy.wavutil.html.md): Mono PCM WAV in and out as float arrays, plus the few edits narration needs.
+- [voxy.weights](voxy.weights.html.md): Where the local backends’ model weights come from: the Hugging Face Hub, or your own copy.
 - [voxy.worker](voxy.worker.html.md): Talk to a model running in another Python environment, as if it were local.
 - [voxy.workers](voxy.workers.html.md): Backend adapters run by voxy.worker inside each backend’s own environment.
 - [voxy.workers.align_adapter](voxy.workers.align_adapter.html.md): Forced alignment with torchaudio’s MMS_FA bundle (Meta’s multilingual CTC

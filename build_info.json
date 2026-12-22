@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T19:59:34Z",
+  "built_at": "2026-12-22T20:07:28Z",
   "package": {
     "name": "voxy",
     "version": "0.0.100",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "0c940ed99b6a36094a5accf0e0c328af44c1fafd",
-    "short_commit": "0c940ed",
+    "commit": "fc92a27d060d339a8d9aabcdc52d40685a9ff527",
+    "short_commit": "fc92a27",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/voxy",
-    "commit_url": "https://github.com/thorwhalen/voxy/commit/0c940ed99b6a36094a5accf0e0c328af44c1fafd",
+    "commit_url": "https://github.com/thorwhalen/voxy/commit/fc92a27d060d339a8d9aabcdc52d40685a9ff527",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/voxy",
-    "sha": "8cd4e79ad924e6acfb1cc1fe9387caf3019a9e11",
+    "sha": "fc92a27d060d339a8d9aabcdc52d40685a9ff527",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51155160422",
-    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/51155160422",
+    "run_id": "51156837983",
+    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/51156837983",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,21 +55,19 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 52,
-    "objects_documented": 601
+    "modules_documented": 53,
+    "objects_documented": 608
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.99",
-    "relation": "ahead",
+    "latest": "0.0.100",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 0c940ed99b6a36094a5accf0e0c328af44c1fafd\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout fc92a27d060d339a8d9aabcdc52d40685a9ff527\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.100) is ahead of the latest release on PyPI (0.0.99): these docs describe unreleased code."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

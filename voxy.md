@@ -1,4 +1,4 @@
-> built 2026-12-22 19:59 UTC from 0c940ed (main) · voxy 0.0.100. Details: build_info.json
+> built 2026-12-22 20:07 UTC from fc92a27 (main) · voxy 0.0.100. Details: build_info.json
 
 # index.html.md
 
@@ -128,6 +128,10 @@ voxy.text_to_speech(
 ```
 
 `time` takes `s` or `ms`; `<break strength="strong"/>` works too. `voxy.parse_sections(text)` gives the text as `Section(text, pause_s, mark)`, cut at every break and at every `<mark name="..."/>`: what a player that waits at a mark for the listener would read. Why SSML and not a custom tag, and the limits per engine: `misc/docs/research/ssml-pauses-and-hold-points.md`.
+
+## Weights from your own copy
+
+The local backends download their weights from the Hugging Face Hub on first use. To serve them from a copy you keep in S3 instead (weights get withdrawn, unpinned models change), install `voxy[s3]` and add a `[voxy.models]` entry to `~/.config/appdata/stores.toml`: the `voxy.weights` docstring has the fields. What a backend needs is then downloaded from your bucket when it is missing, checked by sha256. If the copy can’t be read, voxy warns and the Hub serves as usual. [`docs/model-weights.md`](docs/model-weights.md) lists each backend’s weights, their source, size and licence.
 
 ## Features
 
@@ -560,6 +564,7 @@ True
 | [`voiceprints`](_autosummary/voxy.voiceprints.html.md#module-voxy.voiceprints)             | Voice prints of known people, keyed by their acquaint id, behind a consent gate.                                                                   |
 | [`voicestudio_model`](_autosummary/voxy.voicestudio_model.html.md#module-voxy.voicestudio_model) | Local description-prompted speech through VoiceStudio (Parler-TTS and friends).                                                                    |
 | [`wavutil`](_autosummary/voxy.wavutil.html.md#module-voxy.wavutil)                     | Mono PCM WAV in and out as float arrays, plus the few edits narration needs.                                                                       |
+| [`weights`](_autosummary/voxy.weights.html.md#module-voxy.weights)                     | Where the local backends' model weights come from: the Hugging Face Hub, or your own copy.                                                         |
 | [`worker`](_autosummary/voxy.worker.html.md#module-voxy.worker)                       | Talk to a model running in another Python environment, as if it were local.                                                                        |
 | [`workers`](_autosummary/voxy.workers.html.md#module-voxy.workers)                     | Backend adapters run by `voxy.worker` inside each backend's own environment.                                                                       |
 
@@ -8507,6 +8512,109 @@ lossless, for handing audio to another process.
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
 
+# _autosummary/voxy.weights.html.md
+
+# voxy.weights
+
+Where the local backends’ model weights come from: the Hugging Face Hub, or your own copy.
+
+By default a worker downloads its weights from the Hub on first use, into `models/`
+(`voxy.envs.models_dir`). If you keep a copy of that folder in an S3 bucket (weights
+get withdrawn, and an unpinned model can change under you), say so in the stores file
+(`$APPDATA_STORES`, default `~/.config/appdata/stores.toml`):
+
+```default
+[voxy.models]
+backend = "s3"
+bucket = "my-bucket"
+tenant = "me"
+profile = "my-aws-profile"     # optional
+```
+
+Then `voxy.worker.env_worker` calls [`ensure_weights()`](_autosummary/voxy.weights.html.md#voxy.weights.ensure_weights) before it starts a
+worker: the files the backend needs that are not in `models/` are downloaded from
+`s3://{bucket}/{tenant}/voxy/models/` and checked against the sha256 of the manifest
+`s3://{bucket}/_meta/{tenant}/voxy/models.json` (made by `s3dol.tree_manifest`;
+it also holds the symbolic links a Hugging Face cache is made of). Needs `voxy[s3]`.
+
+The copy is a convenience, never a dependency: if it can’t be read, or doesn’t hold a
+model, there is a warning or nothing, and the Hub serves as it does without it. With
+`$VOXY_DATA_DIR` or `rootdir=` set, only that folder is used.
+
+```pycon
+>>> weights_of("f5tts")
+['hf/hub/models--SWivid--F5-TTS', 'hf/hub/models--charactr--vocos-mel-24khz']
+>>> weights_of("chatterbox", {"variant": "turbo"})
+['hf/hub/models--ResembleAI--chatterbox-turbo']
+>>> weights_of("no-such-environment")
+[]
+```
+
+### Module Attributes
+
+| [`STAGING`](_autosummary/voxy.weights.html.md#voxy.weights.STAGING)   | where downloads from the copy are completed.                                           |
+|------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`HUB_FILES`](_autosummary/voxy.weights.html.md#voxy.weights.HUB_FILES) | The files that make `hub/blobs` a store shared between models, for the hub's own code. |
+| [`WEIGHTS`](_autosummary/voxy.weights.html.md#voxy.weights.WEIGHTS)   | Environment name -> `init` -> what its worker reads, relative to `models/`.            |
+
+### Functions
+
+| [`ensure_weights`](_autosummary/voxy.weights.html.md#voxy.weights.ensure_weights)(env_name[, init, rootdir, ...])   | Bring what the worker of `env_name` reads from the configured copy, if any.      |
+|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [`weights_of`](_autosummary/voxy.weights.html.md#voxy.weights.weights_of)(env_name[, init])                     | What the worker of environment `env_name` reads under `models/` ([] if unknown). |
+| [`weights_source`](_autosummary/voxy.weights.html.md#voxy.weights.weights_source)()                                 | The `[voxy.models]` entry of the stores file, if it names an S3 copy.            |
+
+### Exceptions
+
+| [`WeightsWarning`](_autosummary/voxy.weights.html.md#voxy.weights.WeightsWarning)   | The configured copy of the weights could not be used; the Hub will be.   |
+|-------------------------------------------------------------------|--------------------------------------------------------------------------|
+
+### voxy.weights.HUB_FILES *= ('hf/hub/blobs/.huggingface-shared-blobs',)*
+
+The files that make `hub/blobs` a store shared between models, for the hub’s own code.
+
+### voxy.weights.STAGING *= '.from-copy'*
+
+where downloads from the copy are completed.
+
+* **Type:**
+  Under `models/`
+
+### voxy.weights.WEIGHTS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)], [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]]]* *= {'asr': <function \_asr>, 'chatterbox': <function \_chatterbox>, 'f5tts': <function <lambda>>, 'phonemes': <function <lambda>>, 'qwen3tts': <function \_qwen3tts>, 'speaker': <function <lambda>>, 'voxcpm': <function <lambda>>, 'xtts': <function <lambda>>}*
+
+Environment name -> `init` -> what its worker reads, relative to `models/`.
+
+### *exception* voxy.weights.WeightsWarning
+
+Bases: [`UserWarning`](https://docs.python.org/3/builtins/exceptions.html#UserWarning)
+
+The configured copy of the weights could not be used; the Hub will be.
+
+### voxy.weights.ensure_weights(env_name, init=None, \*, rootdir=None, make_store=<function \_s3_store>, log=<built-in function print>)
+
+Bring what the worker of `env_name` reads from the configured copy, if any.
+
+Returns the files and links created under `models/`. `make_store(entry, prefix)`
+gives the store that reads the bucket under a prefix.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### voxy.weights.weights_of(env_name, init=None)
+
+What the worker of environment `env_name` reads under `models/` ([] if unknown).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### voxy.weights.weights_source()
+
+The `[voxy.models]` entry of the stores file, if it names an S3 copy.
+
+* **Return type:**
+  [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+
 # _autosummary/voxy.worker.html.md
 
 # voxy.worker
@@ -9084,18 +9192,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 19:59 UTC** from commit 0c940ed on branch main, for **voxy 0.0.100** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:07 UTC** from commit fc92a27 on branch main, for **voxy 0.0.100** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.100) is ahead of the latest release on PyPI (0.0.99): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 0c940ed99b6a36094a5accf0e0c328af44c1fafd |
+| Commit              | fc92a27d060d339a8d9aabcdc52d40685a9ff527 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9106,9 +9212,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51155160422                                                                   |
+| Run          | 51156837983                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8cd4e79ad924e6acfb1cc1fe9387caf3019a9e11 (in the history of the built commit) |
+| Event commit | fc92a27d060d339a8d9aabcdc52d40685a9ff527 (in the history of the built commit) |
 
 ## Tools
 
@@ -9133,13 +9239,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.99, older than the documented version (0.0.100).
+Latest release: 0.0.100, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 0c940ed99b6a36094a5accf0e0c328af44c1fafd
+git checkout fc92a27d060d339a8d9aabcdc52d40685a9ff527
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

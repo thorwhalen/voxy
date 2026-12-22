@@ -1,0 +1,28 @@
+voxy.weights
+============
+
+.. automodule:: voxy.weights
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      STAGING
+      HUB_FILES
+      WEIGHTS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      ensure_weights
+      weights_of
+      weights_source
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      WeightsWarning
+   

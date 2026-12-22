@@ -44,6 +44,7 @@
 - [voxy.voiceprints](_autosummary/voxy.voiceprints.html.md): Voice prints of known people, keyed by their acquaint id, behind a consent gate.
 - [voxy.voicestudio_model](_autosummary/voxy.voicestudio_model.html.md): Local description-prompted speech through VoiceStudio (Parler-TTS and friends).
 - [voxy.wavutil](_autosummary/voxy.wavutil.html.md): Mono PCM WAV in and out as float arrays, plus the few edits narration needs.
+- [voxy.weights](_autosummary/voxy.weights.html.md): Where the local backends’ model weights come from: the Hugging Face Hub, or your own copy.
 - [voxy.worker](_autosummary/voxy.worker.html.md): Talk to a model running in another Python environment, as if it were local.
 - [voxy.workers](_autosummary/voxy.workers.html.md): Backend adapters run by voxy.worker inside each backend’s own environment.
 - [voxy.workers.align_adapter](_autosummary/voxy.workers.align_adapter.html.md): Forced alignment with torchaudio’s MMS_FA bundle (Meta’s multilingual CTC
@@ -59,7 +60,7 @@
 - [voxy.workers.voxcpm_adapter](_autosummary/voxy.workers.voxcpm_adapter.html.md): VoxCPM2 (OpenBMB): tokenizer-free diffusion-autoregressive cloning, 48 kHz output.
 - [voxy.workers.xtts_adapter](_autosummary/voxy.workers.xtts_adapter.html.md): XTTS-v2 (Coqui, maintained by idiap as coqui-tts): GPT-style cloning from a short clip.
 - [For AI agents](ai-agents.html.md): voxy ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 19:59 UTC from commit 0c940ed on branch main, for voxy 0....
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 20:07 UTC from commit fc92a27 on branch main, for voxy 0....
 
 ## Optional
 
