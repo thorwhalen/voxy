@@ -37,7 +37,6 @@ sections whose takes or finishing changed are rebuilt. A retake of a section is
 import hashlib
 import json
 import os
-import subprocess
 import tempfile
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -45,7 +44,7 @@ from pathlib import Path
 
 import numpy as np
 
-from voxy.wavutil import read_wav, write_wav
+from voxy.wavutil import _ffmpeg_path, _media_seconds, _run_ffmpeg, read_wav, write_wav
 
 CASTING_FILE = "casting.json"
 VOICES_FILE = "voices.json"
@@ -252,9 +251,9 @@ def finish_section(
         graph += f"concat=n={len(wavs)}:v=0:a=1[out]"
         out.parent.mkdir(parents=True, exist_ok=True)
         inputs = [x for p, _ in wavs for x in ("-i", str(p))]
-        subprocess.run(
+        _run_ffmpeg(
             [
-                "ffmpeg",
+                _ffmpeg_path(None),
                 "-y",
                 "-v",
                 "error",
@@ -269,27 +268,13 @@ def finish_section(
                 finish["bitrate"],
                 str(out),
             ],
-            check=True,
+            b"",
+            "join the takes",
         )
 
 
 def _seconds(path: Path) -> float:
-    out = subprocess.run(
-        [
-            "ffprobe",
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "csv=p=0",
-            str(path),
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    return round(float(out), 2)
+    return round(_media_seconds(path), 2)
 
 
 def _take_path(root: Path, key: str) -> Path:

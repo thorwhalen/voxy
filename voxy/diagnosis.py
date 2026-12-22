@@ -32,14 +32,13 @@ import itertools
 import json
 import os
 import shutil
-import subprocess
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from voxy.wavutil import _ffmpeg_path, ffmpeg_encode, read_wav
+from voxy.wavutil import _ffmpeg_path, _media_seconds, ffmpeg_encode, read_wav
 
 RESULTS_FILE = "results.json"
 AUDIO_DIR = "audio"
@@ -698,26 +697,6 @@ def references_from_spec(
             **{k: v for k, v in ref.items() if k not in ("ref_audio", "ref_text")},
         }
     return voices, shown
-
-
-def _media_seconds(path: str | os.PathLike) -> float:
-    """Duration of any audio file ffmpeg reads."""
-    out = subprocess.run(
-        [
-            "ffprobe",
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "csv=p=0",
-            str(path),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    return float(out.stdout.strip())
 
 
 def import_results(

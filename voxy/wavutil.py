@@ -341,6 +341,16 @@ def _run_ffmpeg(
     return out
 
 
+def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
+    """Duration of an audio file, by the fleet's probe (``mixing.probe``, no ffprobe needed)."""
+    from mixing.probe import probe_duration
+
+    seconds = probe_duration(path, ffmpeg=_ffmpeg_path(ffmpeg))
+    if seconds is None:
+        raise RuntimeError(f"ffmpeg could not tell how long {path} is")
+    return seconds
+
+
 def ffmpeg_decode(
     audio: bytes,
     *,

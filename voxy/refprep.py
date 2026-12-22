@@ -49,7 +49,7 @@ import numpy as np
 
 from voxy.envs import EnvSpec, ensure_env, worker_environ
 from voxy.worker import WorkerPool
-from voxy.wavutil import frame_db, read_wav, write_wav
+from voxy.wavutil import _run_ffmpeg, frame_db, read_wav, write_wav
 
 DFLT_SAMPLE_RATE = 24000
 DFLT_LOUDNESS_LUFS = -20.0
@@ -119,13 +119,15 @@ ASR_ENV = EnvSpec("asr", ("scribed[faster-whisper]>=0.0.5", "soundfile"))
 
 
 def _ffmpeg() -> str:
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg is None:
+    from mixing.util import ffmpeg_exe
+
+    try:
+        return ffmpeg_exe()
+    except RuntimeError as e:
         raise RuntimeError(
             "Preparing audio needs ffmpeg: apt-get install ffmpeg (Linux), "
-            "brew install ffmpeg (macOS), or https://ffmpeg.org/download.html"
-        )
-    return ffmpeg
+            f"brew install ffmpeg (macOS), or https://ffmpeg.org/download.html ({e})"
+        ) from e
 
 
 def conditioning_filters(
@@ -156,9 +158,12 @@ def condition(
     start: float | None = None,
     duration: float | None = None,
     filters: Iterable[str] | None = None,
-    run=subprocess.run,
+    run=None,
 ) -> Path:
-    """Convert ``src`` (any format ffmpeg reads) to clean mono 16-bit WAV at ``dst``."""
+    """Convert ``src`` (any format ffmpeg reads) to clean mono 16-bit WAV at ``dst``.
+
+    ``run`` replaces the fleet's ffmpeg runner (``run(cmd, check=True)``).
+    """
     filters = conditioning_filters() if filters is None else list(filters)
     cmd = [_ffmpeg(), "-hide_banner", "-loglevel", "error", "-y"]
     if start is not None:
@@ -170,7 +175,10 @@ def condition(
         cmd += ["-af", ",".join(filters)]
     cmd += ["-ar", str(sample_rate), "-c:a", "pcm_s16le", str(dst)]
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
-    run(cmd, check=True)
+    if run is None:
+        _run_ffmpeg(cmd, b"", "condition the audio")
+    else:
+        run(cmd, check=True)
     return Path(dst)
 
 

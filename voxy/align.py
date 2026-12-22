@@ -307,10 +307,9 @@ def _as_16k_wav(path: str, tmp: str) -> str:
     """``path`` as a 16 kHz mono 16-bit WAV in ``tmp`` (ffmpeg, file to file), so it is
     decoded once, its length is in its header, and a stretch is cut without decoding the
     rest. An already conforming WAV is used as it is."""
-    import subprocess
     import wave
 
-    from voxy.wavutil import _ffmpeg_path
+    from voxy.wavutil import _ffmpeg_path, _run_ffmpeg
 
     try:
         with wave.open(path, "rb") as w:
@@ -324,9 +323,8 @@ def _as_16k_wav(path: str, tmp: str) -> str:
         pass
     out = str(Path(tmp) / "audio-16k.wav")
     cmd = [_ffmpeg_path(None), "-hide_banner", "-loglevel", "error", "-y", "-i", path]
-    subprocess.run(
-        [*cmd, "-ac", "1", "-ar", str(ALIGN_RATE), "-c:a", "pcm_s16le", out], check=True
-    )
+    cmd += ["-ac", "1", "-ar", str(ALIGN_RATE), "-c:a", "pcm_s16le", out]
+    _run_ffmpeg(cmd, b"", "convert audio to 16 kHz")
     return out
 
 
