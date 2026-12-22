@@ -250,3 +250,56 @@ def test_a_damaged_adts_stream_is_not_walked_to_a_wrong_duration(tmp_path):
         path.write_bytes(data)
         counted = _adts_seconds(path)
         assert counted[0] and counted[1] == (seconds and pytest.approx(seconds))
+
+
+@pytest.mark.parametrize("rate", [8000, 16000, 24000, 44100])
+def test_ogg_encodes_at_any_rate_with_the_default_bitrate(rate):
+    try:
+        _ffmpeg_path(None)
+    except RuntimeError:
+        pytest.skip("needs ffmpeg")
+    data = ffmpeg_encode(np.zeros(rate, dtype=np.float32), rate, "ogg")
+    assert data[:4] == b"OggS"
+
+
+def test_ogg_refuses_a_bitrate_the_caller_chose_and_cannot_have():
+    try:
+        _ffmpeg_path(None)
+    except RuntimeError:
+        pytest.skip("needs ffmpeg")
+    with pytest.raises(RuntimeError):
+        ffmpeg_encode(np.zeros(8000, dtype=np.float32), 8000, "ogg", bitrate="191k")
+
+
+def test_ogg_asks_again_only_when_the_encoder_refuses(monkeypatch):
+    import voxy.wavutil as wavutil
+
+    asked = []
+
+    def run(cmd, data, what, **kwargs):
+        asked.append(cmd)
+        raise RuntimeError("timed out")
+
+    monkeypatch.setattr(wavutil, "_run_ffmpeg", run)
+    with pytest.raises(RuntimeError, match="timed out"):
+        ffmpeg_encode(np.zeros(10), 8000, "ogg", ffmpeg="ffmpeg")
+    assert len(asked) == 1
+
+
+def test_an_encode_warning_names_the_caller(monkeypatch):
+    import contextlib
+
+    import mixing.ffmpeg
+
+    class Proc:
+        message = "something odd"
+
+        def communicate(self, data):
+            return b"x", None
+
+    monkeypatch.setattr(
+        mixing.ffmpeg, "run_ffmpeg", lambda *a, **k: contextlib.nullcontext(Proc())
+    )
+    with pytest.warns(UserWarning) as caught:
+        ffmpeg_encode(np.zeros(10), 8000, "mp3", ffmpeg="ffmpeg")
+    assert caught[0].filename == __file__
