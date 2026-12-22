@@ -72,6 +72,7 @@ def env_worker(
     """
     from voxy.envs import ensure_env, env_python, is_env_ready, worker_environ
     from voxy.stores import voxy_cache_dir
+    from voxy.weights import ensure_weights
     from voxy.workers import adapter_path
 
     if auto_setup:
@@ -82,10 +83,12 @@ def env_worker(
         raise RuntimeError(
             f"The {spec.name!r} environment isn't built: python -m voxy setup {adapter}"
         )
+    init = {**({"model": model} if model is not None else {}), **(init or {})}
+    ensure_weights(spec.name, init, rootdir=rootdir)
     return Worker(
         python,
         adapter_path(adapter),
-        init={**({"model": model} if model is not None else {}), **(init or {})},
+        init=init,
         env={
             **worker_environ(spec, threads=threads, rootdir=rootdir),
             **(env_vars or {}),
