@@ -49,7 +49,14 @@ import json
 import os
 import re
 import secrets
-from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
+from collections.abc import (
+    Callable,
+    Iterable,
+    Iterator,
+    Mapping,
+    MutableMapping,
+    Sequence,
+)
 from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timezone
 
@@ -253,6 +260,12 @@ class Takes:
             ``voices``); ``None`` keys the arguments as given.
         voices: The voice library the default ``canonical`` resolves names in
             (default the user's).
+        list_prefix: ``prefix -> keys under it``, to list one segment's takes without
+            scanning the whole store (an S3 prefix listing, say).
+
+    A new ``segment.json`` is created only if absent: atomically in the default
+    store, else through ``store.setdefault`` (a store that overrides it with a
+    conditional put is atomic too).
     """
 
     def __init__(
@@ -265,7 +278,9 @@ class Takes:
         synthesize: Callable[..., Speech] | None = None,
         canonical: Callable[..., tuple] | None = canonical_identity,
         voices: Mapping | None = None,
+        list_prefix: Callable[[str], Iterable[str]] | None = None,
     ):
+        self.list_prefix = list_prefix
         self.store = store if store is not None else takes_store(rootdir=rootdir)
         self._folder = (  # the default store's folder, listed directly (not scanned)
             str(kind_dir(TAKES_KIND, rootdir=rootdir)) if store is None else None
@@ -348,14 +363,15 @@ class Takes:
         return sorted(out, key=lambda t: (t.created, t.take_id))
 
     def _names_in(self, key: str) -> list[str]:
-        """File names directly under segment ``key`` (a folder listing for the default store, else a scan)."""
-        if self._folder is not None:
+        """File names directly under segment ``key``: ``list_prefix``, a folder listing, or a scan."""
+        if self.list_prefix is None and self._folder is not None:
             try:
                 return os.listdir(os.path.join(self._folder, key))
             except OSError:
                 return []
         prefix = key + "/"
-        names = (k.replace("\\", "/") for k in self.store)
+        keys = self.store if self.list_prefix is None else self.list_prefix(prefix)
+        names = (k.replace("\\", "/") for k in keys)
         return [
             k[len(prefix) :]
             for k in names
@@ -439,17 +455,39 @@ class Takes:
         self.store[take.audio_key] = speech.audio
         self.store[f"{key}/{take.take_id}.json"] = _json_bytes(asdict(take))
         if key not in self:  # the segment's own record, written once
-            self.store[f"{key}/{SEGMENT_FILE}"] = _json_bytes(
-                {
-                    "text": take.text,
-                    "backend": backend,
-                    "voice": voice,
-                    "model": model,
-                    "settings": settings,
-                    "pinned": None,
-                }
-            )
+            record = {
+                "text": take.text,
+                "backend": backend,
+                "voice": voice,
+                "model": model,
+                "settings": settings,
+                "pinned": None,
+            }
+            if key != keys[-1]:  # what the key was made from: the library may change
+                b, v, m = self._canonical(backend, voice, model)
+                record["canonical"] = {"backend": b, "voice": v, "model": m}
+            self._create(f"{key}/{SEGMENT_FILE}", _json_bytes(record))
         return take
+
+    def _create(self, path: str, data: bytes) -> None:
+        """Write ``data`` at ``path`` unless it exists, so a pin set meanwhile survives."""
+        if self._folder is None:
+            self.store.setdefault(path, data)
+            return
+        target = os.path.join(self._folder, *path.split("/"))
+        temp = f"{target}.{secrets.token_hex(4)}.tmp"
+        with open(temp, "wb") as f:
+            f.write(data)
+        try:
+            os.link(temp, target)  # atomic, and fails if the target exists
+        except FileExistsError:
+            pass
+        except OSError:  # a filesystem without hard links
+            if not os.path.exists(target):
+                os.replace(temp, target)
+        finally:
+            if os.path.exists(temp):
+                os.unlink(temp)
 
     def pin(self, key: str, take_id: str | None) -> None:
         """Make renders use ``take_id`` for this segment (None: back to ``choose``)."""
