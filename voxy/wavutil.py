@@ -32,8 +32,8 @@ FRAME_MS = 10
 DFLT_LOSSY_BITRATE = "192k"
 #: Formats whose encoder takes a bitrate (``-b:a``).
 LOSSY_FORMATS = frozenset({"mp3", "aac", "opus", "ogg"})
-#: Formats whose header states the duration, written only when the muxer can seek
-#: back: encoding them through a pipe leaves it out.
+#: Formats that state no duration at all unless the muxer can seek back and write it
+#: in the header, which a pipe does not allow.
 SEEKABLE_FORMATS = frozenset({"flac"})
 #: Raw (headerless) formats voxy backends return, and ffmpeg's names for them.
 RAW_FORMATS = {"pcm": "s16le", "ulaw": "mulaw", "alaw": "alaw"}
