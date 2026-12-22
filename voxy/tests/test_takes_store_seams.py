@@ -48,3 +48,18 @@ def test_the_record_says_what_the_key_was_made_from():
         "voice": "resolved",
         "model": None,
     }
+
+
+def test_a_tilde_rootdir_keeps_the_take(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows
+    takes = Takes(rootdir="~/data", voices={})
+    calls = []
+
+    def synthesize(text, voice, **_):
+        calls.append(text)
+        return _speech(text)
+
+    kw = {"backend": "fake", "voice": "v", "synthesize": synthesize}
+    assert takes.speak("hi", **kw) == takes.speak("hi", **kw)
+    assert len(calls) == 1

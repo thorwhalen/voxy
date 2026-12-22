@@ -90,7 +90,7 @@ def kind_dir(kind: str, *parts: str, rootdir: str | os.PathLike | None = None) -
     >>> kind_dir("samples", "ada", rootdir=root).relative_to(root).as_posix()
     'samples/ada'
     """
-    return Path(rootdir or voxy_data_dir()).joinpath(kind, *parts)
+    return Path(rootdir or voxy_data_dir()).expanduser().joinpath(kind, *parts)
 
 
 def voices_store(*, rootdir: str | os.PathLike | None = None) -> MutableMapping:
