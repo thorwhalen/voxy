@@ -303,7 +303,7 @@
 </span><span id="line-90"><span class="sd">    &gt;&gt;&gt; kind_dir("samples", "ada", rootdir=root).relative_to(root).as_posix()</span>
 </span><span id="line-91"><span class="sd">    'samples/ada'</span>
 </span><span id="line-92"><span class="sd">    """</span>
-</span><span id="line-93">    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">rootdir</span> <span class="ow">or</span> <span class="n">voxy_data_dir</span><span class="p">())</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="o">*</span><span class="n">parts</span><span class="p">)</span></div>
+</span><span id="line-93">    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">rootdir</span> <span class="ow">or</span> <span class="n">voxy_data_dir</span><span class="p">())</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="o">*</span><span class="n">parts</span><span class="p">)</span></div>
 
 </span><span id="line-94">
 </span><span id="line-95">
@@ -377,7 +377,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=c4d1762f"></script>
+    <script src="../../_static/documentation_options.js?v=60a9f236"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

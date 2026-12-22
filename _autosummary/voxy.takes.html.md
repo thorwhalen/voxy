@@ -95,7 +95,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One render of a segment (metadata only; the audio is `Takes.audio(take)`).
 
-### *class* voxy.takes.Takes(store=None, \*, rootdir=None, choose=<function latest>, clock=<function \_utc_now>, synthesize=None, canonical=<function canonical_identity>, voices=None)
+### *class* voxy.takes.Takes(store=None, \*, rootdir=None, choose=<function latest>, clock=<function \_utc_now>, synthesize=None, canonical=<function canonical_identity>, voices=None, list_prefix=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -115,6 +115,13 @@ Segments and their takes over a byte store.
     `voices`); `None` keys the arguments as given.
   * **voices** ([`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The voice library the default `canonical` resolves names in
     (default the user’s).
+  * **list_prefix** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `prefix -> keys under it`, to list one segment’s takes without
+    scanning the whole store (an S3 prefix listing, say). It must return every
+    such key, in full: a missing one reads as no take, and is rendered again.
+
+A new `segment.json` is created only if absent: atomically in the default
+store, else through `store.setdefault` (atomic too if the outermost store
+overrides it with a conditional put).
 
 #### add(speech, `*`, text, backend, voice, model=None, settings=None, duration=None)
 

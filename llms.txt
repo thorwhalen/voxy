@@ -59,7 +59,7 @@
 - [voxy.workers.voxcpm_adapter](_autosummary/voxy.workers.voxcpm_adapter.html.md): VoxCPM2 (OpenBMB): tokenizer-free diffusion-autoregressive cloning, 48 kHz output.
 - [voxy.workers.xtts_adapter](_autosummary/voxy.workers.xtts_adapter.html.md): XTTS-v2 (Coqui, maintained by idiap as coqui-tts): GPT-style cloning from a short clip.
 - [For AI agents](ai-agents.html.md): voxy ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 01:19 UTC from commit 2274293 on branch main, for voxy 0....
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 01:31 UTC from commit a8c1869 on branch main, for voxy 0....
 
 ## Optional
 
