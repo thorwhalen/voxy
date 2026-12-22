@@ -339,7 +339,12 @@ def _ffmpeg_path(ffmpeg: str | None) -> str:
 
 
 def _run_ffmpeg(
-    cmd: list[str], data: bytes, what: str, *, timeout: float | None = None
+    cmd: list[str],
+    data: bytes,
+    what: str,
+    *,
+    timeout: float | None = None,
+    stacklevel: int = 3,  # the caller of the voxy function that ran ffmpeg
 ) -> bytes:
     """ffmpeg's stdout for ``data`` on its stdin, through the fleet's runner
     (``mixing.ffmpeg.run_ffmpeg``: stderr kept, a ``timeout`` kills the process tree)."""
@@ -350,9 +355,9 @@ def _run_ffmpeg(
     ) as proc:
         out, _ = proc.communicate(data)
     if proc.message:  # exit 0 with errors (-loglevel error): a damaged input
-        # stacklevel: the caller of the voxy function that ran ffmpeg
         warnings.warn(
-            f"ffmpeg, while it did {what!r}: {proc.message[-500:]}", stacklevel=3
+            f"ffmpeg, while it did {what!r}: {proc.message[-500:]}",
+            stacklevel=stacklevel,
         )
     return out
 
@@ -463,8 +468,9 @@ def ffmpeg_encode(
 
     ``bitrate`` applies to the lossy formats (``LOSSY_FORMATS``); ``None`` leaves
     the encoder's default; ``timeout`` (seconds) kills a stuck ffmpeg.
-    libvorbis ('ogg') refuses a bitrate too high for the sample rate: the default
-    one is then left to the encoder, any other is an error.
+    libvorbis ('ogg') refuses a bitrate too high for the sample rate: the value
+    ``DFLT_LOSSY_BITRATE``, passed or not, is then left to the encoder, any other
+    is an error.
     """
     check_audio_format(audio_format)
     encode = functools.partial(
@@ -472,8 +478,9 @@ def ffmpeg_encode(
     )
     try:
         return encode(bitrate=bitrate)
-    except RuntimeError:
-        if audio_format != "ogg" or bitrate != DFLT_LOSSY_BITRATE:
+    except RuntimeError as e:
+        refused = audio_format == "ogg" and "encoder setup failed" in str(e)
+        if not refused or bitrate != DFLT_LOSSY_BITRATE:
             raise
         return encode(bitrate=None)
 
@@ -485,9 +492,9 @@ def _encode(samples, sample_rate, audio_format, *, bitrate, ffmpeg, timeout) -> 
     cmd += ["-f", FFMPEG_MUXERS[audio_format]]
     wav, what = write_wav(samples, sample_rate), f"encode {audio_format}"
     if audio_format not in SEEKABLE_FORMATS:
-        return _run_ffmpeg([*cmd, "pipe:1"], wav, what, timeout=timeout)
+        return _run_ffmpeg([*cmd, "pipe:1"], wav, what, timeout=timeout, stacklevel=4)
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, f"out.{audio_format}")
-        _run_ffmpeg([*cmd, out], wav, what, timeout=timeout)
+        _run_ffmpeg([*cmd, out], wav, what, timeout=timeout, stacklevel=4)
         with open(out, "rb") as f:
             return f.read()

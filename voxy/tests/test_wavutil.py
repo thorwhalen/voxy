@@ -269,3 +269,37 @@ def test_ogg_refuses_a_bitrate_the_caller_chose_and_cannot_have():
         pytest.skip("needs ffmpeg")
     with pytest.raises(RuntimeError):
         ffmpeg_encode(np.zeros(8000, dtype=np.float32), 8000, "ogg", bitrate="191k")
+
+
+def test_ogg_asks_again_only_when_the_encoder_refuses(monkeypatch):
+    import voxy.wavutil as wavutil
+
+    asked = []
+
+    def run(cmd, data, what, **kwargs):
+        asked.append(cmd)
+        raise RuntimeError("timed out")
+
+    monkeypatch.setattr(wavutil, "_run_ffmpeg", run)
+    with pytest.raises(RuntimeError, match="timed out"):
+        ffmpeg_encode(np.zeros(10), 8000, "ogg", ffmpeg="ffmpeg")
+    assert len(asked) == 1
+
+
+def test_an_encode_warning_names_the_caller(monkeypatch):
+    import contextlib
+
+    import mixing.ffmpeg
+
+    class Proc:
+        message = "something odd"
+
+        def communicate(self, data):
+            return b"x", None
+
+    monkeypatch.setattr(
+        mixing.ffmpeg, "run_ffmpeg", lambda *a, **k: contextlib.nullcontext(Proc())
+    )
+    with pytest.warns(UserWarning) as caught:
+        ffmpeg_encode(np.zeros(10), 8000, "mp3", ffmpeg="ffmpeg")
+    assert caught[0].filename == __file__
