@@ -66,6 +66,11 @@ def _voice_or_default(model, voice):
     return voice
 
 
+def _voice_id(voice) -> str | None:
+    voice_id = getattr(voice, "segment", None) or getattr(voice, "name", None) or voice
+    return str(voice_id) if voice_id is not None else None
+
+
 def speech_key(
     model, text: str, voice, options: dict, *, settings: dict | None = None
 ) -> str:
@@ -80,12 +85,11 @@ def speech_key(
         _, settings = _settings(model, text, options)
         voice = _voice_or_default(model, voice)
     model_settings = {a: getattr(model, a, None) for a in _MODEL_ATTRS}
-    voice_id = getattr(voice, "segment", None) or getattr(voice, "name", None) or voice
     payload = {
         "v": KEY_VERSION,
         "backend": getattr(model, "name", type(model).__name__),
         "model": model_settings,
-        "voice": str(voice_id) if voice_id is not None else None,
+        "voice": _voice_id(voice),
         "text": text,
         "options": options,
     }
@@ -116,7 +120,9 @@ class _Request:
 
     Up to voxy 0.0.101 the settings were not in the key, so a recording under it may have
     been made with others. It is taken only if it does not say otherwise itself (its
-    format, its sample rate, its voice); where only it can tell, it must say so.
+    format, its sample rate, its voice); where only it can tell, it must say so. So an old
+    recording of a model whose answers say otherwise than its settings is made once more:
+    nothing tells it from another model's.
     """
 
     def __init__(self, cache: MutableMapping, model, text, voice, options: dict):
@@ -129,12 +135,16 @@ class _Request:
         )
         self.key = self._key_of(self.changed)
         self._old_key = speech_key(model, text, voice, options, settings={})
-        self._dflt_voice = asked_voice if asked_voice is not voice else None
+        self._dflt_voice = _voice_id(asked_voice) if asked_voice is not voice else None
+        self._class = f"{type(model).__module__}.{type(model).__qualname__}"
 
     @property
     def _as_answered_key(self) -> str:
-        """For a recording made now that says otherwise: this is how the model answers."""
-        return self._key_of({**self.changed, "as_answered": True})
+        """For a recording made now that says otherwise: this is how the model answers.
+
+        The class is in it: another one with the same name and settings may answer as asked.
+        """
+        return self._key_of({**self.changed, "as_answered": self._class})
 
     def find(self) -> Speech | None:
         speech = _get(self.cache, self.key)
@@ -146,12 +156,15 @@ class _Request:
         if not self.changed.keys() <= _RECORDED:
             return None
         speech = _get(self.cache, self._old_key)
-        if speech is None or any(
+        if speech is None or _said_otherwise(speech, self.settings):
+            return None
+        if any(
             getattr(speech, name) != value for name, value in self.changed.items()
         ):
             return None
-        if self._dflt_voice is not None and speech.voice not in (None, self._dflt_voice):
-            return None
+        if self._dflt_voice is not None and speech.voice is not None:
+            if str(speech.voice) != self._dflt_voice:
+                return None
         return speech
 
     def keep(self, speech: Speech) -> None:
@@ -187,11 +200,17 @@ class SpeechCache(MutableMapping):
         return Speech(audio=audio, **{k: v for k, v in meta.items() if k != "cached"})
 
     def __setitem__(self, key: str, speech: Speech) -> None:
+        try:
+            earlier = json.loads(self._meta(key).read_text())["format"]
+        except (FileNotFoundError, KeyError, json.JSONDecodeError):
+            earlier = speech.format
         meta = {k: v for k, v in asdict(speech).items() if k not in ("audio", "cached")}
         (self.root / f"{key}.{speech.format}").write_bytes(speech.audio)
         self._meta(key).write_text(
             json.dumps(meta)
         )  # written last: its presence means complete
+        if earlier != speech.format:
+            (self.root / f"{key}.{earlier}").unlink(missing_ok=True)
 
     def __delitem__(self, key: str) -> None:
         meta = self[key]

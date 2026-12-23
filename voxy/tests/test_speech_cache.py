@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from dataclasses import replace
 from functools import partial
 
@@ -318,6 +319,7 @@ def test_a_voice_may_be_an_array_and_a_subclass_may_skip_init(tmp_path):
     assert [synth("Hi.", voice).cached for _ in range(2)] == [False, True]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="voxy reads a file only from a path with a /")
 def test_text_from_a_file_is_chunked_as_its_words(tmp_path):
     script = tmp_path / "text.txt"
     script.write_text("Hi there.")
@@ -326,3 +328,72 @@ def test_text_from_a_file_is_chunked_as_its_words(tmp_path):
         model.cache_settings(str(script))["chunks"]
         == model.cache_settings("Hi there.")["chunks"]
     )
+
+
+class _Say(SaySpeechModel):
+    """macOS's ``say``, faked: its recordings tell their sample rate."""
+
+    def synthesize(self, text, voice=None, **_):
+        voice = voice or self.dflt_voice
+        rate = self.sample_rate
+        return Speech(b"x", format="wav", backend="say", voice=voice, sample_rate=rate)
+
+
+@pytest.mark.parametrize("voice", [None, "Samantha"])
+def test_no_voice_does_not_bring_back_a_recording_of_another_setting(tmp_path, voice):
+    """No voice was given then: the old key is another one than today's."""
+    cache = SpeechCache(tmp_path)
+    old = _Say(sample_rate=48000)
+    cache[_key_up_to_0_0_101(old, "Hi.", voice, {})] = old.synthesize("Hi.", voice)
+    assert cached_synthesizer(_Say(), cache)("Hi.", voice).sample_rate == 22050
+    assert cached_synthesizer(old, cache)("Hi.", voice).cached
+
+
+def test_the_answers_of_a_subclass_are_not_those_of_its_parent(tmp_path):
+    cache = SpeechCache(tmp_path)
+    converting = cached_synthesizer(_SaysOtherwise(tts=Aix()), cache)
+    plain = cached_synthesizer(AixSpeechModel(tts=Aix()), cache)
+    answered = converting("Hi.", "alloy")
+    for synth, format in ((plain, "mp3"), (converting, answered.format)):
+        assert synth("Hi.", "alloy").format == format
+        assert synth("Hi.", "alloy").cached
+    assert answered.format != "mp3"
+
+
+def test_a_default_voice_may_be_a_profile(tmp_path):
+    cache = SpeechCache(tmp_path)
+
+    class WithProfile(_Say):
+        def synthesize(self, text, voice=None, **_):
+            return replace(super().synthesize(text), voice=REFERENCE.segment)
+
+    model = WithProfile()
+    model.dflt_voice = REFERENCE
+    cache[_key_up_to_0_0_101(model, "Hi.", None, {})] = model.synthesize("Hi.")
+    assert cached_synthesizer(model, cache)("Hi.").cached
+
+
+def test_a_local_model_that_skips_init_works_as_before(tmp_path):
+    class Own(LocalCloneSpeechModel):
+        name = "own"
+
+        def __init__(self):
+            pass
+
+        def synthesize(self, text, voice=None, **_):
+            return Speech(b"x", format="wav", backend="own", voice=voice)
+
+    class OwnSay(_Say):
+        def __init__(self):
+            self.dflt_voice = "v"
+
+    for model in (Own(), OwnSay()):
+        synth = cached_synthesizer(model, SpeechCache(tmp_path))
+        assert [synth("Hi.", "v").cached for _ in range(2)] == [False, True]
+
+
+def test_a_recording_of_another_format_replaces_the_earlier_file(tmp_path):
+    cache = SpeechCache(tmp_path)
+    for format in ("wav", "mp3"):
+        cache["k"] = Speech(b"x", format=format, backend="b")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["k.json", "k.mp3"]

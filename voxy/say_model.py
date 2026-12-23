@@ -71,6 +71,7 @@ class SaySpeechModel(SpeechModel):
         self._run = run
         self._voices: list[VoiceInfo] | None = None
 
+    sample_rate = DFLT_SAY_SAMPLE_RATE  # for a subclass that skips ``__init__``
     default_cache_settings = {"sample_rate": DFLT_SAY_SAMPLE_RATE}
 
     def cache_settings(self, text, **synth_kwargs) -> dict:

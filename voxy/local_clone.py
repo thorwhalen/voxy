@@ -417,6 +417,11 @@ class LocalSpeechModel(SpeechModel):
 
     backend_name: str = ""
 
+    # For a subclass that skips ``__init__``.
+    backend: LocalBackend | None = None
+    chunker = _dflt_chunker = text_prep = None
+    gap_ms, paragraph_gap_ms, trim = DFLT_GAP_MS, DFLT_PARAGRAPH_GAP_MS, True
+
     def __init__(
         self,
         backend: LocalBackend | str | None = None,
@@ -478,16 +483,18 @@ class LocalSpeechModel(SpeechModel):
         they make of ``text``.
 
         Not the ``generate`` function, ``env_vars``, nor an environment of your own: use
-        another cache for another one.
+        another cache for another one. The chunks are made at each lookup, and left out
+        for a text that can be read only once.
         """
         settings = {
             "gap_ms": self.gap_ms,
             "paragraph_gap_ms": self.paragraph_gap_ms,
             "trim": self.trim,
-            "init": _loader_settings({**self.backend.init, **self.init}),
-            "max_chars": self.backend.max_chars,
-            "requirements": list(self.backend.env.requirements),
         }
+        if self.backend is not None:
+            settings["init"] = _loader_settings({**self.backend.init, **self.init})
+            settings["max_chars"] = self.backend.max_chars
+            settings["requirements"] = list(self.backend.env.requirements)
         own_chunks = self.text_prep or self.chunker is not self._dflt_chunker
         if own_chunks and isinstance(text, (str, bytes)):
             text = _resolve_text_input(text)
