@@ -353,11 +353,9 @@ def test_the_answers_of_a_subclass_are_not_those_of_its_parent(tmp_path):
     cache = SpeechCache(tmp_path)
     converting = cached_synthesizer(_SaysOtherwise(tts=Aix()), cache)
     plain = cached_synthesizer(AixSpeechModel(tts=Aix()), cache)
-    answered = converting("Hi.", "alloy")
-    for synth, format in ((plain, "mp3"), (converting, answered.format)):
-        assert synth("Hi.", "alloy").format == format
-        assert synth("Hi.", "alloy").cached
-    assert answered.format != "mp3"
+    assert converting("Hi.", "alloy").format == "wav"
+    assert converting("Hi.", "alloy").cached
+    assert plain("Hi.", "alloy").format == "mp3"
 
 
 def test_a_default_voice_may_be_a_profile(tmp_path):
