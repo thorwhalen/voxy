@@ -42,7 +42,7 @@ import os
 import threading
 import uuid
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 
 import numpy as np
@@ -268,6 +268,18 @@ register_local_backend(
     )
 )
 
+#: The backends as voxy ships them, whatever is registered under their names later.
+_SHIPPED_BACKENDS: dict[str, LocalBackend] = {
+    name: replace(backend, init=dict(backend.init))
+    for name, backend in _LOCAL_BACKENDS.items()
+}
+
+
+def _loader_settings(init: Mapping) -> dict:
+    """The loader's arguments that reach the audio: all but the device."""
+    return {k: v for k, v in init.items() if k != "device"}
+
+
 
 def reference_profile(
     ref_audio: str | os.PathLike | list,
@@ -405,6 +417,12 @@ class LocalSpeechModel(SpeechModel):
 
     backend_name: str = ""
 
+    # For a subclass that skips ``__init__``.
+    backend: LocalBackend | None = None
+    init: Mapping = {}
+    chunker = _dflt_chunker = text_prep = None
+    gap_ms, paragraph_gap_ms, trim = DFLT_GAP_MS, DFLT_PARAGRAPH_GAP_MS, True
+
     def __init__(
         self,
         backend: LocalBackend | str | None = None,
@@ -440,9 +458,50 @@ class LocalSpeechModel(SpeechModel):
             env_vars=env_vars,
             auto_setup=auto_setup,
         )
-        self.chunker = chunker or partial(split_text, max_chars=self.backend.max_chars)
+        self._dflt_chunker = partial(split_text, max_chars=self.backend.max_chars)
+        self.chunker = chunker or self._dflt_chunker
         self.text_prep = text_prep
         self.gap_ms, self.paragraph_gap_ms, self.trim = gap_ms, paragraph_gap_ms, trim
+
+    @property
+    def default_cache_settings(self) -> dict:
+        """The usual pauses, and what voxy ships for this backend: one of your own, or a
+        shipped one that was changed, has all its settings in the key."""
+        settings = {
+            "gap_ms": DFLT_GAP_MS,
+            "paragraph_gap_ms": DFLT_PARAGRAPH_GAP_MS,
+            "trim": True,
+        }
+        if shipped := _SHIPPED_BACKENDS.get(self.name):
+            settings["init"] = _loader_settings(shipped.init)
+            settings["max_chars"] = shipped.max_chars
+            settings["requirements"] = list(shipped.env.requirements)
+        return settings
+
+    def cache_settings(self, text, **synth_kwargs) -> dict:
+        """The loader's arguments, the packages its environment asks for, the pauses, the
+        trimming and the size of the chunks; for a ``text_prep`` or ``chunker``, the chunks
+        they make of ``text``.
+
+        Not the ``generate`` function, ``env_vars``, nor an environment of your own: use
+        another cache for another one. The chunks are made at each lookup, and left out
+        for a text that can be read only once.
+        """
+        settings = {
+            "gap_ms": self.gap_ms,
+            "paragraph_gap_ms": self.paragraph_gap_ms,
+            "trim": self.trim,
+        }
+        if isinstance(self.backend, LocalBackend):
+            settings["init"] = _loader_settings({**self.backend.init, **self.init})
+            settings["max_chars"] = self.backend.max_chars
+            settings["requirements"] = list(self.backend.env.requirements)
+        own_chunks = self.text_prep or self.chunker is not self._dflt_chunker
+        if own_chunks and isinstance(text, (str, bytes)):
+            text = _resolve_text_input(text)
+            spoken = self.text_prep(text) if self.text_prep else text
+            settings["chunks"] = [list(paragraph) for paragraph in self.chunker(spoken)]
+        return settings
 
     def _voice_request(self, voice) -> tuple[dict, str]:
         """``(generate's voice keywords, the voice's label in Speech)`` for ``voice``."""

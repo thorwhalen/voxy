@@ -19,7 +19,7 @@ import os
 import io
 import sys
 from typing import TYPE_CHECKING, Union, Optional, List, Dict, Any, BinaryIO, Tuple
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 
@@ -563,6 +563,22 @@ class SpeechModel:
     #: parts of a text (pauses): ``{}`` for a backend that always returns WAV.
     @property
     def wav_synth_kwargs(self) -> dict:
+        return {}
+
+    #: The ``cache_settings`` of a model made with no arguments. Speech made with them keeps
+    #: the key it had before the settings were part of it.
+    default_cache_settings: Mapping = {}
+
+    def cache_settings(self, text, **synth_kwargs) -> dict:
+        """The settings of this model that reach the audio of ``text``, for the key of the
+        speech cache (:mod:`voxy.speech_cache`).
+
+        ``model_id``, ``model`` and ``quality`` are in the key already, and so are
+        ``synth_kwargs``: leave out a setting they override. Name a setting as the
+        :class:`Speech` field that records it, where there is one (``format``,
+        ``sample_rate``). A subclass with a setting of its own adds it here, and its usual
+        value to ``default_cache_settings``.
+        """
         return {}
 
     def native_break_s(self, **synth_kwargs) -> float:
