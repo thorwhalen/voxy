@@ -1,9 +1,11 @@
 """
 A content-addressed cache of synthesized speech, so re-rendering unchanged text is free.
 
-The key covers everything that reaches the audio: the backend, its model settings (each
-model class says which, in :meth:`voxy.base.SpeechModel.cache_settings`), the voice, the
-text and the synthesis options. A store is any ``MutableMapping`` from key to
+The key covers what the caller asked for: the backend, its model settings (each model class
+says which, in :meth:`voxy.base.SpeechModel.cache_settings`), the voice, the text and the
+synthesis options. It does not cover what a service decides later (the model behind a name
+or a quality, a default in its own configuration): use another cache when that changes. A
+store is any ``MutableMapping`` from key to
 :class:`~voxy.base.Speech`; :class:`SpeechCache` is the default, a folder of audio files
 with a small JSON record each.
 
@@ -46,18 +48,17 @@ def default_speech_cache_dir() -> Path:
     return Path(base).expanduser() / "voxy" / "speech"
 
 
-def _settings(model, text, voice, options: dict) -> dict:
-    """What ``model`` is set to that reaches the audio, where it is not the default."""
+def _settings(model, text, options: dict) -> tuple[dict, dict]:
+    """``model``'s settings that reach the audio: all, and those not at their default."""
     settings = getattr(model, "cache_settings", None)
     settings = dict(settings(text, **options)) if callable(settings) else {}
-    if voice is None and getattr(model, "dflt_voice", None):
-        settings["voice"] = model.dflt_voice
-    return settings
+    dflt = getattr(model, "default_cache_settings", {})
+    changed = {k: v for k, v in settings.items() if k not in dflt or dflt[k] != v}
+    return settings, changed
 
 
-def _key_without_settings(model, text, voice, options: dict) -> str:
-    """The key of voxy up to 0.0.101, which left the model's settings out."""
-    return speech_key(model, text, voice, options, settings={})
+def _voice_or_default(model, voice):
+    return voice or getattr(model, "dflt_voice", None) or voice
 
 
 def speech_key(
@@ -65,11 +66,13 @@ def speech_key(
 ) -> str:
     """The cache key: a SHA-256 over backend, model settings, voice, text and options.
 
-    A model with its default ``settings`` has the key it always had, so what was paid
-    for before they were part of it is still found.
+    ``settings`` are the model's settings that are not at their default (read from the
+    ``model`` if not given). Without any, the key is the one of voxy up to 0.0.101, which
+    left them out, so what was paid for before is still found.
     """
     if settings is None:
-        settings = _settings(model, text, voice, options)
+        _, settings = _settings(model, text, options)
+        voice = _voice_or_default(model, voice)
     model_settings = {a: getattr(model, a, None) for a in _MODEL_ATTRS}
     voice_id = getattr(voice, "segment", None) or getattr(voice, "name", None) or voice
     payload = {
@@ -86,23 +89,53 @@ def speech_key(
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
-def _find(cache: MutableMapping, key: str, model, text, voice, options) -> Speech:
-    """The recording of this request; ``KeyError`` if there is none.
-
-    One made before the settings were in the key is under the key without them, where
-    another setting may have put it: it is taken only if it says itself (its format, its
-    sample rate, its voice) that each setting is the one asked for.
-    """
-    try:
+def _get(cache: MutableMapping, key: str) -> Speech | None:
+    try:  # not ``in``, which reads the recording once more
         return cache[key]
     except KeyError:
-        settings = _settings(model, text, voice, options)
-        if not settings.keys() <= {f.name for f in fields(Speech)}:
-            raise
-        speech = cache[_key_without_settings(model, text, voice, options)]
-        if any(getattr(speech, name) != value for name, value in settings.items()):
-            raise
-        return speech
+        return None
+
+
+def _find(
+    cache: MutableMapping, model, text, voice, options
+) -> tuple[str, Speech | None]:
+    """The key of this request, and its recording if there is one.
+
+    Up to voxy 0.0.101 the settings were not in the key, so an old recording may have been
+    made with others. It is taken only if it does not say otherwise itself (its format, its
+    sample rate, its voice); where only it can tell, it must say so.
+    """
+    settings, changed = _settings(model, text, options)
+    asked_voice = _voice_or_default(model, voice)
+    key = speech_key(model, text, asked_voice, options, settings=changed)
+    recorded = {f.name for f in fields(Speech)}
+    speech = _get(cache, key)
+    if speech is not None:
+        others = {
+            name: getattr(speech, name)
+            for name, value in settings.items()
+            if name in recorded and getattr(speech, name) not in (None, value)
+        }
+        if not others:
+            return key, speech
+        # Keep it for a model with those settings: a new recording takes its place here.
+        dflt = getattr(model, "default_cache_settings", {})
+        its = {k: v for k, v in {**settings, **others}.items() if dflt.get(k) != v}
+        its_key = speech_key(model, text, asked_voice, options, settings=its)
+        if _get(cache, its_key) is None:
+            cache[its_key] = speech
+        return key, None
+    old_key = speech_key(model, text, voice, options, settings={})
+    must_say = dict(changed)
+    if asked_voice != voice:
+        must_say["voice"] = asked_voice
+    if old_key != key and must_say.keys() <= recorded:
+        speech = _get(cache, old_key)
+        if speech is not None and must_say == {
+            name: getattr(speech, name) for name in must_say
+        }:
+            return key, speech
+    return key, None
 
 
 class SpeechCache(MutableMapping):
@@ -231,12 +264,11 @@ def cached_synthesizer(
     )
 
     def synthesize(text, voice=None, **options) -> Speech:
-        key = speech_key(model, text, voice, options)
-        try:
-            return replace(_find(cache, key, model, text, voice, options), cached=True)
-        except KeyError:
-            speech = fresh(text, voice, **options)
-            cache[key] = speech
-            return speech
+        key, speech = _find(cache, model, text, voice, options)
+        if speech is not None:
+            return replace(speech, cached=True)
+        speech = fresh(text, voice, **options)
+        cache[key] = speech
+        return speech
 
     return synthesize

@@ -33,7 +33,12 @@ from collections.abc import Callable, Iterable
 
 from voxy.base import Speech, VoiceInfo
 from voxy.envs import EnvSpec
-from voxy.local_clone import LocalBackend, LocalSpeechModel, register_local_backend
+from voxy.local_clone import (
+    _SHIPPED_BACKENDS,
+    LocalBackend,
+    LocalSpeechModel,
+    register_local_backend,
+)
 
 KOKORO_MODEL_TYPE = "kokoro"
 KOKORO_VOICE_ENVVAR = "VOXY_KOKORO_VOICE"
@@ -141,6 +146,7 @@ KOKORO = register_local_backend(
     ),
     replace=False,
 )
+_SHIPPED_BACKENDS[KOKORO.name] = KOKORO
 
 
 def _not_a_voice(voice) -> ValueError:

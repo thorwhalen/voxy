@@ -268,6 +268,15 @@ register_local_backend(
     )
 )
 
+#: The backends as voxy ships them, whatever is registered under their names later.
+_SHIPPED_BACKENDS: dict[str, LocalBackend] = dict(_LOCAL_BACKENDS)
+
+
+def _loader_settings(init: Mapping) -> dict:
+    """The loader's arguments that reach the audio: all but the device."""
+    return {k: v for k, v in init.items() if k != "device"}
+
+
 
 def reference_profile(
     ref_audio: str | os.PathLike | list,
@@ -440,29 +449,41 @@ class LocalSpeechModel(SpeechModel):
             env_vars=env_vars,
             auto_setup=auto_setup,
         )
-        self.chunker = chunker or partial(split_text, max_chars=self.backend.max_chars)
+        self._dflt_chunker = partial(split_text, max_chars=self.backend.max_chars)
+        self.chunker = chunker or self._dflt_chunker
         self.text_prep = text_prep
-        self._own_chunker = chunker is not None
         self.gap_ms, self.paragraph_gap_ms, self.trim = gap_ms, paragraph_gap_ms, trim
 
-    def cache_settings(self, text, **synth_kwargs) -> dict:
-        """The loader's arguments that are not the backend's (nor the device), the pauses and the trimming; for a
-        ``text_prep`` or ``chunker``, the chunks they make of ``text``.
-
-        Not the ``generate`` function nor ``env_vars``: use another cache for another one.
-        """
-        pauses = {
-            "gap_ms": (self.gap_ms, DFLT_GAP_MS),
-            "paragraph_gap_ms": (self.paragraph_gap_ms, DFLT_PARAGRAPH_GAP_MS),
-            "trim": (self.trim, True),
+    @property
+    def default_cache_settings(self) -> dict:
+        """The usual pauses, and what voxy ships for this backend: one of your own, or a
+        shipped one that was changed, has all its settings in the key."""
+        settings = {
+            "gap_ms": DFLT_GAP_MS,
+            "paragraph_gap_ms": DFLT_PARAGRAPH_GAP_MS,
+            "trim": True,
         }
-        settings = {k: value for k, (value, dflt) in pauses.items() if value != dflt}
-        usual = {"device": self.init.get("device"), **self.backend.init}
-        if init := {
-            k: v for k, v in self.init.items() if k not in usual or v != usual[k]
-        }:
-            settings["init"] = init
-        if (self.text_prep or self._own_chunker) and isinstance(text, (str, bytes)):
+        if shipped := _SHIPPED_BACKENDS.get(self.name):
+            settings["init"] = _loader_settings(shipped.init)
+            settings["max_chars"] = shipped.max_chars
+        return settings
+
+    def cache_settings(self, text, **synth_kwargs) -> dict:
+        """The loader's arguments, the pauses, the trimming and the size of the chunks; for
+        a ``text_prep`` or ``chunker``, the chunks they make of ``text``.
+
+        Not the ``generate`` function, ``env_vars``, nor what the backend's environment
+        holds: use another cache for another one.
+        """
+        settings = {
+            "gap_ms": self.gap_ms,
+            "paragraph_gap_ms": self.paragraph_gap_ms,
+            "trim": self.trim,
+            "init": _loader_settings({**self.backend.init, **self.init}),
+            "max_chars": self.backend.max_chars,
+        }
+        own_chunks = self.text_prep or self.chunker is not self._dflt_chunker
+        if own_chunks and isinstance(text, (str, bytes)):
             text = _resolve_text_input(text)
             spoken = self.text_prep(text) if self.text_prep else text
             settings["chunks"] = [list(paragraph) for paragraph in self.chunker(spoken)]

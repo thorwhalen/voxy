@@ -66,8 +66,11 @@ class AixSpeechModel(SpeechModel):
         self.response_format = response_format
         self._tts = tts or _aix_text_to_speech
 
+    default_cache_settings = {"format": DFLT_RESPONSE_FORMAT}
+
     def cache_settings(self, text, **synth_kwargs) -> dict:
-        if self.response_format == DFLT_RESPONSE_FORMAT or "response_format" in synth_kwargs:
+        # Not the model, voice or speed aix takes from its own configuration when none is given.
+        if "response_format" in synth_kwargs:
             return {}
         return {"format": self.response_format}
 

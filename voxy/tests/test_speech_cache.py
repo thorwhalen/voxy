@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from dataclasses import replace
 from functools import partial
 
 import numpy as np
@@ -14,7 +15,9 @@ from voxy.fal_model import FalSpeechModel
 from voxy.kokoro_model import KokoroSpeechModel
 from voxy.local_clone import (
     ChatterboxSpeechModel,
+    LocalCloneSpeechModel,
     Qwen3TTSSpeechModel,
+    local_backends,
     reference_profile,
 )
 from voxy.say_model import SaySpeechModel
@@ -159,6 +162,55 @@ def test_a_recording_of_another_setting_under_the_old_key_is_not_served(tmp_path
     assert cached_synthesizer(turbo, cache)("Hi.", REFERENCE).audio != b"original's"
 
 
+def test_a_default_model_is_not_served_what_another_one_recorded(tmp_path):
+    """Both had the same key; the recording of the other one is kept for it."""
+    tts, cache = Aix(), SpeechCache(tmp_path)
+    default, wav = (
+        AixSpeechModel(tts=tts, **kw) for kw in ({}, {"response_format": "wav"})
+    )
+    cache[_key_up_to_0_0_101(default, "Hi.", "alloy", {})] = Speech(
+        b"a wav", format="wav", backend="aix", voice="alloy"
+    )
+    for _ in range(2):
+        assert cached_synthesizer(default, cache)("Hi.", "alloy").audio == b"mp3 1"
+        assert cached_synthesizer(wav, cache)("Hi.", "alloy").audio == b"a wav"
+    assert tts.paid == 1
+
+
+def test_a_recording_that_does_not_say_how_it_was_made_is_served_to_a_default_model(
+    tmp_path,
+):
+    cache = SpeechCache(tmp_path)
+    model = SaySpeechModel()
+    cache[_key_up_to_0_0_101(model, "Hi.", "Daniel", {})] = Speech(b"old", format="wav")
+    assert cached_synthesizer(model, cache)("Hi.", "Daniel").audio == b"old"
+
+
+def test_a_backend_that_was_changed_has_its_own_key():
+    shipped = local_backends()["chatterbox"]
+    changed = [
+        replace(shipped, init={"variant": "turbo"}),
+        replace(shipped, max_chars=20),
+        replace(shipped, name="mine"),
+        replace(shipped, name="mine", max_chars=20),
+    ]
+    models = [
+        LocalCloneSpeechModel(backend, generate=_silence)
+        for backend in (shipped, *changed)
+    ]
+    keys = [speech_key(m, "Hi there.", "v", {}) for m in models]
+    assert len(set(keys)) == len(keys)
+    same = LocalCloneSpeechModel(changed[0], generate=_silence, variant="original")
+    assert speech_key(same, "Hi there.", "v", {}) == keys[0]
+
+
+def test_a_chunker_set_later_is_seen():
+    model = chatterbox()
+    before = speech_key(model, "Hi there.", "v", {})
+    model.chunker = lambda text: [[word] for word in text.split()]
+    assert speech_key(model, "Hi there.", "v", {}) != before
+
+
 def test_no_voice_means_the_models_default_one(tmp_path):
     cache = SpeechCache(tmp_path)
     one, other = kokoro(voice="af_heart"), kokoro(voice="am_adam")
@@ -169,6 +221,8 @@ def test_no_voice_means_the_models_default_one(tmp_path):
     assert cached_synthesizer(one, cache)("Hi.").cached
     assert not cached_synthesizer(other, cache)("Hi.").cached
     assert cached_synthesizer(other, cache)("Hi.").voice == "am_adam"
+    assert cached_synthesizer(other, cache)("Hi.", "am_adam").cached  # the same request
+    assert cached_synthesizer(other, cache)("Hi.", "").voice == "am_adam"
 
 
 def test_a_backend_that_says_nothing_works_as_before():
