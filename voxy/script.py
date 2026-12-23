@@ -416,7 +416,9 @@ def _read_record(path: Path) -> dict:
 
 def _has_header(audio: bytes) -> bool:
     """Whether ``audio`` starts as a file of a known format does, so is not raw samples."""
-    return audio.startswith((b"RIFF", b"ID3", b"OggS", b"fLaC")) or audio[4:8] == b"ftyp"
+    return (
+        audio.startswith((b"RIFF", b"ID3", b"OggS", b"fLaC")) or audio[4:8] == b"ftyp"
+    )
 
 
 def _as_wav(audio: bytes, audio_format: str | None, sample_rate: int | None) -> bytes:
@@ -626,8 +628,7 @@ def render_script(
         ] == [s["key"] for s in segs]
         waiting = any(s["voice"] is None for s in segs)
         owed = any(
-            voices[s["voice"]].get("external")
-            and not _has_take(root, s["key"])
+            voices[s["voice"]].get("external") and not _has_take(root, s["key"])
             for s in segs
             if s["voice"]
         )
