@@ -331,3 +331,92 @@ def test_a_numpy_sample_rate_is_kept_with_the_answer(tmp_path, monkeypatch, no_m
 
     index = _render_with(Raw(), tmp_path, monkeypatch)
     assert [i["status"] for i in index["items"]] == ["done", "done"]
+
+
+def _seed_unfiled(root, audio):
+    """What an earlier version left: a ``.wav`` for each segment, and no record."""
+    (root / "segments").mkdir()
+    for section in plan_script(SCRIPT, CASTING):
+        for seg in section["segments"]:
+            key = segment_key(seg, VOICES[seg["voice"]])
+            (root / "segments" / f"{key}.wav").write_bytes(audio)
+
+
+WHOLE = write_wav(np.full(SR, 0.1, np.float32), SR)
+
+
+@pytest.mark.parametrize(
+    "audio, n_calls",
+    [
+        (WHOLE, 0),
+        (WHOLE[: len(WHOLE) // 2], 3),
+        (write_wav(np.zeros(0), SR), 3),
+        (b"", 3),
+    ],
+)
+def test_an_unfiled_take_is_used_only_if_it_is_whole(tmp_path, monkeypatch, audio, n_calls):
+    _seed_unfiled(tmp_path, audio)
+    model = Mp3UnlessAsked()
+    index = _render_with(model, tmp_path, monkeypatch)
+    assert [i["status"] for i in index["items"]] == ["done", "done"]
+    assert len(model.calls) == n_calls
+
+
+def test_a_file_that_cannot_be_used_is_named_and_removing_it_is_enough(tmp_path, monkeypatch):
+    _seed_unfiled(tmp_path, b"ID3 broken")
+
+    def broken(*a, **k):
+        raise RuntimeError("Invalid data")
+
+    monkeypatch.setattr(script, "ffmpeg_decode", broken)
+    model = Mp3UnlessAsked()
+    for _ in range(3):
+        with pytest.raises(RuntimeError, match="Remove that file") as error:
+            _render_with(model, tmp_path, monkeypatch)
+        named = str(error.value).split("kept in ")[1].split(", and the next")[0]
+        script.Path(named).unlink()
+    _render_with(model, tmp_path, monkeypatch)
+    assert len(model.calls) == 3
+
+
+def test_an_answer_whose_record_is_damaged_is_used(tmp_path, monkeypatch, no_mp3_decoder):
+    model, move = Mp3UnlessAsked(), script.os.replace
+
+    def stop_before_the_take(source, target):
+        if str(target).endswith(".wav"):
+            raise KeyboardInterrupt
+        move(source, target)
+
+    monkeypatch.setattr(script.os, "replace", stop_before_the_take)
+    with pytest.raises(KeyboardInterrupt):
+        _render_with(model, tmp_path, monkeypatch, voices=MP3_VOICES)
+    monkeypatch.setattr(script.os, "replace", move)
+    (record,) = (tmp_path / "segments").glob("*.answer.json")
+    record.write_text("")
+    _render_with(model, tmp_path, monkeypatch, voices=MP3_VOICES)
+    assert len(model.calls) == 3
+
+
+@needs_ffmpeg
+def test_raw_samples_are_decoded_at_the_rate_the_engine_gives(tmp_path, monkeypatch):
+    class Raw:
+        def synthesize(self, text, voice, **params):
+            samples = np.zeros(24000, "<i2").tobytes()
+            return Speech(bytearray(samples), format="pcm", sample_rate=np.int64(24000))
+
+    _render_with(Raw(), tmp_path, monkeypatch)
+    for wav in (tmp_path / "segments").glob("*.wav"):
+        samples, sr = read_wav(wav)
+        assert len(samples) / sr == pytest.approx(1)
+        meta = script.json.loads(wav.with_suffix(".json").read_text())
+        assert meta["seconds"] == 1 and meta["generation_seconds"] is not None
+
+
+def test_what_is_left_of_an_answer_goes_once_its_take_is_filed(tmp_path, monkeypatch):
+    model = Mp3UnlessAsked()
+    _render_with(model, tmp_path, monkeypatch)
+    wav = next((tmp_path / "segments").glob("*.wav"))
+    for path in script._answer_paths(tmp_path, wav.stem):
+        path.write_bytes(b"{}")
+    _render_with(model, tmp_path, monkeypatch)
+    assert not list((tmp_path / "segments").glob("*.answer*")) and len(model.calls) == 3
