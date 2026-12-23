@@ -2,8 +2,11 @@
 
 A content-addressed cache of synthesized speech, so re-rendering unchanged text is free.
 
-The key covers everything that reaches the audio: the backend, its model settings, the
-voice, the text and the synthesis options. A store is any `MutableMapping` from key to
+The key covers what the caller asked for: the backend, its model settings (each model class
+says which, in [`voxy.base.SpeechModel.cache_settings()`](voxy.base.html.md#voxy.base.SpeechModel.cache_settings)), the voice, the text and the
+synthesis options. It does not cover what a service decides later (the model behind a name
+or a quality, a default in its own configuration): use another cache when that changes. A
+store is any `MutableMapping` from key to
 [`Speech`](voxy.base.html.md#voxy.base.Speech); [`SpeechCache`](#voxy.speech_cache.SpeechCache) is the default, a folder of audio files
 with a small JSON record each.
 
@@ -32,13 +35,13 @@ with a small JSON record each.
 
 ### Functions
 
-| [`cached_synthesizer`](#voxy.speech_cache.cached_synthesizer)(model, cache, \*[, ...])    | `model.synthesize`, served from `cache` when the same request was made before.                                                                                                 |
-|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`default_speech_cache_dir`](#voxy.speech_cache.default_speech_cache_dir)()                     | `$VOXY_SPEECH_CACHE_DIR`, else `$XDG_CACHE_HOME/voxy/speech`, else `~/.cache/voxy/speech`.                                                                                     |
-| [`resolve_cache`](#voxy.speech_cache.resolve_cache)(cache)                           | `None`/`False`: no cache; `True`: the default folder; a path: that folder; a mapping: used as is.                                                                              |
-| [`speaking_rate_check`](#voxy.speech_cache.speaking_rate_check)(speech, text, \*[, ...])   | A problem description if `speech` cannot be `text` spoken, else `None`.                                                                                                        |
-| [`speech_key`](#voxy.speech_cache.speech_key)(model, text, voice, options)        | The cache key: a SHA-256 over backend, model settings, voice, text and options.                                                                                                |
-| [`validated`](#voxy.speech_cache.validated)(synthesize, validate, \*[, retries]) | `synthesize` that re-asks (up to `retries` times) while `validate(speech, text)` reports a problem, then raises [`TakeRejected`](#voxy.speech_cache.TakeRejected). |
+| [`cached_synthesizer`](#voxy.speech_cache.cached_synthesizer)(model, cache, \*[, ...])        | `model.synthesize`, served from `cache` when the same request was made before.                                                                                                 |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`default_speech_cache_dir`](#voxy.speech_cache.default_speech_cache_dir)()                         | `$VOXY_SPEECH_CACHE_DIR`, else `$XDG_CACHE_HOME/voxy/speech`, else `~/.cache/voxy/speech`.                                                                                     |
+| [`resolve_cache`](#voxy.speech_cache.resolve_cache)(cache)                               | `None`/`False`: no cache; `True`: the default folder; a path: that folder; a mapping: used as is.                                                                              |
+| [`speaking_rate_check`](#voxy.speech_cache.speaking_rate_check)(speech, text, \*[, ...])       | A problem description if `speech` cannot be `text` spoken, else `None`.                                                                                                        |
+| [`speech_key`](#voxy.speech_cache.speech_key)(model, text, voice, options, \*[, ...]) | The cache key: a SHA-256 over backend, model settings, voice, text and options.                                                                                                |
+| [`validated`](#voxy.speech_cache.validated)(synthesize, validate, \*[, retries])     | `synthesize` that re-asks (up to `retries` times) while `validate(speech, text)` reports a problem, then raises [`TakeRejected`](#voxy.speech_cache.TakeRejected). |
 
 ### Classes
 
@@ -121,9 +124,14 @@ tail dominate its duration). Needs no model: the duration comes from the audio.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.speech_cache.speech_key(model, text, voice, options)
+### voxy.speech_cache.speech_key(model, text, voice, options, `*`, settings=None)
 
 The cache key: a SHA-256 over backend, model settings, voice, text and options.
+
+`settings` are the model’s settings that are not at their default. If not given, they
+are read from the `model`, and its default voice stands for no `voice`. For a given
+voice and no such settings, the key is the one of voxy up to 0.0.101, which left them
+out, so what was paid for before is still found.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

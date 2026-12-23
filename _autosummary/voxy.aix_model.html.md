@@ -32,6 +32,25 @@ aix/LiteLLM text-to-speech as a voxy backend.
   * **response_format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – ‘mp3’, ‘opus’, ‘aac’, ‘flac’, ‘wav’…
   * **tts** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `(text, **kw) -> GeneratedAudio` (tests inject a fake).
 
+#### cache_settings(text, \*\*synth_kwargs)
+
+The settings of this model that reach the audio of `text`, for the key of the
+speech cache ([`voxy.speech_cache`](voxy.speech_cache.html.md#module-voxy.speech_cache)).
+
+`model_id`, `model` and `quality` are in the key already, and so are
+`synth_kwargs`: leave out a setting they override. Name a setting as the
+`Speech` field that records it, where there is one (`format`,
+`sample_rate`). A subclass with a setting of its own adds it here, and its usual
+value to `default_cache_settings`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### default_cache_settings *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)* *= {'format': 'mp3'}*
+
+The `cache_settings` of a model made with no arguments. Speech made with them keeps
+the key it had before the settings were part of it.
+
 #### list_voices()
 
 OpenAI’s built-in voices (other LiteLLM providers have their own).

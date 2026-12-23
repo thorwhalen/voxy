@@ -156,8 +156,11 @@
 <section id="module-voxy.speech_cache">
 <span id="voxy-speech-cache"></span><h1>voxy.speech_cache<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#module-voxy.speech_cache">¶</a></h1>
 <p>A content-addressed cache of synthesized speech, so re-rendering unchanged text is free.</p>
-<p>The key covers everything that reaches the audio: the backend, its model settings, the
-voice, the text and the synthesis options. A store is any <code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> from key to
+<p>The key covers what the caller asked for: the backend, its model settings (each model class
+says which, in <a class="reference internal" href="voxy.base.html#voxy.base.SpeechModel.cache_settings" title="voxy.base.SpeechModel.cache_settings"><code class="xref py py-meth docutils literal notranslate"><span class="pre">voxy.base.SpeechModel.cache_settings()</span></code></a>), the voice, the text and the
+synthesis options. It does not cover what a service decides later (the model behind a name
+or a quality, a default in its own configuration): use another cache when that changes. A
+store is any <code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> from key to
 <a class="reference internal" href="voxy.base.html#voxy.base.Speech" title="voxy.base.Speech"><code class="xref py py-class docutils literal notranslate"><span class="pre">Speech</span></code></a>; <a class="reference internal" href="#voxy.speech_cache.SpeechCache" title="voxy.speech_cache.SpeechCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">SpeechCache</span></code></a> is the default, a folder of audio files
 with a small JSON record each.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
@@ -206,7 +209,7 @@ with a small JSON record each.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#voxy.speech_cache.speaking_rate_check" title="voxy.speech_cache.speaking_rate_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">speaking_rate_check</span></code></a>(speech, text, *[, ...])</p></td>
 <td><p>A problem description if <code class="docutils literal notranslate"><span class="pre">speech</span></code> cannot be <code class="docutils literal notranslate"><span class="pre">text</span></code> spoken, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#voxy.speech_cache.speech_key" title="voxy.speech_cache.speech_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">speech_key</span></code></a>(model, text, voice, options)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#voxy.speech_cache.speech_key" title="voxy.speech_cache.speech_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">speech_key</span></code></a>(model, text, voice, options, *[, ...])</p></td>
 <td><p>The cache key: a SHA-256 over backend, model settings, voice, text and options.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#voxy.speech_cache.validated" title="voxy.speech_cache.validated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validated</span></code></a>(synthesize, validate, *[, retries])</p></td>
@@ -319,8 +322,12 @@ tail dominate its duration). Needs no model: the duration comes from the audio.<
 </dd></dl>
 <dl class="py function">
 <dt class="sig sig-object py" id="voxy.speech_cache.speech_key">
-<span class="sig-prename descclassname"><span class="pre">voxy.speech_cache.</span></span><span class="sig-name descname"><span class="pre">speech_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">voice</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voxy/speech_cache.html#speech_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.speech_cache.speech_key" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.speech_cache.speech_key'">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">voxy.speech_cache.</span></span><span class="sig-name descname"><span class="pre">speech_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">voice</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voxy/speech_cache.html#speech_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.speech_cache.speech_key" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.speech_cache.speech_key'">¶</a></dt>
 <dd><p>The cache key: a SHA-256 over backend, model settings, voice, text and options.</p>
+<p><code class="docutils literal notranslate"><span class="pre">settings</span></code> are the model’s settings that are not at their default. If not given, they
+are read from the <code class="docutils literal notranslate"><span class="pre">model</span></code>, and its default voice stands for no <code class="docutils literal notranslate"><span class="pre">voice</span></code>. For a given
+voice and no such settings, the key is the one of voxy up to 0.0.101, which left them
+out, so what was paid for before is still found.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
@@ -367,7 +374,7 @@ reports a problem, then raises <a class="reference internal" href="#voxy.speech_
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=04553970"></script>
+<script src="../_static/documentation_options.js?v=33adb31a"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -374,12 +374,38 @@ joins the pieces. Subclasses say what a voice is with <code class="docutils lite
 </dd>
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="voxy.local_clone.LocalSpeechModel.cache_settings">
+<span class="sig-name descname"><span class="pre">cache_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">synth_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voxy/local_clone.html#LocalSpeechModel.cache_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.local_clone.LocalSpeechModel.cache_settings" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.local_clone.LocalSpeechModel.cache_settings'">¶</a></dt>
+<dd><p>The loader’s arguments, the packages its environment asks for, the pauses, the
+trimming and the size of the chunks; for a <code class="docutils literal notranslate"><span class="pre">text_prep</span></code> or <code class="docutils literal notranslate"><span class="pre">chunker</span></code>, the chunks
+they make of <code class="docutils literal notranslate"><span class="pre">text</span></code>.</p>
+<p>Not the <code class="docutils literal notranslate"><span class="pre">generate</span></code> function, <code class="docutils literal notranslate"><span class="pre">env_vars</span></code>, nor an environment of your own: use
+another cache for another one. The chunks are made at each lookup, and left out
+for a text that can be read only once.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
 <dt class="sig sig-object py" id="voxy.local_clone.LocalSpeechModel.close">
 <span class="sig-name descname"><span class="pre">close</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voxy/local_clone.html#LocalSpeechModel.close"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.local_clone.LocalSpeechModel.close" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.local_clone.LocalSpeechModel.close'">¶</a></dt>
 <dd><p>Free the model’s memory (the next call reloads it).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="voxy.local_clone.LocalSpeechModel.default_cache_settings">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">default_cache_settings</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">dict</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.local_clone.LocalSpeechModel.default_cache_settings" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.local_clone.LocalSpeechModel.default_cache_settings'">¶</a></dt>
+<dd><p>one of your own, or a
+shipped one that was changed, has all its settings in the key.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The usual pauses, and what voxy ships for this backend</p>
 </dd>
 </dl>
 </dd></dl>
@@ -555,7 +581,9 @@ as built-in modules do, so a user’s own registration under that name wins).</p
 </ul>
 </li>
 <li><a :data-current="activeSection === '#voxy.local_clone.LocalSpeechModel'" class="reference internal" href="#voxy.local_clone.LocalSpeechModel"><code class="docutils literal notranslate"><span class="pre">LocalSpeechModel</span></code></a><ul>
+<li><a :data-current="activeSection === '#voxy.local_clone.LocalSpeechModel.cache_settings'" class="reference internal" href="#voxy.local_clone.LocalSpeechModel.cache_settings"><code class="docutils literal notranslate"><span class="pre">LocalSpeechModel.cache_settings()</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.local_clone.LocalSpeechModel.close'" class="reference internal" href="#voxy.local_clone.LocalSpeechModel.close"><code class="docutils literal notranslate"><span class="pre">LocalSpeechModel.close()</span></code></a></li>
+<li><a :data-current="activeSection === '#voxy.local_clone.LocalSpeechModel.default_cache_settings'" class="reference internal" href="#voxy.local_clone.LocalSpeechModel.default_cache_settings"><code class="docutils literal notranslate"><span class="pre">LocalSpeechModel.default_cache_settings</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.local_clone.LocalSpeechModel.synthesize'" class="reference internal" href="#voxy.local_clone.LocalSpeechModel.synthesize"><code class="docutils literal notranslate"><span class="pre">LocalSpeechModel.synthesize()</span></code></a></li>
 </ul>
 </li>
@@ -591,7 +619,7 @@ as built-in modules do, so a user’s own registration under that name wins).</p
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=04553970"></script>
+<script src="../_static/documentation_options.js?v=33adb31a"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

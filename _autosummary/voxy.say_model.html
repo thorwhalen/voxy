@@ -193,6 +193,28 @@ the system’s (<code class="docutils literal notranslate"><span class="pre">say
 </dd>
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="voxy.say_model.SaySpeechModel.cache_settings">
+<span class="sig-name descname"><span class="pre">cache_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">synth_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voxy/say_model.html#SaySpeechModel.cache_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.say_model.SaySpeechModel.cache_settings" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.say_model.SaySpeechModel.cache_settings'">¶</a></dt>
+<dd><p>The settings of this model that reach the audio of <code class="docutils literal notranslate"><span class="pre">text</span></code>, for the key of the
+speech cache (<a class="reference internal" href="voxy.speech_cache.html#module-voxy.speech_cache" title="voxy.speech_cache"><code class="xref py py-mod docutils literal notranslate"><span class="pre">voxy.speech_cache</span></code></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">model_id</span></code>, <code class="docutils literal notranslate"><span class="pre">model</span></code> and <code class="docutils literal notranslate"><span class="pre">quality</span></code> are in the key already, and so are
+<code class="docutils literal notranslate"><span class="pre">synth_kwargs</span></code>: leave out a setting they override. Name a setting as the
+<code class="xref py py-class docutils literal notranslate"><span class="pre">Speech</span></code> field that records it, where there is one (<code class="docutils literal notranslate"><span class="pre">format</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sample_rate</span></code>). A subclass with a setting of its own adds it here, and its usual
+value to <code class="docutils literal notranslate"><span class="pre">default_cache_settings</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voxy.say_model.SaySpeechModel.default_cache_settings">
+<span class="sig-name descname"><span class="pre">default_cache_settings</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">Mapping</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'sample_rate':</span> <span class="pre">22050}</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.say_model.SaySpeechModel.default_cache_settings" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.say_model.SaySpeechModel.default_cache_settings'">¶</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">cache_settings</span></code> of a model made with no arguments. Speech made with them keeps
+the key it had before the settings were part of it.</p>
+</dd></dl>
+<dl class="py method">
 <dt class="sig sig-object py" id="voxy.say_model.SaySpeechModel.list_voices">
 <span class="sig-name descname"><span class="pre">list_voices</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voxy/say_model.html#SaySpeechModel.list_voices"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#voxy.say_model.SaySpeechModel.list_voices" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#voxy.say_model.SaySpeechModel.list_voices'">¶</a></dt>
 <dd><p>The voices this backend offers.</p>
@@ -238,6 +260,8 @@ the system’s (<code class="docutils literal notranslate"><span class="pre">say
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#voxy.say_model.SaySpeechModel'" class="reference internal" href="#voxy.say_model.SaySpeechModel"><code class="docutils literal notranslate"><span class="pre">SaySpeechModel</span></code></a><ul>
+<li><a :data-current="activeSection === '#voxy.say_model.SaySpeechModel.cache_settings'" class="reference internal" href="#voxy.say_model.SaySpeechModel.cache_settings"><code class="docutils literal notranslate"><span class="pre">SaySpeechModel.cache_settings()</span></code></a></li>
+<li><a :data-current="activeSection === '#voxy.say_model.SaySpeechModel.default_cache_settings'" class="reference internal" href="#voxy.say_model.SaySpeechModel.default_cache_settings"><code class="docutils literal notranslate"><span class="pre">SaySpeechModel.default_cache_settings</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.say_model.SaySpeechModel.list_voices'" class="reference internal" href="#voxy.say_model.SaySpeechModel.list_voices"><code class="docutils literal notranslate"><span class="pre">SaySpeechModel.list_voices()</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.say_model.SaySpeechModel.name'" class="reference internal" href="#voxy.say_model.SaySpeechModel.name"><code class="docutils literal notranslate"><span class="pre">SaySpeechModel.name</span></code></a></li>
 <li><a :data-current="activeSection === '#voxy.say_model.SaySpeechModel.synthesize'" class="reference internal" href="#voxy.say_model.SaySpeechModel.synthesize"><code class="docutils literal notranslate"><span class="pre">SaySpeechModel.synthesize()</span></code></a></li>
@@ -257,7 +281,7 @@ the system’s (<code class="docutils literal notranslate"><span class="pre">say
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=04553970"></script>
+<script src="../_static/documentation_options.js?v=33adb31a"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

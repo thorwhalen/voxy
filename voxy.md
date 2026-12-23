@@ -1,4 +1,4 @@
-> built 2026-12-23 14:03 UTC from 4fcc4b3 (main) · voxy 0.0.101. Details: build_info.json
+> built 2026-12-23 14:32 UTC from 17e6bd6 (main) · voxy 0.0.102. Details: build_info.json
 
 # index.html.md
 
@@ -605,6 +605,25 @@ aix/LiteLLM text-to-speech as a voxy backend.
   * **response_format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – ‘mp3’, ‘opus’, ‘aac’, ‘flac’, ‘wav’…
   * **tts** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `(text, **kw) -> GeneratedAudio` (tests inject a fake).
 
+#### cache_settings(text, \*\*synth_kwargs)
+
+The settings of this model that reach the audio of `text`, for the key of the
+speech cache ([`voxy.speech_cache`](_autosummary/voxy.speech_cache.html.md#module-voxy.speech_cache)).
+
+`model_id`, `model` and `quality` are in the key already, and so are
+`synth_kwargs`: leave out a setting they override. Name a setting as the
+`Speech` field that records it, where there is one (`format`,
+`sample_rate`). A subclass with a setting of its own adds it here, and its usual
+value to `default_cache_settings`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### default_cache_settings *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)* *= {'format': 'mp3'}*
+
+The `cache_settings` of a model made with no arguments. Speech made with them keeps
+the key it had before the settings were part of it.
+
 #### list_voices()
 
 OpenAI’s built-in voices (other LiteLLM providers have their own).
@@ -1020,6 +1039,20 @@ A backend implements whichever capabilities it has; the rest raise
 - `design_voice(description, ...) -> VoiceProfile`;
 - `generate_speech(text, profile) -> torch.Tensor`.
 
+#### cache_settings(text, \*\*synth_kwargs)
+
+The settings of this model that reach the audio of `text`, for the key of the
+speech cache ([`voxy.speech_cache`](_autosummary/voxy.speech_cache.html.md#module-voxy.speech_cache)).
+
+`model_id`, `model` and `quality` are in the key already, and so are
+`synth_kwargs`: leave out a setting they override. Name a setting as the
+[`Speech`](_autosummary/voxy.base.html.md#voxy.base.Speech) field that records it, where there is one (`format`,
+`sample_rate`). A subclass with a setting of its own adds it here, and its usual
+value to `default_cache_settings`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 #### clone_voice(audio_input, transcript=None, speaker_id=999, \*, cleanup_audio_fn=<function cleanup_audio>)
 
 Create a voice profile from an audio sample and its transcript.
@@ -1033,6 +1066,11 @@ Create a voice profile from an audio sample and its transcript.
   A packaged voice profile
 * **Return type:**
   [`VoiceProfile`](_autosummary/voxy.base.html.md#voxy.base.VoiceProfile)
+
+#### default_cache_settings *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)* *= {}*
+
+The `cache_settings` of a model made with no arguments. Speech made with them keeps
+the key it had before the settings were part of it.
 
 #### design_voice(description, \*\*kwargs)
 
@@ -3439,12 +3477,33 @@ joins the pieces. Subclasses say what a voice is with `_voice_request`.
   * **env_vars** ([`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Extra environment variables for the worker.
   * **init** ([`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Keyword arguments of the model’s loader (e.g. `variant='turbo'`).
 
+#### cache_settings(text, \*\*synth_kwargs)
+
+The loader’s arguments, the packages its environment asks for, the pauses, the
+trimming and the size of the chunks; for a `text_prep` or `chunker`, the chunks
+they make of `text`.
+
+Not the `generate` function, `env_vars`, nor an environment of your own: use
+another cache for another one. The chunks are made at each lookup, and left out
+for a text that can be read only once.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 #### close()
 
 Free the model’s memory (the next call reloads it).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### *property* default_cache_settings *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)*
+
+one of your own, or a
+shipped one that was changed, has all its settings in the key.
+
+* **Type:**
+  The usual pauses, and what voxy ships for this backend
 
 #### synthesize(text, voice=None, \*\*params)
 
@@ -5315,6 +5374,25 @@ macOS `say` as a voxy backend.
   * **sample_rate** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Output WAV sample rate.
   * **run** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `subprocess.run`-like callable (tests inject a fake).
 
+#### cache_settings(text, \*\*synth_kwargs)
+
+The settings of this model that reach the audio of `text`, for the key of the
+speech cache ([`voxy.speech_cache`](_autosummary/voxy.speech_cache.html.md#module-voxy.speech_cache)).
+
+`model_id`, `model` and `quality` are in the key already, and so are
+`synth_kwargs`: leave out a setting they override. Name a setting as the
+`Speech` field that records it, where there is one (`format`,
+`sample_rate`). A subclass with a setting of its own adds it here, and its usual
+value to `default_cache_settings`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### default_cache_settings *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)* *= {'sample_rate': 22050}*
+
+The `cache_settings` of a model made with no arguments. Speech made with them keeps
+the key it had before the settings were part of it.
+
 #### list_voices()
 
 The voices this backend offers.
@@ -6650,8 +6728,11 @@ simply their voice; over mixed recordings it is whoever speaks most.
 
 A content-addressed cache of synthesized speech, so re-rendering unchanged text is free.
 
-The key covers everything that reaches the audio: the backend, its model settings, the
-voice, the text and the synthesis options. A store is any `MutableMapping` from key to
+The key covers what the caller asked for: the backend, its model settings (each model class
+says which, in [`voxy.base.SpeechModel.cache_settings()`](_autosummary/voxy.base.html.md#voxy.base.SpeechModel.cache_settings)), the voice, the text and the
+synthesis options. It does not cover what a service decides later (the model behind a name
+or a quality, a default in its own configuration): use another cache when that changes. A
+store is any `MutableMapping` from key to
 [`Speech`](_autosummary/voxy.base.html.md#voxy.base.Speech); [`SpeechCache`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.SpeechCache) is the default, a folder of audio files
 with a small JSON record each.
 
@@ -6680,13 +6761,13 @@ with a small JSON record each.
 
 ### Functions
 
-| [`cached_synthesizer`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.cached_synthesizer)(model, cache, \*[, ...])    | `model.synthesize`, served from `cache` when the same request was made before.                                                                                                 |
-|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`default_speech_cache_dir`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.default_speech_cache_dir)()                     | `$VOXY_SPEECH_CACHE_DIR`, else `$XDG_CACHE_HOME/voxy/speech`, else `~/.cache/voxy/speech`.                                                                                     |
-| [`resolve_cache`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.resolve_cache)(cache)                           | `None`/`False`: no cache; `True`: the default folder; a path: that folder; a mapping: used as is.                                                                              |
-| [`speaking_rate_check`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.speaking_rate_check)(speech, text, \*[, ...])   | A problem description if `speech` cannot be `text` spoken, else `None`.                                                                                                        |
-| [`speech_key`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.speech_key)(model, text, voice, options)        | The cache key: a SHA-256 over backend, model settings, voice, text and options.                                                                                                |
-| [`validated`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.validated)(synthesize, validate, \*[, retries]) | `synthesize` that re-asks (up to `retries` times) while `validate(speech, text)` reports a problem, then raises [`TakeRejected`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.TakeRejected). |
+| [`cached_synthesizer`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.cached_synthesizer)(model, cache, \*[, ...])        | `model.synthesize`, served from `cache` when the same request was made before.                                                                                                 |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`default_speech_cache_dir`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.default_speech_cache_dir)()                         | `$VOXY_SPEECH_CACHE_DIR`, else `$XDG_CACHE_HOME/voxy/speech`, else `~/.cache/voxy/speech`.                                                                                     |
+| [`resolve_cache`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.resolve_cache)(cache)                               | `None`/`False`: no cache; `True`: the default folder; a path: that folder; a mapping: used as is.                                                                              |
+| [`speaking_rate_check`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.speaking_rate_check)(speech, text, \*[, ...])       | A problem description if `speech` cannot be `text` spoken, else `None`.                                                                                                        |
+| [`speech_key`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.speech_key)(model, text, voice, options, \*[, ...]) | The cache key: a SHA-256 over backend, model settings, voice, text and options.                                                                                                |
+| [`validated`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.validated)(synthesize, validate, \*[, retries])     | `synthesize` that re-asks (up to `retries` times) while `validate(speech, text)` reports a problem, then raises [`TakeRejected`](_autosummary/voxy.speech_cache.html.md#voxy.speech_cache.TakeRejected). |
 
 ### Classes
 
@@ -6769,9 +6850,14 @@ tail dominate its duration). Needs no model: the duration comes from the audio.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### voxy.speech_cache.speech_key(model, text, voice, options)
+### voxy.speech_cache.speech_key(model, text, voice, options, `*`, settings=None)
 
 The cache key: a SHA-256 over backend, model settings, voice, text and options.
+
+`settings` are the model’s settings that are not at their default. If not given, they
+are read from the `model`, and its default voice stands for no `voice`. For a given
+voice and no such settings, the key is the one of voxy up to 0.0.101, which left them
+out, so what was paid for before is still found.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -9198,18 +9284,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 14:03 UTC** from commit 4fcc4b3 on branch main, for **voxy 0.0.101** (from pyproject.toml).
+This documentation was built on **2026-12-23 14:32 UTC** from commit 17e6bd6 on branch main, for **voxy 0.0.102** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.101) is behind the latest release on PyPI (0.0.102): `pip install voxy` gives newer code than these docs describe.
+- The documented version (0.0.102) is behind the latest release on PyPI (0.0.103): `pip install voxy` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 4fcc4b3a263a89c9aeb93241083cf02787fe695c |
+| Commit              | 17e6bd621fe98c294e401183d2f11c50baad9cca |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9220,9 +9306,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51350231709                                                                   |
+| Run          | 51356310879                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 4fcc4b3a263a89c9aeb93241083cf02787fe695c (in the history of the built commit) |
+| Event commit | 17e6bd621fe98c294e401183d2f11c50baad9cca (in the history of the built commit) |
 
 ## Tools
 
@@ -9247,13 +9333,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.102, newer than the documented version (0.0.101).
+Latest release: 0.0.103, newer than the documented version (0.0.102).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 4fcc4b3a263a89c9aeb93241083cf02787fe695c
+git checkout 17e6bd621fe98c294e401183d2f11c50baad9cca
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

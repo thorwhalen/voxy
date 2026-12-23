@@ -164,12 +164,33 @@ joins the pieces. Subclasses say what a voice is with `_voice_request`.
   * **env_vars** ([`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Extra environment variables for the worker.
   * **init** ([`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Keyword arguments of the model’s loader (e.g. `variant='turbo'`).
 
+#### cache_settings(text, \*\*synth_kwargs)
+
+The loader’s arguments, the packages its environment asks for, the pauses, the
+trimming and the size of the chunks; for a `text_prep` or `chunker`, the chunks
+they make of `text`.
+
+Not the `generate` function, `env_vars`, nor an environment of your own: use
+another cache for another one. The chunks are made at each lookup, and left out
+for a text that can be read only once.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 #### close()
 
 Free the model’s memory (the next call reloads it).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### *property* default_cache_settings *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)*
+
+one of your own, or a
+shipped one that was changed, has all its settings in the key.
+
+* **Type:**
+  The usual pauses, and what voxy ships for this backend
 
 #### synthesize(text, voice=None, \*\*params)
 
