@@ -565,6 +565,18 @@ class SpeechModel:
     def wav_synth_kwargs(self) -> dict:
         return {}
 
+    def cache_settings(self, text, **synth_kwargs) -> dict:
+        """What this model is set to that reaches the audio of ``text``, for the key of the
+        speech cache (:mod:`voxy.speech_cache`).
+
+        Only what is *not* at its default, so that the keys of a default model never
+        change; ``model_id``, ``model`` and ``quality`` are in the key already, and so are
+        ``synth_kwargs`` (a setting they override is left out). Name a setting as the
+        :class:`Speech` field that records it, where there is one (``format``,
+        ``sample_rate``). A subclass with a setting of its own adds it here.
+        """
+        return {}
+
     def native_break_s(self, **synth_kwargs) -> float:
         """The longest SSML ``<break>`` this backend renders itself, in seconds.
 
@@ -702,7 +714,12 @@ class CSMSpeechModel(SpeechModel):
 
         super().__init__(device)
         self.model_path = model_path
+        self._asked_model_path = model_path  # loading fills in the other
         self._generator = None  # Lazy initialization
+
+    def cache_settings(self, text, **synth_kwargs) -> dict:
+        path = self._asked_model_path
+        return {} if path is None else {"model_path": str(path)}
 
     def _ensure_generator_loaded(self):
         """Ensure the generator is loaded."""

@@ -442,7 +442,31 @@ class LocalSpeechModel(SpeechModel):
         )
         self.chunker = chunker or partial(split_text, max_chars=self.backend.max_chars)
         self.text_prep = text_prep
+        self._own_chunker = chunker is not None
         self.gap_ms, self.paragraph_gap_ms, self.trim = gap_ms, paragraph_gap_ms, trim
+
+    def cache_settings(self, text, **synth_kwargs) -> dict:
+        """The loader's arguments that are not the backend's (nor the device), the pauses and the trimming; for a
+        ``text_prep`` or ``chunker``, the chunks they make of ``text``.
+
+        Not the ``generate`` function nor ``env_vars``: use another cache for another one.
+        """
+        pauses = {
+            "gap_ms": (self.gap_ms, DFLT_GAP_MS),
+            "paragraph_gap_ms": (self.paragraph_gap_ms, DFLT_PARAGRAPH_GAP_MS),
+            "trim": (self.trim, True),
+        }
+        settings = {k: value for k, (value, dflt) in pauses.items() if value != dflt}
+        usual = {"device": self.init.get("device"), **self.backend.init}
+        if init := {
+            k: v for k, v in self.init.items() if k not in usual or v != usual[k]
+        }:
+            settings["init"] = init
+        if (self.text_prep or self._own_chunker) and isinstance(text, (str, bytes)):
+            text = _resolve_text_input(text)
+            spoken = self.text_prep(text) if self.text_prep else text
+            settings["chunks"] = [list(paragraph) for paragraph in self.chunker(spoken)]
+        return settings
 
     def _voice_request(self, voice) -> tuple[dict, str]:
         """``(generate's voice keywords, the voice's label in Speech)`` for ``voice``."""

@@ -40,6 +40,9 @@ def _aix_text_to_speech(text, **kwargs):
     return text_to_speech(text, **kwargs)
 
 
+DFLT_RESPONSE_FORMAT = "mp3"
+
+
 class AixSpeechModel(SpeechModel):
     """aix/LiteLLM text-to-speech as a voxy backend.
 
@@ -55,13 +58,18 @@ class AixSpeechModel(SpeechModel):
         self,
         *,
         model: str | None = None,
-        response_format: str = "mp3",
+        response_format: str = DFLT_RESPONSE_FORMAT,
         tts: Callable | None = None,
     ):
         super().__init__(device="cpu")
         self.model = model
         self.response_format = response_format
         self._tts = tts or _aix_text_to_speech
+
+    def cache_settings(self, text, **synth_kwargs) -> dict:
+        if self.response_format == DFLT_RESPONSE_FORMAT or "response_format" in synth_kwargs:
+            return {}
+        return {"format": self.response_format}
 
     def list_voices(self) -> list[VoiceInfo]:
         """OpenAI's built-in voices (other LiteLLM providers have their own)."""

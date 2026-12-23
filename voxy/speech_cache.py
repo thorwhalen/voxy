@@ -1,8 +1,9 @@
 """
 A content-addressed cache of synthesized speech, so re-rendering unchanged text is free.
 
-The key covers everything that reaches the audio: the backend, its model settings, the
-voice, the text and the synthesis options. A store is any ``MutableMapping`` from key to
+The key covers everything that reaches the audio: the backend, its model settings (each
+model class says which, in :meth:`voxy.base.SpeechModel.cache_settings`), the voice, the
+text and the synthesis options. A store is any ``MutableMapping`` from key to
 :class:`~voxy.base.Speech`; :class:`SpeechCache` is the default, a folder of audio files
 with a small JSON record each.
 
@@ -25,7 +26,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from dataclasses import asdict, replace
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 from collections.abc import Callable, Iterator, MutableMapping
 
@@ -45,8 +46,30 @@ def default_speech_cache_dir() -> Path:
     return Path(base).expanduser() / "voxy" / "speech"
 
 
-def speech_key(model, text: str, voice, options: dict) -> str:
-    """The cache key: a SHA-256 over backend, model settings, voice, text and options."""
+def _settings(model, text, voice, options: dict) -> dict:
+    """What ``model`` is set to that reaches the audio, where it is not the default."""
+    settings = getattr(model, "cache_settings", None)
+    settings = dict(settings(text, **options)) if callable(settings) else {}
+    if voice is None and getattr(model, "dflt_voice", None):
+        settings["voice"] = model.dflt_voice
+    return settings
+
+
+def _key_without_settings(model, text, voice, options: dict) -> str:
+    """The key of voxy up to 0.0.101, which left the model's settings out."""
+    return speech_key(model, text, voice, options, settings={})
+
+
+def speech_key(
+    model, text: str, voice, options: dict, *, settings: dict | None = None
+) -> str:
+    """The cache key: a SHA-256 over backend, model settings, voice, text and options.
+
+    A model with its default ``settings`` has the key it always had, so what was paid
+    for before they were part of it is still found.
+    """
+    if settings is None:
+        settings = _settings(model, text, voice, options)
     model_settings = {a: getattr(model, a, None) for a in _MODEL_ATTRS}
     voice_id = getattr(voice, "segment", None) or getattr(voice, "name", None) or voice
     payload = {
@@ -57,8 +80,29 @@ def speech_key(model, text: str, voice, options: dict) -> str:
         "text": text,
         "options": options,
     }
+    if settings:
+        payload["settings"] = settings
     blob = json.dumps(payload, sort_keys=True, default=str)
     return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def _find(cache: MutableMapping, key: str, model, text, voice, options) -> Speech:
+    """The recording of this request; ``KeyError`` if there is none.
+
+    One made before the settings were in the key is under the key without them, where
+    another setting may have put it: it is taken only if it says itself (its format, its
+    sample rate, its voice) that each setting is the one asked for.
+    """
+    try:
+        return cache[key]
+    except KeyError:
+        settings = _settings(model, text, voice, options)
+        if not settings.keys() <= {f.name for f in fields(Speech)}:
+            raise
+        speech = cache[_key_without_settings(model, text, voice, options)]
+        if any(getattr(speech, name) != value for name, value in settings.items()):
+            raise
+        return speech
 
 
 class SpeechCache(MutableMapping):
@@ -189,7 +233,7 @@ def cached_synthesizer(
     def synthesize(text, voice=None, **options) -> Speech:
         key = speech_key(model, text, voice, options)
         try:
-            return replace(cache[key], cached=True)
+            return replace(_find(cache, key, model, text, voice, options), cached=True)
         except KeyError:
             speech = fresh(text, voice, **options)
             cache[key] = speech

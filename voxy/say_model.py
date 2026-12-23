@@ -71,6 +71,11 @@ class SaySpeechModel(SpeechModel):
         self._run = run
         self._voices: list[VoiceInfo] | None = None
 
+    def cache_settings(self, text, **synth_kwargs) -> dict:
+        if self.sample_rate == DFLT_SAY_SAMPLE_RATE:
+            return {}
+        return {"sample_rate": self.sample_rate}
+
     def _say(self, *args: str) -> subprocess.CompletedProcess:
         run = self._run
         if run is None:
