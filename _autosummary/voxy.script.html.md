@@ -22,6 +22,9 @@ Files under `root`:
 > : spoken text, take number), so a take is never overwritten
 >   and an edit makes a new one
 
+> segments/<key>.answer     only when an engine’s answer could not be made a take: it is
+> : paid for, so the next render reads it again before it asks
+
 > sections/<id>.mp3         a section’s takes joined: pauses, tempo, effect, loudness
 > : (EBU R128) evened across voices, a gap where the voice changes
 
@@ -56,7 +59,8 @@ sections whose takes or finishing changed are rebuilt. A retake of a section is
 File one take: `segments/<key>.wav` (`audio`: WAV bytes) and its `.json`.
 
 `segment` is an entry of `missing_takes` (or the renderer’s own), with `key` and
-`voice_spec`.
+`voice_spec`. Audio that cannot be read as WAV, or is empty, is a `ValueError`, and
+nothing is written.
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
@@ -96,6 +100,8 @@ Segments with no take yet (by default only those of external voices), in script 
 
 Each is `{section, role, voice, text, tts_text, take, key, voice_spec}`: hand it to
 whatever renders that voice, then file the audio with `add_take(root, segment, wav)`.
+With `external_only=False`, a segment whose answer waits in `segments/<key>.answer`
+is listed too: `render_script` makes its take without a new call.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]

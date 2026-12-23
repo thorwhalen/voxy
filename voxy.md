@@ -1,4 +1,4 @@
-> built 2026-12-22 20:07 UTC from fc92a27 (main) · voxy 0.0.100. Details: build_info.json
+> built 2026-12-23 14:03 UTC from 4fcc4b3 (main) · voxy 0.0.101. Details: build_info.json
 
 # index.html.md
 
@@ -5530,6 +5530,9 @@ Files under `root`:
 > : spoken text, take number), so a take is never overwritten
 >   and an edit makes a new one
 
+> segments/<key>.answer     only when an engine’s answer could not be made a take: it is
+> : paid for, so the next render reads it again before it asks
+
 > sections/<id>.mp3         a section’s takes joined: pauses, tempo, effect, loudness
 > : (EBU R128) evened across voices, a gap where the voice changes
 
@@ -5564,7 +5567,8 @@ sections whose takes or finishing changed are rebuilt. A retake of a section is
 File one take: `segments/<key>.wav` (`audio`: WAV bytes) and its `.json`.
 
 `segment` is an entry of `missing_takes` (or the renderer’s own), with `key` and
-`voice_spec`.
+`voice_spec`. Audio that cannot be read as WAV, or is empty, is a `ValueError`, and
+nothing is written.
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
@@ -5604,6 +5608,8 @@ Segments with no take yet (by default only those of external voices), in script 
 
 Each is `{section, role, voice, text, tts_text, take, key, voice_spec}`: hand it to
 whatever renders that voice, then file the audio with `add_take(root, segment, wav)`.
+With `external_only=False`, a segment whose answer waits in `segments/<key>.answer`
+is listed too: `render_script` makes its take without a new call.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
@@ -9192,16 +9198,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 20:07 UTC** from commit fc92a27 on branch main, for **voxy 0.0.100** (from pyproject.toml).
+This documentation was built on **2026-12-23 14:03 UTC** from commit 4fcc4b3 on branch main, for **voxy 0.0.101** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.101) is behind the latest release on PyPI (0.0.102): `pip install voxy` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | fc92a27d060d339a8d9aabcdc52d40685a9ff527 |
+| Commit              | 4fcc4b3a263a89c9aeb93241083cf02787fe695c |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9212,9 +9220,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51156837983                                                                   |
+| Run          | 51350231709                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | fc92a27d060d339a8d9aabcdc52d40685a9ff527 (in the history of the built commit) |
+| Event commit | 4fcc4b3a263a89c9aeb93241083cf02787fe695c (in the history of the built commit) |
 
 ## Tools
 
@@ -9239,13 +9247,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.100, the same as the documented version.
+Latest release: 0.0.102, newer than the documented version (0.0.101).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout fc92a27d060d339a8d9aabcdc52d40685a9ff527
+git checkout 4fcc4b3a263a89c9aeb93241083cf02787fe695c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
