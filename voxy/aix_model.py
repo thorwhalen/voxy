@@ -40,6 +40,10 @@ def _aix_text_to_speech(text, **kwargs):
     return text_to_speech(text, **kwargs)
 
 
+#: Raw samples have no header to say it: what OpenAI and Gemini answer with.
+PCM_SAMPLE_RATE = 24000
+
+
 class AixSpeechModel(SpeechModel):
     """aix/LiteLLM text-to-speech as a voxy backend.
 
@@ -94,4 +98,5 @@ class AixSpeechModel(SpeechModel):
             backend=self.name,
             voice=voice or getattr(result, "voice", None),
             text=text,
+            sample_rate=PCM_SAMPLE_RATE if fmt == "pcm" else None,
         )

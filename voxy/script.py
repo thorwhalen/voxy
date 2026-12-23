@@ -317,7 +317,7 @@ def add_take(
         raise ValueError(
             f"{take} cannot be read as WAV: {error}. Convert it to PCM WAV first."
         ) from error
-    if not len(samples):
+    if not len(samples) or not sr:
         raise ValueError(f"{take} has no sound in it")
     meta = {
         **{
@@ -341,23 +341,52 @@ def add_take(
     }
     wav = _take_path(Path(root), segment["key"])
     record = wav.with_suffix(".json")
-    record.unlink(missing_ok=True)  # never beside a take it does not describe
-    _replace_bytes(wav, audio)
-    _replace_bytes(
-        record, json.dumps(meta, indent=1, ensure_ascii=False).encode("utf-8")
-    )
+    _write_files((wav, audio), (record, _json_bytes(meta)))
+    for path in _answer_paths(Path(root), segment["key"]):
+        path.unlink(missing_ok=True)
     return wav
 
 
-def _replace_bytes(path: Path, data: bytes) -> None:
-    """Write ``path`` whole or not at all."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_name(f".{path.name}.{os.getpid()}.part")
+def _answer_paths(root: Path, key: str) -> tuple[Path, Path]:
+    """Where an engine's answer waits to be made a take: what it is, and its bytes."""
+    answer = _take_path(root, key).with_suffix(ANSWER_SUFFIX)
+    return Path(f"{answer}.json"), answer
+
+
+def _write_files(*files: tuple[Path, bytes]) -> None:
+    """Write each ``(path, data)``, in this order, each whole or not at all.
+
+    Nothing changes if one cannot be written. The last one tells that the others are
+    there, so an old one is removed first.
+    """
+    parts = [path.with_name(f".{path.name}.{os.getpid()}.part") for path, _ in files]
     try:
-        part.write_bytes(data)
-        os.replace(part, path)
+        for part, (path, data) in zip(parts, files):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            part.write_bytes(data)
+        files[-1][0].unlink(missing_ok=True)
+        for part, (path, _) in zip(parts, files):
+            os.replace(part, path)
     finally:
-        part.unlink(missing_ok=True)
+        for part in parts:
+            part.unlink(missing_ok=True)
+
+
+def _json_bytes(record: dict) -> bytes:
+    return json.dumps(record, indent=1, ensure_ascii=False, default=str).encode("utf-8")
+
+
+def _is_silent(audio: bytes) -> bool:
+    """Whether ``audio`` holds no sound at all: no bytes, or a WAV without samples."""
+    try:
+        return not len(read_wav(audio)[0])
+    except ValueError:
+        return not audio
+
+
+def _has_header(audio: bytes) -> bool:
+    """Whether ``audio`` starts as a file of a known format does, so is not raw samples."""
+    return audio.startswith((b"RIFF", b"ID3", b"OggS", b"fLaC")) or audio[4:8] == b"ftyp"
 
 
 def _as_wav(audio: bytes, audio_format: str | None, sample_rate: int | None) -> bytes:
@@ -366,6 +395,8 @@ def _as_wav(audio: bytes, audio_format: str | None, sample_rate: int | None) -> 
         read_wav(audio)
         return audio
     except ValueError:
+        if _has_header(audio):
+            audio_format = None  # ffmpeg sees for itself
         decoded = ffmpeg_decode(
             audio, audio_format=audio_format, sample_rate=sample_rate
         )
@@ -455,23 +486,24 @@ def render_script(
             models[name] = factory(backend, **init)
         return models[name]
 
-    def file_answer(seg, voice, key, audio, about):
-        """The take made of an engine's answer; the answer is kept if that fails."""
+    def file_answer(seg, voice, key):
+        """The take made of the engine's answer, which stays there if that fails."""
+        about_answer, answer = _answer_paths(root, key)
+        about = json.loads(about_answer.read_text()) if about_answer.exists() else {}
         try:
             return add_take(
                 root,
                 {**seg, "key": key, "voice_spec": voice},
-                _as_wav(audio, about["format"], about["sample_rate"]),
-                generation_seconds=about["generation_seconds"],
+                _as_wav(
+                    answer.read_bytes(), about.get("format"), about.get("sample_rate")
+                ),
+                generation_seconds=about.get("generation_seconds"),
             )
         except Exception as error:
-            answer = _take_path(root, key).with_suffix(ANSWER_SUFFIX)
-            _replace_bytes(answer, audio)
-            _replace_bytes(Path(f"{answer}.json"), json.dumps(about).encode())
             raise RuntimeError(
                 f"{seg['section']}: the answer for voice {seg['voice']} "
-                f"({about['format']}) could not be made a take: {error}. It is kept in "
-                f"{answer}, and the next render tries it again without a new call. "
+                f"({about.get('format')}) could not be made a take: {error}. It is kept "
+                f"in {answer}, and the next render tries it again without a new call. "
                 "Remove that file to have the segment made again."
             ) from error
 
@@ -482,14 +514,16 @@ def render_script(
             raise LookupError(
                 f"{seg['section']}: external voice {seg['voice']} has no take {key} yet"
             )
-        answer = _take_path(root, key).with_suffix(ANSWER_SUFFIX)
-        about_answer = Path(f"{answer}.json")
-        if answer.exists() and about_answer.exists():
-            about = json.loads(about_answer.read_text())
-            wav = file_answer(seg, voice, key, answer.read_bytes(), about)
-            answer.unlink()
-            about_answer.unlink()
-            return wav
+        about_answer, answer = _answer_paths(root, key)
+        if answer.exists():
+            return file_answer(seg, voice, key)
+        unfiled = _take_path(root, key)
+        if unfiled.exists() and not _is_silent(unfiled.read_bytes()):
+            # Paid for already: a stop before its record, or an MP3 that voxy up to
+            # 0.0.101 saved under this name.
+            _write_files((about_answer, b"{}"), (answer, unfiled.read_bytes()))
+            unfiled.unlink()
+            return file_answer(seg, voice, key)
         name = seg["voice"]
         if name not in profiles:
             profiles[name] = voice_loader(voice, root=root)
@@ -501,12 +535,20 @@ def render_script(
             **_params(voice, seg["take"]),
         }
         speech = model.synthesize(seg["tts_text"], profiles[name], **options)
+        if _is_silent(speech.audio):
+            raise RuntimeError(
+                f"{seg['section']}: the engine of voice {name} answered with no sound. "
+                "The next render asks it again."
+            )
+        sample_rate = getattr(speech, "sample_rate", None)
         about = {
             "format": getattr(speech, "format", None),
-            "sample_rate": getattr(speech, "sample_rate", None),
+            "sample_rate": int(sample_rate) if sample_rate else None,
             "generation_seconds": time.perf_counter() - start,
         }
-        return file_answer(seg, voice, key, speech.audio, about)
+        # On disk before anything else is done with it: it may have been paid for.
+        _write_files((about_answer, _json_bytes(about)), (answer, speech.audio))
+        return file_answer(seg, voice, key)
 
     def entry(section, status, segs, file=None, seconds=None, finished_with=None):
         return {

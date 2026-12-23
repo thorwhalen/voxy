@@ -217,3 +217,117 @@ def test_a_take_without_its_record_is_still_owed(tmp_path):
     (tmp_path / "segments" / f"{owed['key']}.wav").write_bytes(b"ID3 not a wav")
     assert missing_takes(SCRIPT, tmp_path, casting=CASTING, voices=voices) == [owed]
     assert _render(tmp_path, voices=voices, only=[])["items"][0]["status"] == AWAITING_TAKE
+
+
+@pytest.fixture
+def no_mp3_decoder(monkeypatch):
+    """ffmpeg is a fake that decodes anything to a second of silence."""
+    monkeypatch.setattr(
+        script, "ffmpeg_decode", lambda *a, **k: (np.zeros(SR, np.float32), SR)
+    )
+
+
+def test_what_an_earlier_version_paid_for_is_not_paid_for_again(
+    tmp_path, monkeypatch, no_mp3_decoder
+):
+    """It saved an MP3 as the ``.wav`` of the take and stopped before the record."""
+    model, segments = Mp3UnlessAsked(), tmp_path / "segments"
+    segments.mkdir()
+    for section in plan_script(SCRIPT, CASTING):
+        for seg in section["segments"]:
+            key = segment_key(seg, VOICES[seg["voice"]])
+            (segments / f"{key}.wav").write_bytes(b"ID3 an mp3")
+    index = _render_with(model, tmp_path, monkeypatch)
+    assert [i["status"] for i in index["items"]] == ["done", "done"]
+    assert model.calls == [] and len(list(segments.glob("*.json"))) == 3
+    assert not list(segments.glob("*.answer*"))
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt, OSError])
+@pytest.mark.parametrize("stop_at", range(1, 5))
+def test_a_stop_at_any_file_loses_no_answer(tmp_path, monkeypatch, stop_at, error):
+    """Four files are moved into place for a take: the answer's two, then the take's."""
+    model, move, moves = Mp3UnlessAsked(), script.os.replace, []
+
+    def stopping(source, target):
+        moves.append(target)
+        if len(moves) == stop_at:
+            raise error("stop")
+        move(source, target)
+
+    monkeypatch.setattr(script.os, "replace", stopping)
+    with pytest.raises((error, RuntimeError)):
+        _render_with(model, tmp_path, monkeypatch)
+    _render_with(model, tmp_path, monkeypatch)
+    # Only a stop before the answer itself is there costs its call again.
+    assert len(model.calls) == (4 if stop_at <= 2 else 3)
+    segments = tmp_path / "segments"
+    assert len(list(segments.glob("*.wav"))) == len(list(segments.glob("*.json"))) == 3
+    assert not list(segments.glob("*.answer*")) and not list(segments.glob(".*"))
+
+
+def test_a_stop_while_decoding_loses_no_answer(tmp_path, monkeypatch, no_mp3_decoder):
+    model, decode = Mp3UnlessAsked(), script.ffmpeg_decode
+
+    def stop(*a, **k):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(script, "ffmpeg_decode", stop)
+    with pytest.raises(KeyboardInterrupt):
+        _render_with(model, tmp_path, monkeypatch, voices=MP3_VOICES)
+    monkeypatch.setattr(script, "ffmpeg_decode", decode)
+    _render_with(model, tmp_path, monkeypatch, voices=MP3_VOICES)
+    assert len(model.calls) == 3
+
+
+@pytest.mark.parametrize("nothing", [b"", write_wav(np.zeros(0), SR)])
+def test_an_empty_answer_is_asked_for_again(tmp_path, monkeypatch, nothing):
+    class Empty:
+        def synthesize(self, text, voice, **params):
+            return Speech(nothing, format="wav")
+
+    with pytest.raises(RuntimeError, match="no sound"):
+        _render_with(Empty(), tmp_path, monkeypatch)
+    index = _render_with(Mp3UnlessAsked(), tmp_path, monkeypatch)
+    assert [i["status"] for i in index["items"]] == ["done", "done"]
+
+
+def test_a_take_added_again_is_whole_or_the_earlier_one_stays(tmp_path, monkeypatch):
+    voices = {**VOICES, "g": {"voice": "gv", "external": True}}
+    owe = lambda: missing_takes(SCRIPT, tmp_path, casting=CASTING, voices=voices)
+    (owed,) = owe()
+    first = add_take(tmp_path, owed, write_wav(np.zeros(SR, np.float32), SR))
+    before = first.read_bytes()
+    write = script.Path.write_bytes
+
+    def full(path, data):
+        if ".json" in path.name:
+            raise OSError("No space left on device")
+        return write(path, data)
+
+    monkeypatch.setattr(script.Path, "write_bytes", full)
+    with pytest.raises(OSError):
+        add_take(tmp_path, owed, write_wav(np.ones(SR, np.float32), SR))
+    assert first.read_bytes() == before and owe() == []
+
+
+def test_a_file_labelled_raw_is_decoded_as_the_file_it_is(monkeypatch):
+    asked = []
+
+    def decode(audio, *, audio_format, sample_rate):
+        asked.append(audio_format)
+        return np.zeros(SR, np.float32), SR
+
+    monkeypatch.setattr(script, "ffmpeg_decode", decode)
+    script._as_wav(b"ID3 an mp3", "pcm", 24000)
+    script._as_wav(b"\x01\x00\x02\x00", "pcm", 24000)
+    assert asked == [None, "pcm"]
+
+
+def test_a_numpy_sample_rate_is_kept_with_the_answer(tmp_path, monkeypatch, no_mp3_decoder):
+    class Raw:
+        def synthesize(self, text, voice, **params):
+            return Speech(b"\x01\x00", format="pcm", sample_rate=np.int64(24000))
+
+    index = _render_with(Raw(), tmp_path, monkeypatch)
+    assert [i["status"] for i in index["items"]] == ["done", "done"]
