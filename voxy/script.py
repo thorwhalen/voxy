@@ -44,6 +44,8 @@ from pathlib import Path
 
 import numpy as np
 
+from voxy.base import Speech
+from voxy.pauses import decode_speech
 from voxy.wavutil import _ffmpeg_path, _media_seconds, _run_ffmpeg, read_wav, write_wav
 
 CASTING_FILE = "casting.json"
@@ -281,6 +283,12 @@ def _take_path(root: Path, key: str) -> Path:
     return root / SEGMENTS_DIR / f"{key}.wav"
 
 
+def _has_take(root: Path, key: str) -> bool:
+    """Whether the take is filed: its ``.json`` is written last, so both must be there."""
+    wav = _take_path(root, key)
+    return wav.exists() and wav.with_suffix(".json").exists()
+
+
 def add_take(
     root: str | os.PathLike,
     segment: Mapping,
@@ -291,12 +299,17 @@ def add_take(
     """File one take: ``segments/<key>.wav`` (``audio``: WAV bytes) and its ``.json``.
 
     ``segment`` is an entry of ``missing_takes`` (or the renderer's own), with ``key`` and
-    ``voice_spec``.
+    ``voice_spec``. Audio that is not WAV is a ``ValueError``, and nothing is written.
     """
+    try:
+        samples, sr = read_wav(audio)
+    except ValueError as error:
+        raise ValueError(
+            f"The take {segment['key']} ({segment.get('voice')}) is not WAV: {error}"
+        ) from error
     wav = _take_path(Path(root), segment["key"])
     wav.parent.mkdir(parents=True, exist_ok=True)
     wav.write_bytes(audio)
-    samples, sr = read_wav(audio)
     meta = {
         **{
             k: segment[k]
@@ -319,6 +332,13 @@ def add_take(
     }
     wav.with_suffix(".json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     return wav
+
+
+def _wav_of(speech: Speech) -> bytes:
+    """The audio of ``speech`` as WAV: decoded if the engine answered in another format."""
+    if speech.format == "wav":
+        return speech.audio
+    return write_wav(*decode_speech(speech))
 
 
 def _read_inputs(root: Path, casting, voices):
@@ -350,7 +370,7 @@ def missing_takes(
             if voice is None or (external_only and not voice.get("external")):
                 continue
             key = segment_key(seg, voice)
-            if not _take_path(root, key).exists():
+            if not _has_take(root, key):
                 out.append(
                     {**seg, "section": section["id"], "key": key, "voice_spec": voice}
                 )
@@ -405,9 +425,8 @@ def render_script(
         return models[name]
 
     def take_of(seg, voice, key):
-        wav = _take_path(root, key)
-        if wav.exists() and wav.with_suffix(".json").exists():
-            return wav
+        if _has_take(root, key):
+            return _take_path(root, key)
         if voice.get("external"):
             raise LookupError(
                 f"{seg['section']}: external voice {seg['voice']} has no take {key} yet"
@@ -418,14 +437,16 @@ def render_script(
         log(f"voxy.script: {seg['section']} {name} ({len(seg['tts_text'])} chars)")
         model = model_for(voice.get("backend", DFLT_BACKEND), voice.get("init", {}))
         start = time.perf_counter()
-        speech = model.synthesize(
-            seg["tts_text"], profiles[name], **_params(voice, seg["take"])
-        )
+        options = {
+            **getattr(model, "wav_synth_kwargs", {}),
+            **_params(voice, seg["take"]),
+        }
+        speech = model.synthesize(seg["tts_text"], profiles[name], **options)
         took = time.perf_counter() - start
         return add_take(
             root,
             {**seg, "key": key, "voice_spec": voice},
-            speech.audio,
+            _wav_of(speech),
             generation_seconds=took,
         )
 
@@ -468,7 +489,7 @@ def render_script(
         waiting = any(s["voice"] is None for s in segs)
         owed = any(
             voices[s["voice"]].get("external")
-            and not _take_path(root, s["key"]).exists()
+            and not _has_take(root, s["key"])
             for s in segs
             if s["voice"]
         )

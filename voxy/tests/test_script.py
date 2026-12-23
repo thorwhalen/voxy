@@ -5,6 +5,7 @@ import shutil
 import numpy as np
 import pytest
 
+from voxy import script
 from voxy.base import Speech
 from voxy.script import (
     AWAITING,
@@ -16,7 +17,7 @@ from voxy.script import (
     segment_key,
     status,
 )
-from voxy.wavutil import write_wav
+from voxy.wavutil import read_wav, write_wav
 
 SR = 8000
 SCRIPT = [
@@ -95,3 +96,69 @@ def test_external_voice_owes_takes_until_filed(tmp_path):
     add_take(tmp_path, owed, write_wav(np.zeros(SR, np.float32), SR))
     assert missing_takes(SCRIPT, tmp_path, casting=CASTING, voices=voices) == []
     assert _render(tmp_path, voices=voices, only=[])["items"][0]["status"] == "pending"
+
+
+# --- engines that do not answer in WAV on their own ---------------------------------------
+
+
+class Mp3UnlessAsked:
+    """As ElevenLabs: MP3 by default, WAV with its ``wav_synth_kwargs``."""
+
+    wav_synth_kwargs = {"output_format": "pcm_24000"}
+
+    def __init__(self):
+        self.calls = []
+
+    def synthesize(self, text, voice, *, output_format="mp3", **params):
+        self.calls.append(output_format)
+        if output_format == "pcm_24000":
+            return FakeModel().synthesize(text, voice, **params)
+        return Speech(b"\xff\xfb\x90\x00 not a wav", format="mp3")
+
+
+def _render_with(model, root, monkeypatch, **kw):
+    monkeypatch.setattr(script, "finish_section", lambda wavs, out, finish: None)
+    monkeypatch.setattr(script, "_seconds", lambda path: 1.0)
+    return render_script(
+        SCRIPT, root, casting=CASTING, voices=kw.pop("voices", VOICES), model_factory=lambda backend, **init: model,
+        voice_loader=lambda spec, root: spec["voice"], log=lambda m: None, **kw,
+    )
+
+
+def test_the_engine_is_asked_for_wav(tmp_path, monkeypatch):
+    model = Mp3UnlessAsked()
+    index = _render_with(model, tmp_path, monkeypatch)
+    assert [i["status"] for i in index["items"]] == ["done", "done"]
+    assert model.calls == ["pcm_24000"] * 3
+
+
+def test_an_answer_in_another_format_is_decoded_not_lost(tmp_path, monkeypatch):
+    model = Mp3UnlessAsked()
+    monkeypatch.setattr(script, "decode_speech", lambda speech: (np.zeros(SR, np.float32), SR))
+    voices = {name: {**v, "params": {"output_format": "mp3"}} for name, v in VOICES.items()}
+    _render_with(model, tmp_path, monkeypatch, voices=voices)
+    assert model.calls == ["mp3"] * 3  # what the voice says wins
+    for wav in (tmp_path / "segments").glob("*.wav"):
+        assert read_wav(wav)[1] == SR
+    _render_with(model, tmp_path, monkeypatch, voices=voices)
+    assert len(model.calls) == 3  # filed, so not paid for again
+
+
+def test_a_take_that_is_not_wav_is_refused_and_still_owed(tmp_path):
+    voices = {**VOICES, "g": {"voice": "gv", "external": True}}
+    owe = lambda: missing_takes(SCRIPT, tmp_path, casting=CASTING, voices=voices)
+    (owed,) = owe()
+    with pytest.raises(ValueError, match=f"{owed['key']}.*not WAV"):
+        add_take(tmp_path, owed, b"ID3 not a wav")
+    assert not (tmp_path / "segments").exists()
+    assert owe() == [owed]
+
+
+def test_a_take_without_its_record_is_still_owed(tmp_path):
+    """What a stop between the two files leaves, or an earlier version did with a bad take."""
+    voices = {**VOICES, "g": {"voice": "gv", "external": True}}
+    (owed,) = missing_takes(SCRIPT, tmp_path, casting=CASTING, voices=voices)
+    (tmp_path / "segments").mkdir()
+    (tmp_path / "segments" / f"{owed['key']}.wav").write_bytes(b"ID3 not a wav")
+    assert missing_takes(SCRIPT, tmp_path, casting=CASTING, voices=voices) == [owed]
+    assert _render(tmp_path, voices=voices, only=[])["items"][0]["status"] == AWAITING_TAKE
