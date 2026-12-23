@@ -53,12 +53,17 @@ def _settings(model, text, options: dict) -> tuple[dict, dict]:
     settings = getattr(model, "cache_settings", None)
     settings = dict(settings(text, **options)) if callable(settings) else {}
     dflt = getattr(model, "default_cache_settings", {})
-    changed = {k: v for k, v in settings.items() if k not in dflt or dflt[k] != v}
-    return settings, changed
+    return settings, _not_default(settings, dflt)
+
+
+def _not_default(settings: dict, dflt) -> dict:
+    return {k: v for k, v in settings.items() if k not in dflt or dflt[k] != v}
 
 
 def _voice_or_default(model, voice):
-    return voice or getattr(model, "dflt_voice", None) or voice
+    if voice is None or (isinstance(voice, str) and not voice):
+        return getattr(model, "dflt_voice", None) or voice
+    return voice
 
 
 def speech_key(
@@ -66,9 +71,10 @@ def speech_key(
 ) -> str:
     """The cache key: a SHA-256 over backend, model settings, voice, text and options.
 
-    ``settings`` are the model's settings that are not at their default (read from the
-    ``model`` if not given). Without any, the key is the one of voxy up to 0.0.101, which
-    left them out, so what was paid for before is still found.
+    ``settings`` are the model's settings that are not at their default. If not given, they
+    are read from the ``model``, and its default voice stands for no ``voice``. For a given
+    voice and no such settings, the key is the one of voxy up to 0.0.101, which left them
+    out, so what was paid for before is still found.
     """
     if settings is None:
         _, settings = _settings(model, text, options)
@@ -96,46 +102,70 @@ def _get(cache: MutableMapping, key: str) -> Speech | None:
         return None
 
 
-def _find(
-    cache: MutableMapping, model, text, voice, options
-) -> tuple[str, Speech | None]:
-    """The key of this request, and its recording if there is one.
+_RECORDED = frozenset(f.name for f in fields(Speech))
 
-    Up to voxy 0.0.101 the settings were not in the key, so an old recording may have been
-    made with others. It is taken only if it does not say otherwise itself (its format, its
-    sample rate, its voice); where only it can tell, it must say so.
+
+def _said_otherwise(speech: Speech, settings: dict) -> dict:
+    """What ``speech`` says of itself that is not so in ``settings``."""
+    said = {name: getattr(speech, name) for name in settings if name in _RECORDED}
+    return {k: v for k, v in said.items() if v is not None and v != settings[k]}
+
+
+class _Request:
+    """One request to a model, and where its recording is in the cache.
+
+    Up to voxy 0.0.101 the settings were not in the key, so a recording under it may have
+    been made with others. It is taken only if it does not say otherwise itself (its
+    format, its sample rate, its voice); where only it can tell, it must say so.
     """
-    settings, changed = _settings(model, text, options)
-    asked_voice = _voice_or_default(model, voice)
-    key = speech_key(model, text, asked_voice, options, settings=changed)
-    recorded = {f.name for f in fields(Speech)}
-    speech = _get(cache, key)
-    if speech is not None:
-        others = {
-            name: getattr(speech, name)
-            for name, value in settings.items()
-            if name in recorded and getattr(speech, name) not in (None, value)
-        }
-        if not others:
-            return key, speech
-        # Keep it for a model with those settings: a new recording takes its place here.
-        dflt = getattr(model, "default_cache_settings", {})
-        its = {k: v for k, v in {**settings, **others}.items() if dflt.get(k) != v}
-        its_key = speech_key(model, text, asked_voice, options, settings=its)
-        if _get(cache, its_key) is None:
-            cache[its_key] = speech
-        return key, None
-    old_key = speech_key(model, text, voice, options, settings={})
-    must_say = dict(changed)
-    if asked_voice != voice:
-        must_say["voice"] = asked_voice
-    if old_key != key and must_say.keys() <= recorded:
-        speech = _get(cache, old_key)
-        if speech is not None and must_say == {
-            name: getattr(speech, name) for name in must_say
-        }:
-            return key, speech
-    return key, None
+
+    def __init__(self, cache: MutableMapping, model, text, voice, options: dict):
+        self.cache = cache
+        self.settings, self.changed = _settings(model, text, options)
+        self._dflt = getattr(model, "default_cache_settings", {})
+        asked_voice = _voice_or_default(model, voice)
+        self._key_of = lambda settings: speech_key(
+            model, text, asked_voice, options, settings=settings
+        )
+        self.key = self._key_of(self.changed)
+        self._old_key = speech_key(model, text, voice, options, settings={})
+        self._dflt_voice = asked_voice if asked_voice is not voice else None
+
+    @property
+    def _as_answered_key(self) -> str:
+        """For a recording made now that says otherwise: this is how the model answers."""
+        return self._key_of({**self.changed, "as_answered": True})
+
+    def find(self) -> Speech | None:
+        speech = _get(self.cache, self.key)
+        if speech is not None and not _said_otherwise(speech, self.settings):
+            return speech
+        speech = _get(self.cache, self._as_answered_key)
+        if speech is not None or self._old_key == self.key:
+            return speech
+        if not self.changed.keys() <= _RECORDED:
+            return None
+        speech = _get(self.cache, self._old_key)
+        if speech is None or any(
+            getattr(speech, name) != value for name, value in self.changed.items()
+        ):
+            return None
+        if self._dflt_voice is not None and speech.voice not in (None, self._dflt_voice):
+            return None
+        return speech
+
+    def keep(self, speech: Speech) -> None:
+        """File a new recording, and lose none that is there."""
+        if _said_otherwise(speech, self.settings):
+            self.cache[self._as_answered_key] = speech
+            return
+        earlier = _get(self.cache, self.key)
+        if earlier is not None:
+            its = {**self.settings, **_said_otherwise(earlier, self.settings)}
+            its_key = self._key_of(_not_default(its, self._dflt))
+            if _get(self.cache, its_key) is None:
+                self.cache[its_key] = earlier
+        self.cache[self.key] = speech
 
 
 class SpeechCache(MutableMapping):
@@ -264,11 +294,12 @@ def cached_synthesizer(
     )
 
     def synthesize(text, voice=None, **options) -> Speech:
-        key, speech = _find(cache, model, text, voice, options)
+        request = _Request(cache, model, text, voice, options)
+        speech = request.find()
         if speech is not None:
             return replace(speech, cached=True)
         speech = fresh(text, voice, **options)
-        cache[key] = speech
+        request.keep(speech)
         return speech
 
     return synthesize

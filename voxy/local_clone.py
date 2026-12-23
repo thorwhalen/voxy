@@ -42,7 +42,7 @@ import os
 import threading
 import uuid
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 
 import numpy as np
@@ -269,7 +269,10 @@ register_local_backend(
 )
 
 #: The backends as voxy ships them, whatever is registered under their names later.
-_SHIPPED_BACKENDS: dict[str, LocalBackend] = dict(_LOCAL_BACKENDS)
+_SHIPPED_BACKENDS: dict[str, LocalBackend] = {
+    name: replace(backend, init=dict(backend.init))
+    for name, backend in _LOCAL_BACKENDS.items()
+}
 
 
 def _loader_settings(init: Mapping) -> dict:
@@ -466,14 +469,16 @@ class LocalSpeechModel(SpeechModel):
         if shipped := _SHIPPED_BACKENDS.get(self.name):
             settings["init"] = _loader_settings(shipped.init)
             settings["max_chars"] = shipped.max_chars
+            settings["requirements"] = list(shipped.env.requirements)
         return settings
 
     def cache_settings(self, text, **synth_kwargs) -> dict:
-        """The loader's arguments, the pauses, the trimming and the size of the chunks; for
-        a ``text_prep`` or ``chunker``, the chunks they make of ``text``.
+        """The loader's arguments, the packages its environment asks for, the pauses, the
+        trimming and the size of the chunks; for a ``text_prep`` or ``chunker``, the chunks
+        they make of ``text``.
 
-        Not the ``generate`` function, ``env_vars``, nor what the backend's environment
-        holds: use another cache for another one.
+        Not the ``generate`` function, ``env_vars``, nor an environment of your own: use
+        another cache for another one.
         """
         settings = {
             "gap_ms": self.gap_ms,
@@ -481,6 +486,7 @@ class LocalSpeechModel(SpeechModel):
             "trim": self.trim,
             "init": _loader_settings({**self.backend.init, **self.init}),
             "max_chars": self.backend.max_chars,
+            "requirements": list(self.backend.env.requirements),
         }
         own_chunks = self.text_prep or self.chunker is not self._dflt_chunker
         if own_chunks and isinstance(text, (str, bytes)):

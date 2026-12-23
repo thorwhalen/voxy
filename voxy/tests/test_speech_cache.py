@@ -18,6 +18,7 @@ from voxy.local_clone import (
     LocalCloneSpeechModel,
     Qwen3TTSSpeechModel,
     local_backends,
+    register_local_backend,
     reference_profile,
 )
 from voxy.say_model import SaySpeechModel
@@ -191,6 +192,7 @@ def test_a_backend_that_was_changed_has_its_own_key():
     changed = [
         replace(shipped, init={"variant": "turbo"}),
         replace(shipped, max_chars=20),
+        replace(shipped, env=replace(shipped.env, requirements=("my-chatterbox==9",))),
         replace(shipped, name="mine"),
         replace(shipped, name="mine", max_chars=20),
     ]
@@ -231,4 +233,96 @@ def test_a_backend_that_says_nothing_works_as_before():
 
     assert speech_key(Own(), "Hi.", "v", {}) == _key_up_to_0_0_101(
         Own(), "Hi.", "v", {}
+    )
+
+
+def test_a_shipped_backend_changed_in_place_has_its_own_key():
+    before = speech_key(chatterbox(), "Hi.", "v", {})
+    init = local_backends()["chatterbox"].init
+    init["variant"] = "turbo"
+    try:
+        assert speech_key(chatterbox(), "Hi.", "v", {}) != before
+    finally:
+        init["variant"] = "original"
+    assert speech_key(chatterbox(), "Hi.", "v", {}) == before
+
+
+def test_a_backend_registered_under_a_shipped_name_has_its_own_key():
+    shipped = local_backends()["chatterbox"]
+    before = speech_key(chatterbox(), "Hi.", "v", {})
+    register_local_backend(replace(shipped, max_chars=20))
+    try:
+        assert speech_key(chatterbox(), "Hi.", "v", {}) != before
+    finally:
+        register_local_backend(shipped)
+
+
+class _SaysOtherwise(AixSpeechModel):
+    """A subclass that answers in another format than its settings say."""
+
+    def synthesize(self, *args, **kwargs):
+        return replace(super().synthesize(*args, **kwargs), format="wav")
+
+
+@pytest.mark.parametrize("has_old", [True, False])
+def test_a_model_whose_answers_say_otherwise_is_still_paid_once(tmp_path, has_old):
+    tts, cache = Aix(), SpeechCache(tmp_path)
+    model = _SaysOtherwise(tts=tts)
+    old = Speech(b"old", format="opus", backend="aix", voice="alloy")
+    if has_old:
+        cache[_key_up_to_0_0_101(model, "Hi.", "alloy", {})] = old
+    synth = cached_synthesizer(model, cache)
+    assert [synth("Hi.", "alloy").cached for _ in range(3)] == [False, True, True]
+    assert tts.paid == 1
+    if has_old:
+        opus = AixSpeechModel(tts=tts, response_format="opus")
+        assert cached_synthesizer(opus, cache)("Hi.", "alloy").audio == b"old"
+
+
+def test_a_recording_that_is_there_is_not_replaced_by_an_older_one(tmp_path):
+    tts, cache = Aix(), SpeechCache(tmp_path)
+    default, wav = (AixSpeechModel(tts=tts, **kw) for kw in ({}, {"response_format": "wav"}))
+    newer = cached_synthesizer(wav, cache)("Hi.", "alloy").audio
+    cache[_key_up_to_0_0_101(default, "Hi.", "alloy", {})] = Speech(b"old", format="wav")
+    cached_synthesizer(default, cache)("Hi.", "alloy")
+    assert cached_synthesizer(wav, cache)("Hi.", "alloy").audio == newer
+
+
+@pytest.mark.parametrize("recorded, is_served", [(None, True), ("id1", True), ("id2", False)])
+def test_an_old_recording_without_a_voice_is_served_unless_it_names_another(
+    tmp_path, recorded, is_served
+):
+    class Paid:
+        name, dflt_voice = "paid", "id1"
+
+        def synthesize(self, text, voice=None, **_):
+            return Speech(b"new", format="mp3", voice=recorded)
+
+    cache = SpeechCache(tmp_path)
+    cache[_key_up_to_0_0_101(Paid(), "Hi.", None, {})] = Speech(
+        b"old", format="mp3", voice=recorded
+    )
+    assert cached_synthesizer(Paid(), cache)("Hi.").cached is is_served
+
+
+def test_a_voice_may_be_an_array_and_a_subclass_may_skip_init(tmp_path):
+    class Own(AixSpeechModel):
+        def __init__(self):
+            pass
+
+        def synthesize(self, text, voice=None, **_):
+            return Speech(b"x", format="mp3")
+
+    synth = cached_synthesizer(Own(), SpeechCache(tmp_path))
+    voice = np.zeros(3)
+    assert [synth("Hi.", voice).cached for _ in range(2)] == [False, True]
+
+
+def test_text_from_a_file_is_chunked_as_its_words(tmp_path):
+    script = tmp_path / "text.txt"
+    script.write_text("Hi there.")
+    model = chatterbox(text_prep=str.upper)
+    assert (
+        model.cache_settings(str(script))["chunks"]
+        == model.cache_settings("Hi there.")["chunks"]
     )

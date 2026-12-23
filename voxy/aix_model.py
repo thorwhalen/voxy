@@ -72,7 +72,8 @@ class AixSpeechModel(SpeechModel):
         # Not the model, voice or speed aix takes from its own configuration when none is given.
         if "response_format" in synth_kwargs:
             return {}
-        return {"format": self.response_format}
+        # A subclass may do without this class's ``__init__``.
+        return {"format": getattr(self, "response_format", DFLT_RESPONSE_FORMAT)}
 
     def list_voices(self) -> list[VoiceInfo]:
         """OpenAI's built-in voices (other LiteLLM providers have their own)."""

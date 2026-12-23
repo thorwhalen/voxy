@@ -29,6 +29,7 @@ there, delete ``$VOXY_DATA_DIR/envs/kokoro`` and run ``python -m voxy setup koko
 """
 
 import os
+from dataclasses import replace
 from collections.abc import Callable, Iterable
 
 from voxy.base import Speech, VoiceInfo
@@ -146,7 +147,7 @@ KOKORO = register_local_backend(
     ),
     replace=False,
 )
-_SHIPPED_BACKENDS[KOKORO.name] = KOKORO
+_SHIPPED_BACKENDS[KOKORO.name] = replace(KOKORO, init=dict(KOKORO.init))
 
 
 def _not_a_voice(voice) -> ValueError:
