@@ -280,7 +280,6 @@ def _loader_settings(init: Mapping) -> dict:
     return {k: v for k, v in init.items() if k != "device"}
 
 
-
 def reference_profile(
     ref_audio: str | os.PathLike | list,
     ref_text: str,

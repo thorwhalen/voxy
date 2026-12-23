@@ -113,7 +113,9 @@ _RECORDED = frozenset(f.name for f in fields(Speech))
 def _said_otherwise(speech: Speech, settings: dict) -> dict:
     """What ``speech`` says of itself that is not so in ``settings``."""
     said = {name: getattr(speech, name) for name in settings if name in _RECORDED}
-    return {k: v for k, v in said.items() if v is not None and not _same(v, settings[k])}
+    return {
+        k: v for k, v in said.items() if v is not None and not _same(v, settings[k])
+    }
 
 
 def _same(one, other) -> bool:
@@ -155,7 +157,9 @@ class _Request:
         return self._key_of({**self.changed, "as_answered": self._class})
 
     def find(self) -> Speech | None:
-        speech = _get(self.cache, self._as_answered_key)  # first: it is this class's own
+        speech = _get(
+            self.cache, self._as_answered_key
+        )  # first: it is this class's own
         if speech is not None:
             return speech
         speech = _get(self.cache, self.key)
