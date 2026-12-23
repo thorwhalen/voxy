@@ -356,6 +356,7 @@ def test_the_answers_of_a_subclass_are_not_those_of_its_parent(tmp_path):
     assert converting("Hi.", "alloy").format == "wav"
     assert converting("Hi.", "alloy").cached
     assert plain("Hi.", "alloy").format == "mp3"
+    assert converting("Hi.", "alloy").format == "wav"  # still its own
 
 
 def test_a_default_voice_may_be_a_profile(tmp_path):
@@ -381,12 +382,17 @@ def test_a_local_model_that_skips_init_works_as_before(tmp_path):
         def synthesize(self, text, voice=None, **_):
             return Speech(b"x", format="wav", backend="own", voice=voice)
 
+    class WithBackend(Own):
+        def __init__(self):
+            self.backend = local_backends()["chatterbox"]
+
     class OwnSay(_Say):
         def __init__(self):
             self.dflt_voice = "v"
 
-    for model in (Own(), OwnSay()):
-        synth = cached_synthesizer(model, SpeechCache(tmp_path))
+    for model in (Own(), WithBackend(), OwnSay()):
+        cache = SpeechCache(tmp_path / type(model).__name__)
+        synth = cached_synthesizer(model, cache)
         assert [synth("Hi.", "v").cached for _ in range(2)] == [False, True]
 
 
@@ -395,3 +401,29 @@ def test_a_recording_of_another_format_replaces_the_earlier_file(tmp_path):
     for format in ("wav", "mp3"):
         cache["k"] = Speech(b"x", format=format, backend="b")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["k.json", "k.mp3"]
+
+
+def test_the_case_of_a_format_makes_no_other_recording(tmp_path):
+    """Where a disk ignores case, ``k.MP3`` and ``k.mp3`` are one file."""
+    cache = SpeechCache(tmp_path)
+    for audio, format in ((b"1", "MP3"), (b"2", "mp3")):
+        cache["k"] = Speech(audio, format=format, backend="b")
+        assert cache["k"].audio == audio
+    model = AixSpeechModel(tts=Aix())
+    old = Speech(b"paid", format="MP3", backend="aix")
+    cache[_key_up_to_0_0_101(model, "Hi.", "alloy", {})] = old
+    assert cached_synthesizer(model, cache)("Hi.", "alloy").audio == b"paid"
+
+
+def test_a_write_that_fails_leaves_the_earlier_recording(tmp_path, monkeypatch):
+    cache = SpeechCache(tmp_path)
+    cache["k"] = Speech(b"earlier", format="wav", backend="b")
+
+    def full(source, target):
+        raise OSError("no space left")
+
+    monkeypatch.setattr("voxy.speech_cache.os.replace", full)
+    with pytest.raises(OSError):
+        cache["k"] = Speech(b"later", format="wav", backend="b")
+    assert cache["k"].audio == b"earlier"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["k.json", "k.wav"]

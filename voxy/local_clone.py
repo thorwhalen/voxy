@@ -419,6 +419,7 @@ class LocalSpeechModel(SpeechModel):
 
     # For a subclass that skips ``__init__``.
     backend: LocalBackend | None = None
+    init: Mapping = {}
     chunker = _dflt_chunker = text_prep = None
     gap_ms, paragraph_gap_ms, trim = DFLT_GAP_MS, DFLT_PARAGRAPH_GAP_MS, True
 
@@ -491,7 +492,7 @@ class LocalSpeechModel(SpeechModel):
             "paragraph_gap_ms": self.paragraph_gap_ms,
             "trim": self.trim,
         }
-        if self.backend is not None:
+        if isinstance(self.backend, LocalBackend):
             settings["init"] = _loader_settings({**self.backend.init, **self.init})
             settings["max_chars"] = self.backend.max_chars
             settings["requirements"] = list(self.backend.env.requirements)

@@ -30,6 +30,7 @@ import json
 import os
 from dataclasses import asdict, fields, replace
 from pathlib import Path
+from uuid import uuid4
 from collections.abc import Callable, Iterator, MutableMapping
 
 from voxy.base import Speech
@@ -112,7 +113,14 @@ _RECORDED = frozenset(f.name for f in fields(Speech))
 def _said_otherwise(speech: Speech, settings: dict) -> dict:
     """What ``speech`` says of itself that is not so in ``settings``."""
     said = {name: getattr(speech, name) for name in settings if name in _RECORDED}
-    return {k: v for k, v in said.items() if v is not None and v != settings[k]}
+    return {k: v for k, v in said.items() if v is not None and not _same(v, settings[k])}
+
+
+def _same(one, other) -> bool:
+    """Whether two settings are equal, in any case of the letters (``MP3`` is ``mp3``)."""
+    if isinstance(one, str) and isinstance(other, str):
+        return one.casefold() == other.casefold()
+    return one == other
 
 
 class _Request:
@@ -147,19 +155,22 @@ class _Request:
         return self._key_of({**self.changed, "as_answered": self._class})
 
     def find(self) -> Speech | None:
+        speech = _get(self.cache, self._as_answered_key)  # first: it is this class's own
+        if speech is not None:
+            return speech
         speech = _get(self.cache, self.key)
         if speech is not None and not _said_otherwise(speech, self.settings):
             return speech
-        speech = _get(self.cache, self._as_answered_key)
-        if speech is not None or self._old_key == self.key:
-            return speech
+        if self._old_key == self.key:
+            return None
         if not self.changed.keys() <= _RECORDED:
             return None
         speech = _get(self.cache, self._old_key)
         if speech is None or _said_otherwise(speech, self.settings):
             return None
         if any(
-            getattr(speech, name) != value for name, value in self.changed.items()
+            not _same(getattr(speech, name), value)
+            for name, value in self.changed.items()
         ):
             return None
         if self._dflt_voice is not None and speech.voice is not None:
@@ -205,12 +216,21 @@ class SpeechCache(MutableMapping):
         except (FileNotFoundError, KeyError, json.JSONDecodeError):
             earlier = speech.format
         meta = {k: v for k, v in asdict(speech).items() if k not in ("audio", "cached")}
-        (self.root / f"{key}.{speech.format}").write_bytes(speech.audio)
-        self._meta(key).write_text(
-            json.dumps(meta)
-        )  # written last: its presence means complete
-        if earlier != speech.format:
+        self._write(self.root / f"{key}.{speech.format}", speech.audio)
+        # Written last: its presence means complete.
+        self._write(self._meta(key), json.dumps(meta).encode())
+        if not _same(earlier, speech.format):  # else one file, where case is ignored
             (self.root / f"{key}.{earlier}").unlink(missing_ok=True)
+
+    @staticmethod
+    def _write(path: Path, content: bytes) -> None:
+        """Write a file so that a stop leaves the earlier one, not a part of this one."""
+        new = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
+        try:
+            new.write_bytes(content)
+            os.replace(new, path)
+        finally:
+            new.unlink(missing_ok=True)
 
     def __delitem__(self, key: str) -> None:
         meta = self[key]
