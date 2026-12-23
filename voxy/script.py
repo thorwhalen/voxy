@@ -60,6 +60,8 @@ VOICES_FILE = "voices.json"
 INDEX_FILE = "index.json"
 SEGMENTS_DIR = "segments"
 ANSWER_SUFFIX = ".answer"
+CUT_SUFFIX = ".cut"  # of a take's file that ends too soon, kept when it is made again
+_STREAMED_SIZE = 0x7FFF0000
 SECTIONS_DIR = "sections"
 AWAITING = "awaiting voice"  # a role whose voice is not chosen yet
 AWAITING_TAKE = (
@@ -392,12 +394,15 @@ def _is_whole(audio: bytes) -> bool:
         return True
     from recode import wav_chunks
 
-    for chunk_id, start, size in wav_chunks(audio):
-        if chunk_id == b"data":
-            declared = int.from_bytes(audio[start - 4 : start], "little")
-            is_unknown = declared in (0, 0xFFFFFFFF)  # a WAV written as a stream
-            return is_unknown or declared <= size
-    return True
+    try:
+        for chunk_id, start, size in wav_chunks(audio):
+            if chunk_id == b"data":
+                declared = int.from_bytes(audio[start - 4 : start], "little")
+                # A WAV written as a stream gives no size, or one that no take has.
+                return not 0 < declared < _STREAMED_SIZE or declared <= size
+    except ValueError:  # it ends in its header
+        pass
+    return False
 
 
 def _read_record(path: Path) -> dict:
@@ -422,6 +427,10 @@ def _as_wav(audio: bytes, audio_format: str | None, sample_rate: int | None) -> 
     except ValueError:
         if _has_header(audio):
             audio_format = None  # ffmpeg sees for itself
+        try:
+            sample_rate = int(float(sample_rate)) if sample_rate else None
+        except (TypeError, ValueError):
+            sample_rate = None
         decoded = ffmpeg_decode(
             audio, audio_format=audio_format, sample_rate=sample_rate
         )
@@ -516,14 +525,11 @@ def render_script(
     def file_take(seg, voice, key, source, about):
         """The take made of the file ``source``, which stays there if that fails."""
         try:
-            sample_rate = about.get("sample_rate")
             return add_take(
                 root,
                 {**seg, "key": key, "voice_spec": voice},
                 _as_wav(
-                    source.read_bytes(),
-                    about.get("format"),
-                    int(sample_rate) if sample_rate else None,
+                    source.read_bytes(), about.get("format"), about.get("sample_rate")
                 ),
                 generation_seconds=about.get("generation_seconds"),
             )
@@ -550,10 +556,12 @@ def render_script(
         if answer.exists():
             return file_take(seg, voice, key, answer, _read_record(about_answer))
         unfiled = _take_path(root, key)
-        if unfiled.exists() and _is_whole(unfiled.read_bytes()):
+        if unfiled.exists():
             # Paid for already: a stop before its record, or an MP3 that voxy up to
             # 0.0.101 saved under this name.
-            return file_take(seg, voice, key, unfiled, {})
+            if _is_whole(unfiled.read_bytes()):
+                return file_take(seg, voice, key, unfiled, {})
+            os.replace(unfiled, f"{unfiled}{CUT_SUFFIX}")
         name = seg["voice"]
         if name not in profiles:
             profiles[name] = voice_loader(voice, root=root)

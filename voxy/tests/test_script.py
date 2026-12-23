@@ -350,6 +350,12 @@ WHOLE = write_wav(np.full(SR, 0.1, np.float32), SR)
     [
         (WHOLE, 0),
         (WHOLE[: len(WHOLE) // 2], 3),
+        (WHOLE[:8], 3),
+        (WHOLE[:30], 3),
+        *(
+            (WHOLE[:40] + size.to_bytes(4, "little") + WHOLE[44:], 0)
+            for size in (0, 0xFFFFFFFF, 0xFFFFFFFF - 36, 0x7FFFF000, 0x80000000)
+        ),
         (write_wav(np.zeros(0), SR), 3),
         (b"", 3),
     ],
@@ -360,6 +366,8 @@ def test_an_unfiled_take_is_used_only_if_it_is_whole(tmp_path, monkeypatch, audi
     index = _render_with(model, tmp_path, monkeypatch)
     assert [i["status"] for i in index["items"]] == ["done", "done"]
     assert len(model.calls) == n_calls
+    kept = [p.read_bytes() for p in (tmp_path / "segments").glob("*.cut")]
+    assert kept == [audio] * n_calls  # never overwritten
 
 
 def test_a_file_that_cannot_be_used_is_named_and_removing_it_is_enough(tmp_path, monkeypatch):
@@ -374,6 +382,7 @@ def test_a_file_that_cannot_be_used_is_named_and_removing_it_is_enough(tmp_path,
         with pytest.raises(RuntimeError, match="Remove that file") as error:
             _render_with(model, tmp_path, monkeypatch)
         named = str(error.value).split("kept in ")[1].split(", and the next")[0]
+        assert named.endswith(".wav")  # used where it lies
         script.Path(named).unlink()
     _render_with(model, tmp_path, monkeypatch)
     assert len(model.calls) == 3
@@ -420,3 +429,30 @@ def test_what_is_left_of_an_answer_goes_once_its_take_is_filed(tmp_path, monkeyp
         path.write_bytes(b"{}")
     _render_with(model, tmp_path, monkeypatch)
     assert not list((tmp_path / "segments").glob("*.answer*")) and len(model.calls) == 3
+
+
+@pytest.mark.parametrize("rate", ["24kHz", np.float32(24000), object()])
+def test_a_rate_that_is_not_needed_or_odd_loses_nothing(tmp_path, monkeypatch, rate):
+    class Odd:
+        def synthesize(self, text, voice, **params):
+            return SimpleNamespace(audio=WHOLE, format="wav", sample_rate=rate)
+
+    index = _render_with(Odd(), tmp_path, monkeypatch)
+    assert [i["status"] for i in index["items"]] == ["done", "done"]
+
+
+def test_a_take_that_another_render_filed_meanwhile_is_taken(tmp_path, monkeypatch):
+    def faster(audio, **kwargs):
+        for section in plan_script(SCRIPT, CASTING):
+            for seg in section["segments"]:
+                voice = VOICES[seg["voice"]]
+                about = {"section": section["id"], "key": segment_key(seg, voice)}
+                add_take(tmp_path, {**seg, **about, "voice_spec": voice}, WHOLE)
+        raise RuntimeError("too late")
+
+    monkeypatch.setattr(script, "ffmpeg_decode", faster)
+    model = Mp3UnlessAsked()
+    model.wav_synth_kwargs = {}
+    index = _render_with(model, tmp_path, monkeypatch)
+    assert [i["status"] for i in index["items"]] == ["done", "done"]
+    assert model.calls == ["mp3"]
