@@ -1,6 +1,7 @@
 """Cast-script rendering with a fake model: keyed takes, re-render on change, external voices."""
 
 import shutil
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -132,24 +133,78 @@ def test_the_engine_is_asked_for_wav(tmp_path, monkeypatch):
     assert model.calls == ["pcm_24000"] * 3
 
 
-def test_an_answer_in_another_format_is_decoded_not_lost(tmp_path, monkeypatch):
+MP3_VOICES = {
+    name: {**v, "params": {"output_format": "mp3"}} for name, v in VOICES.items()
+}
+
+
+def test_an_answer_in_another_format_is_decoded(tmp_path, monkeypatch):
     model = Mp3UnlessAsked()
-    monkeypatch.setattr(script, "decode_speech", lambda speech: (np.zeros(SR, np.float32), SR))
-    voices = {name: {**v, "params": {"output_format": "mp3"}} for name, v in VOICES.items()}
-    _render_with(model, tmp_path, monkeypatch, voices=voices)
-    assert model.calls == ["mp3"] * 3  # what the voice says wins
+    asked = []
+
+    def decode(audio, *, audio_format, sample_rate):
+        asked.append((audio_format, sample_rate))
+        return np.zeros(SR, np.float32), SR
+
+    monkeypatch.setattr(script, "ffmpeg_decode", decode)
+    _render_with(model, tmp_path, monkeypatch, voices=MP3_VOICES)
+    assert model.calls == ["mp3"] * 3 and asked == [("mp3", None)] * 3  # the voice's own wins
     for wav in (tmp_path / "segments").glob("*.wav"):
         assert read_wav(wav)[1] == SR
-    _render_with(model, tmp_path, monkeypatch, voices=voices)
+    _render_with(model, tmp_path, monkeypatch, voices=MP3_VOICES)
     assert len(model.calls) == 3  # filed, so not paid for again
+
+
+def test_an_answer_that_cannot_be_decoded_is_kept_and_not_paid_for_again(tmp_path, monkeypatch):
+    model = Mp3UnlessAsked()
+
+    def no_ffmpeg(*a, **k):
+        raise RuntimeError("This needs ffmpeg")
+
+    monkeypatch.setattr(script, "ffmpeg_decode", no_ffmpeg)
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match="needs ffmpeg.*without a new call"):
+            _render_with(model, tmp_path, monkeypatch, voices=MP3_VOICES)
+    assert model.calls == ["mp3"]
+    (answer,) = (tmp_path / "segments").glob("*.answer")
+    assert answer.read_bytes() == b"\xff\xfb\x90\x00 not a wav"
+    monkeypatch.setattr(script, "ffmpeg_decode", lambda *a, **k: (np.zeros(SR, np.float32), SR))
+    _render_with(model, tmp_path, monkeypatch, voices=MP3_VOICES)
+    assert model.calls == ["mp3"] * 3
+    assert not list((tmp_path / "segments").glob("*.answer*"))
+
+
+@needs_ffmpeg
+def test_real_audio_is_decoded_whatever_its_label(tmp_path, monkeypatch):
+    from voxy.wavutil import ffmpeg_encode
+
+    tone = 0.2 * np.sin(np.linspace(0, 2000, SR)).astype(np.float32)
+    mp3 = ffmpeg_encode(tone, 24000, "mp3")
+
+    class Labelled:
+        def __init__(self, audio, label):
+            self.answer = SimpleNamespace(audio=audio, **({"format": label} if label else {}))
+
+        def synthesize(self, text, voice, **params):
+            return self.answer
+
+    for n, (audio, label) in enumerate(
+        [(mp3, "mp3"), (mp3, "wav"), (mp3, "m4a"), (mp3, None), (write_wav(tone, 24000), "mp3"), (write_wav(tone, 24000), None)]
+    ):
+        _render_with(Labelled(audio, label), tmp_path / str(n), monkeypatch)
+        takes = list((tmp_path / str(n) / "segments").glob("*.wav"))
+        assert len(takes) == 3
+        assert len(read_wav(takes[0])[0]) / read_wav(takes[0])[1] == pytest.approx(SR / 24000, abs=0.1)
 
 
 def test_a_take_that_is_not_wav_is_refused_and_still_owed(tmp_path):
     voices = {**VOICES, "g": {"voice": "gv", "external": True}}
     owe = lambda: missing_takes(SCRIPT, tmp_path, casting=CASTING, voices=voices)
     (owed,) = owe()
-    with pytest.raises(ValueError, match=f"{owed['key']}.*not WAV"):
+    with pytest.raises(ValueError, match=f"{owed['key']}.*as WAV"):
         add_take(tmp_path, owed, b"ID3 not a wav")
+    with pytest.raises(ValueError, match="no sound"):
+        add_take(tmp_path, owed, write_wav(np.zeros(0), SR))
     assert not (tmp_path / "segments").exists()
     assert owe() == [owed]
 
