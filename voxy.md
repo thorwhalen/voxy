@@ -1,4 +1,4 @@
-> built 2026-12-23 14:32 UTC from 17e6bd6 (main) · voxy 0.0.102. Details: build_info.json
+> built 2026-12-24 02:56 UTC from 15dca77 (main) · voxy 0.0.103. Details: build_info.json
 
 # index.html.md
 
@@ -131,7 +131,7 @@ voxy.text_to_speech(
 
 ## Weights from your own copy
 
-The local backends download their weights from the Hugging Face Hub on first use. To serve them from a copy you keep in S3 instead (weights get withdrawn, unpinned models change), install `voxy[s3]` and add a `[voxy.models]` entry to `~/.config/appdata/stores.toml`: the `voxy.weights` docstring has the fields. What a backend needs is then downloaded from your bucket when it is missing, checked by sha256. If the copy can’t be read, voxy warns and the Hub serves as usual. [`docs/model-weights.md`](docs/model-weights.md) lists each backend’s weights, their source, size and licence.
+The local backends download their weights from the Hugging Face Hub on first use. To serve them from a copy you keep in S3 instead (weights get withdrawn, unpinned models change), install `voxy[s3]` and add a `[voxy.models]` entry to `~/.config/appdata/stores.toml`: the `voxy.weights` docstring has the fields. What a backend needs is then downloaded from your bucket when it is missing, checked by sha256. If the copy can’t be read, voxy warns and the Hub serves as usual. [`docs/model-weights.md`]() lists each backend’s weights, their source, size and licence.
 
 ## Features
 
@@ -332,7 +332,7 @@ Long text is split into paragraphs and sentence-packed chunks, each spoken separ
 
 Languages: VoxCPM2 (30 languages), Qwen3-TTS (10, pass `language="French"` etc.), XTTS-v2 (17, `language="fr"`) and Chatterbox with `variant="multilingual"` (23, `language="fr"`) speak beyond English; Chatterbox’s `original` and `turbo` variants and the F5-TTS base model are English (F5 also Chinese).
 
-**Which backend?** [docs/benchmarks.md](docs/benchmarks.md) compares the cloning backends on published benchmarks (French and English accuracy, voice likeness rated by people, arenas, licence, price, watermark), with tables, charts and a link to every source. The data is `voxy/data/benchmarks.json`; `python -m voxy benchmarks docs/benchmarks.md` regenerates the tables and charts after you edit it.
+**Which backend?** [docs/benchmarks.md]() compares the cloning backends on published benchmarks (French and English accuracy, voice likeness rated by people, arenas, licence, price, watermark), with tables, charts and a link to every source. The data is `voxy/data/benchmarks.json`; `python -m voxy benchmarks docs/benchmarks.md` regenerates the tables and charts after you edit it.
 
 ```python
 model = voxy.create_speech_model("chatterbox", variant="multilingual")
@@ -7054,6 +7054,10 @@ The model’s proposals are kept only when the word is really on the line it nam
 and an `expected` reading only when it is one of the proposed `readings`; a
 reply that is not a JSON list proposes nothing.
 
+Use it beside a heteronym table and [`pos_detector()`](_autosummary/voxy.speechtext.html.md#voxy.speechtext.pos_detector), not instead of them: on one
+chapter of French prose (35 heteronyms) those two flagged all 35 together, and this
+one 20 and 5 with two models (thorwhalen/voxy#20). What it adds is mostly names.
+
 * **Parameters:**
   * **chat** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `prompt -> reply text`; default `aix.chat` (`pip install 'voxy[aix]'`,
     keys and model from aix’s own config). Each call costs a model request.
@@ -9284,18 +9288,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 14:32 UTC** from commit 17e6bd6 on branch main, for **voxy 0.0.102** (from pyproject.toml).
+This documentation was built on **2026-12-24 02:56 UTC** from commit 15dca77 on branch main, for **voxy 0.0.103** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.102) is behind the latest release on PyPI (0.0.103): `pip install voxy` gives newer code than these docs describe.
+- The documented version (0.0.103) is behind the latest release on PyPI (0.0.104): `pip install voxy` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 17e6bd621fe98c294e401183d2f11c50baad9cca |
+| Commit              | 15dca7766e2d6b32901478f31c78b97c8a3b26ad |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9306,15 +9310,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51356310879                                                                   |
+| Run          | 51495596204                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 17e6bd621fe98c294e401183d2f11c50baad9cca (in the history of the built commit) |
+| Event commit | 15dca7766e2d6b32901478f31c78b97c8a3b26ad (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -9333,14 +9337,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.103, newer than the documented version (0.0.102).
+Latest release: 0.0.104, newer than the documented version (0.0.103).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 17e6bd621fe98c294e401183d2f11c50baad9cca
-pip install "epythet==0.2.26"
+git checkout 15dca7766e2d6b32901478f31c78b97c8a3b26ad
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

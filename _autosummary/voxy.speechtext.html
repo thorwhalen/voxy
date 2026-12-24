@@ -398,6 +398,9 @@ with <code class="docutils literal notranslate"><span class="pre">line_initial_c
 <p>The model’s proposals are kept only when the word is really on the line it names,
 and an <code class="docutils literal notranslate"><span class="pre">expected</span></code> reading only when it is one of the proposed <code class="docutils literal notranslate"><span class="pre">readings</span></code>; a
 reply that is not a JSON list proposes nothing.</p>
+<p>Use it beside a heteronym table and <a class="reference internal" href="#voxy.speechtext.pos_detector" title="voxy.speechtext.pos_detector"><code class="xref py py-func docutils literal notranslate"><span class="pre">pos_detector()</span></code></a>, not instead of them: on one
+chapter of French prose (35 heteronyms) those two flagged all 35 together, and this
+one 20 and 5 with two models (thorwhalen/voxy#20). What it adds is mostly names.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -548,7 +551,7 @@ with a straight apostrophe, lowercase), else <code class="docutils literal notra
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=33adb31a"></script>
+<script src="../_static/documentation_options.js?v=97d53703"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

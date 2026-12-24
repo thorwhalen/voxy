@@ -179,6 +179,10 @@ The model’s proposals are kept only when the word is really on the line it nam
 and an `expected` reading only when it is one of the proposed `readings`; a
 reply that is not a JSON list proposes nothing.
 
+Use it beside a heteronym table and [`pos_detector()`](#voxy.speechtext.pos_detector), not instead of them: on one
+chapter of French prose (35 heteronyms) those two flagged all 35 together, and this
+one 20 and 5 with two models (thorwhalen/voxy#20). What it adds is mostly names.
+
 * **Parameters:**
   * **chat** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `prompt -> reply text`; default `aix.chat` (`pip install 'voxy[aix]'`,
     keys and model from aix’s own config). Each call costs a model request.

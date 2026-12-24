@@ -1,17 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-23 14:32 UTC** from commit 17e6bd6 on branch main, for **voxy 0.0.102** (from pyproject.toml).
+This documentation was built on **2026-12-24 02:56 UTC** from commit 15dca77 on branch main, for **voxy 0.0.103** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.102) is behind the latest release on PyPI (0.0.103): `pip install voxy` gives newer code than these docs describe.
+- The documented version (0.0.103) is behind the latest release on PyPI (0.0.104): `pip install voxy` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 17e6bd621fe98c294e401183d2f11c50baad9cca |
+| Commit              | 15dca7766e2d6b32901478f31c78b97c8a3b26ad |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,15 +22,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51356310879                                                                   |
+| Run          | 51495596204                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 17e6bd621fe98c294e401183d2f11c50baad9cca (in the history of the built commit) |
+| Event commit | 15dca7766e2d6b32901478f31c78b97c8a3b26ad (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +49,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.103, newer than the documented version (0.0.102).
+Latest release: 0.0.104, newer than the documented version (0.0.103).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 17e6bd621fe98c294e401183d2f11c50baad9cca
-pip install "epythet==0.2.26"
+git checkout 15dca7766e2d6b32901478f31c78b97c8a3b26ad
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
