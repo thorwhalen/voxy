@@ -112,15 +112,16 @@ def example_4_flexible_inputs():
         output_path="output/direct_text.wav",
     )
 
-    # From file path (assuming text file exists)
+    # From a text file: open it (a string is always the text itself)
     with open("sample_text.txt", "w") as f:
         f.write("This text was loaded from a file.")
 
-    audio2 = model.generate_speech(
-        text="/sample_text.txt",  # Starts with / so treated as file path
-        voice_profile=voice_profile1,
-        output_path="output/file_text.wav",
-    )
+    with open("sample_text.txt") as f:
+        audio2 = model.generate_speech(
+            text=f,
+            voice_profile=voice_profile1,
+            output_path="output/file_text.wav",
+        )
 
     # From stream
     text_stream = io.StringIO("This text was loaded from a stream.")

@@ -9,6 +9,7 @@ from functools import partial
 import numpy as np
 import pytest
 
+from voxy.base import _resolve_text_input
 from voxy.aix_model import AixSpeechModel
 from voxy.base import Speech, SpeechModel
 from voxy.elevenlabs_model import ElevenLabsSpeechModel
@@ -282,14 +283,20 @@ def test_a_model_whose_answers_say_otherwise_is_still_paid_once(tmp_path, has_ol
 
 def test_a_recording_that_is_there_is_not_replaced_by_an_older_one(tmp_path):
     tts, cache = Aix(), SpeechCache(tmp_path)
-    default, wav = (AixSpeechModel(tts=tts, **kw) for kw in ({}, {"response_format": "wav"}))
+    default, wav = (
+        AixSpeechModel(tts=tts, **kw) for kw in ({}, {"response_format": "wav"})
+    )
     newer = cached_synthesizer(wav, cache)("Hi.", "alloy").audio
-    cache[_key_up_to_0_0_101(default, "Hi.", "alloy", {})] = Speech(b"old", format="wav")
+    cache[_key_up_to_0_0_101(default, "Hi.", "alloy", {})] = Speech(
+        b"old", format="wav"
+    )
     cached_synthesizer(default, cache)("Hi.", "alloy")
     assert cached_synthesizer(wav, cache)("Hi.", "alloy").audio == newer
 
 
-@pytest.mark.parametrize("recorded, is_served", [(None, True), ("id1", True), ("id2", False)])
+@pytest.mark.parametrize(
+    "recorded, is_served", [(None, True), ("id1", True), ("id2", False)]
+)
 def test_an_old_recording_without_a_voice_is_served_unless_it_names_another(
     tmp_path, recorded, is_served
 ):
@@ -319,15 +326,27 @@ def test_a_voice_may_be_an_array_and_a_subclass_may_skip_init(tmp_path):
     assert [synth("Hi.", voice).cached for _ in range(2)] == [False, True]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="voxy reads a file only from a path with a /")
 def test_text_from_a_file_is_chunked_as_its_words(tmp_path):
     script = tmp_path / "text.txt"
     script.write_text("Hi there.")
     model = chatterbox(text_prep=str.upper)
     assert (
-        model.cache_settings(str(script))["chunks"]
+        model.cache_settings(script.read_bytes())["chunks"]
         == model.cache_settings("Hi there.")["chunks"]
     )
+
+
+@pytest.mark.parametrize("before", ["", '<break time="1s"/> ', "[calm] "])
+def test_a_string_naming_a_file_is_spoken_as_written(tmp_path, before):
+    script = tmp_path / "text.txt"
+    script.write_text("Not these words.")
+    text = before + str(script)
+    assert _resolve_text_input(text) == text
+
+
+def test_a_path_object_is_refused_with_the_way_out(tmp_path):
+    with pytest.raises(TypeError, match="read_text"):
+        _resolve_text_input(tmp_path / "text.txt")
 
 
 class _Say(SaySpeechModel):

@@ -169,7 +169,7 @@ def _resolve_text_input(text_input: str | bytes | io.TextIOBase) -> str:
 
     Args:
         text_input: Text in various formats:
-            - str: Direct text or path to a text file
+            - str: The text itself, never a path: it is spoken as written
             - bytes: UTF-8 encoded text
             - TextIOBase: File-like object containing text
 
@@ -182,17 +182,14 @@ def _resolve_text_input(text_input: str | bytes | io.TextIOBase) -> str:
     'Hello there.'
     >>> _resolve_text_input(io.StringIO("Hello there."))
     'Hello there.'
+    >>> _resolve_text_input("/etc/hosts")
+    '/etc/hosts'
     >>> _resolve_text_input(42)
     Traceback (most recent call last):
       ...
     TypeError: Unsupported text input type: <class 'int'>
     """
     if isinstance(text_input, str):
-        # If it starts with / and is a file, read the content
-        if text_input.startswith("/") and os.path.isfile(text_input):
-            with open(text_input) as f:
-                return f.read()
-        # Otherwise, use the string directly
         return text_input
 
     elif isinstance(text_input, bytes):
@@ -202,6 +199,12 @@ def _resolve_text_input(text_input: str | bytes | io.TextIOBase) -> str:
     elif isinstance(text_input, io.TextIOBase):
         # Read from file-like object
         return text_input.read()
+
+    elif isinstance(text_input, os.PathLike):
+        raise TypeError(
+            "A path is not a text input. To speak a file's text, pass "
+            "path.read_text() (or an open file)."
+        )
 
     else:
         raise TypeError(f"Unsupported text input type: {type(text_input)}")
