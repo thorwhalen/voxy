@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-26T13:08:24Z",
+  "built_at": "2026-12-26T17:35:59Z",
   "package": {
     "name": "voxy",
-    "version": "0.0.104",
+    "version": "0.0.105",
     "display_name": "voxy",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "af018699a0e039e1f4c0f646d23f5794550de5ae",
-    "short_commit": "af01869",
+    "commit": "02d20b3f8e8c177d00f3c54b462a2427e8cb233f",
+    "short_commit": "02d20b3",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/voxy",
-    "commit_url": "https://github.com/thorwhalen/voxy/commit/af018699a0e039e1f4c0f646d23f5794550de5ae",
+    "commit_url": "https://github.com/thorwhalen/voxy/commit/02d20b3f8e8c177d00f3c54b462a2427e8cb233f",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/voxy",
-    "sha": "af018699a0e039e1f4c0f646d23f5794550de5ae",
+    "sha": "02d20b3f8e8c177d00f3c54b462a2427e8cb233f",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51951882316",
-    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/51951882316",
+    "run_id": "51983270560",
+    "run_url": "https://github.com/thorwhalen/voxy/actions/runs/51983270560",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.0.105",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout af018699a0e039e1f4c0f646d23f5794550de5ae\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/voxy && cd voxy\ngit checkout 02d20b3f8e8c177d00f3c54b462a2427e8cb233f\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.104) is behind the latest release on PyPI (0.0.105): `pip install voxy` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }
