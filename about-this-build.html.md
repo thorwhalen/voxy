@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-26 17:35 UTC** from commit 02d20b3 on branch main, for **voxy 0.0.105** (from pyproject.toml).
+This documentation was built on **2026-12-28 09:45 UTC** from commit da9ab4c on branch main, for **voxy 0.0.107** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 02d20b3f8e8c177d00f3c54b462a2427e8cb233f |
+| Commit              | da9ab4c88210b73cc88d0d73c5c63de54126fb51 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51983270560                                                                   |
+| Run          | 52268581297                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 02d20b3f8e8c177d00f3c54b462a2427e8cb233f (in the history of the built commit) |
+| Event commit | dfbede786eefeb595d406bfc55ce14cdf5fe93b4 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +47,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.105, the same as the documented version.
+Latest release: 0.0.107, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 02d20b3f8e8c177d00f3c54b462a2427e8cb233f
-pip install "epythet==0.2.32"
+git checkout da9ab4c88210b73cc88d0d73c5c63de54126fb51
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

@@ -1,4 +1,4 @@
-> built 2026-12-26 17:35 UTC from 02d20b3 (main) · voxy 0.0.105. Details: build_info.json
+> built 2026-12-28 09:45 UTC from da9ab4c (main) · voxy 0.0.107. Details: build_info.json
 
 # index.html.md
 
@@ -131,7 +131,7 @@ voxy.text_to_speech(
 
 ## Weights from your own copy
 
-The local backends download their weights from the Hugging Face Hub on first use. To serve them from a copy you keep in S3 instead (weights get withdrawn, unpinned models change), install `voxy[s3]` and add a `[voxy.models]` entry to `~/.config/appdata/stores.toml`: the `voxy.weights` docstring has the fields. What a backend needs is then downloaded from your bucket when it is missing, checked by sha256. If the copy can’t be read, voxy warns and the Hub serves as usual. [`docs/model-weights.md`]() lists each backend’s weights, their source, size and licence.
+The local backends download their weights from the Hugging Face Hub on first use. To serve them from a copy you keep in S3 instead (weights get withdrawn, unpinned models change), install `voxy[s3]` and add a `[voxy.models]` entry to `~/.config/appdata/stores.toml`: the `voxy.weights` docstring has the fields. What a backend needs is then downloaded from your bucket when it is missing, checked by sha256. If the copy can’t be read, voxy warns and the Hub serves as usual. [`docs/model-weights.md`](docs/model-weights.md) lists each backend’s weights, their source, size and licence.
 
 ## Features
 
@@ -332,7 +332,7 @@ Long text is split into paragraphs and sentence-packed chunks, each spoken separ
 
 Languages: VoxCPM2 (30 languages), Qwen3-TTS (10, pass `language="French"` etc.), XTTS-v2 (17, `language="fr"`) and Chatterbox with `variant="multilingual"` (23, `language="fr"`) speak beyond English; Chatterbox’s `original` and `turbo` variants and the F5-TTS base model are English (F5 also Chinese).
 
-**Which backend?** [docs/benchmarks.md]() compares the cloning backends on published benchmarks (French and English accuracy, voice likeness rated by people, arenas, licence, price, watermark), with tables, charts and a link to every source. The data is `voxy/data/benchmarks.json`; `python -m voxy benchmarks docs/benchmarks.md` regenerates the tables and charts after you edit it.
+**Which backend?** [docs/benchmarks.md](docs/benchmarks.md) compares the cloning backends on published benchmarks (French and English accuracy, voice likeness rated by people, arenas, licence, price, watermark), with tables, charts and a link to every source. The data is `voxy/data/benchmarks.json`; `python -m voxy benchmarks docs/benchmarks.md` regenerates the tables and charts after you edit it.
 
 ```python
 model = voxy.create_speech_model("chatterbox", variant="multilingual")
@@ -9288,7 +9288,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-26 17:35 UTC** from commit 02d20b3 on branch main, for **voxy 0.0.105** (from pyproject.toml).
+This documentation was built on **2026-12-28 09:45 UTC** from commit da9ab4c on branch main, for **voxy 0.0.107** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9297,7 +9297,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 02d20b3f8e8c177d00f3c54b462a2427e8cb233f |
+| Commit              | da9ab4c88210b73cc88d0d73c5c63de54126fb51 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9308,15 +9308,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/voxy                                                               |
-| Run          | 51983270560                                                                   |
+| Run          | 52268581297                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 02d20b3f8e8c177d00f3c54b462a2427e8cb233f (in the history of the built commit) |
+| Event commit | dfbede786eefeb595d406bfc55ce14cdf5fe93b4 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -9335,14 +9335,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.105, the same as the documented version.
+Latest release: 0.0.107, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/voxy && cd voxy
-git checkout 02d20b3f8e8c177d00f3c54b462a2427e8cb233f
-pip install "epythet==0.2.32"
+git checkout da9ab4c88210b73cc88d0d73c5c63de54126fb51
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
