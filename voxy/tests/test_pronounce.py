@@ -1,6 +1,7 @@
 """Tests for voxy.pronounce: CTC scoring of candidate readings, with a fake recogniser."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -915,3 +916,167 @@ def test_align_words_ignores_a_heard_word_with_no_times():
 
     heard = [{"text": " so"}, {"text": " so", "start": 0.0, "end": 0.3}, {"text": " yes", "start": 0.3, "end": 0.6}]
     assert align_words("so yes", heard) == {0: 1, 1: 2}
+
+
+# a verb before its pronoun -------------------------------------------------------
+
+
+@pytest.mark.parametrize("said", [
+    [" Est", "-ce", " vous", " à", " l", "'est?"],  # Whisper's cut: before the hyphen
+    [" Est-ce", " vous", " à", " l'est?"],
+])
+def test_audit_checks_the_verb_of_an_inversion_where_it_was_said(said):
+    words = [{"start": float(i), "end": i + 0.3, "text": w} for i, w in enumerate(said)]
+
+    def emitter(audio, start, end):  # everything is said as the noun
+        return log_probs_from_path(_ids(["a", "ɛ", "ɛ", "s", "s", "t", "t", "a"]), vocab_size=len(VOCAB)), VOCAB
+
+    first, second = audit("Est-ce vous à l'est ?", "take.wav", readings={"est": READINGS}, scoring="spot",
+                          context=0, emitter=emitter, words_of=lambda audio: words)
+    assert (first.risk.word, first.risk.pronouns, first.expected) == ("Est", "-ce", "verb")
+    assert first.verdict.start == 0.0 and first.ok is False  # misread, with no detector to say so
+    assert second.risk.clitic == "l'" and second.verdict.start == float(len(said) - 1)
+
+
+def test_audit_keeps_an_inversion_and_the_plain_word_apart():
+    from voxy.speechtext import Risk
+
+    text = "Est-ce que l'aube est là"
+    words = [{"start": float(i), "end": i + 0.3, "text": w}
+             for i, w in enumerate([" Est", "-ce", " que", " l", "'aube", " est", " là"])]
+    detector = lambda text: [Risk(1, "est", "x", expected="noun")]  # noqa: E731
+
+    def run(**options):
+        found = audit(text, "take.wav", readings={"est": READINGS}, scoring="spot", context=0,
+                      emitter=lambda *a: (log_probs_from_path([4], vocab_size=len(VOCAB)), VOCAB),
+                      words_of=lambda audio: words, **options)
+        return [(f.risk.pronouns, f.expected, f.verdict.start) for f in found]
+
+    assert run() == [("-ce", "verb", 0.0), ("", None, 5.0)]
+    assert run(detectors=[detector]) == [("-ce", "verb", 0.0), ("", "noun", 5.0)]
+    assert run(expected={"est": "noun"}) == [("-ce", "verb", 0.0), ("", "noun", 5.0)]
+    assert run(expected={"Est-ce": "noun"}) == [("-ce", "noun", 0.0), ("", None, 5.0)]
+    assert run(pronouns=()) == [("", None, 5.0)]
+
+
+def test_words_split_before_each_pronoun_as_whisper_cuts_them():
+    from voxy.pronounce import split_elisions, spoken_context
+    from voxy.speechtext import INVERSIONS
+
+    words = [{"text": " A-t-il,", "start": 0, "end": 1}, {"text": " là-bas", "start": 1, "end": 2}]
+    assert [(w["text"], w["start"], w["end"]) for w in split_elisions(words, pronouns=INVERSIONS["fr"])] == [
+        (" A", 0, 1), ("-t", 1, 1), ("-il,", 1, 1), (" là-bas", 1, 2)]
+    # the neighbours of the flagged word are spoken as one written word
+    assert spoken_context([{"text": "-ce"}, {"text": " vous"}]) == ("ce vous", "")
+    assert spoken_context([{"text": " a"}, {"text": "-t"}, {"text": "-il"}, {"text": " -5"}]) == ("a-t-il -5", "")
+
+
+def test_checks_by_line_does_not_lend_an_inversions_verb_to_the_plain_word():
+    def risks(text, **expected):
+        found = flag_risks(text, heteronyms={"est": READINGS})
+        return [replace(r, expected=expected.get("plain")) if not r.pronouns else r for r in found]
+
+    table = {"est": READINGS}
+    assert checks_by_line(risks("Est-ce l est"), readings=table) == {1: [("est", READINGS, None)]}
+    assert checks_by_line(risks("Est-ce l est", plain="verb"), readings=table) == {1: [("est", READINGS, "verb")]}
+    # an ASR hearing "Est" | "-ce" would judge that verb by the noun: left open
+    assert checks_by_line(risks("Est-ce l est", plain="noun"), readings=table) == {1: [("est", READINGS, None)]}
+    assert checks_by_line(risks("Est-ce loin"), readings=table) == {}
+
+
+def _spot(text, said, **options):
+    """``[(word, pronouns, expected, start)]`` of an audit that hears nothing decisive."""
+    options = {"readings": {"est": READINGS}, **options}
+    found = audit(text, "take.wav", scoring="spot", context=0, words_of=lambda audio: said,
+                  emitter=lambda *a: (log_probs_from_path([5], vocab_size=len(VOCAB)), VOCAB), **options)
+    return [(f.risk.word, f.risk.pronouns, f.expected, f.verdict and f.verdict.start) for f in found]
+
+
+def _heard(*words):
+    return [{"text": t, "start": a, "end": b} for t, a, b in words]
+
+
+def test_a_hyphenated_word_the_table_lists_is_located_whole():
+    said = _heard((" Est-ce", 0.0, 0.4), (" vous", 0.5, 0.9))
+    assert _spot("Est-ce vous", said, readings={"est-ce": READINGS}) == [("Est-ce", "", None, 0.0)]
+    assert _spot("Est-ce vous", said, readings={"est-ce": READINGS}, expected={"est-ce": "noun"})[0][2] == "noun"
+
+
+@pytest.mark.parametrize("said", [
+    [(" Est-", 0.0, 0.2), ("ce", 0.2, 0.4)],
+    [(" Est", 0.0, 0.2), (" -ce", 0.2, 0.4)],
+    [(" Est\u2011ce", 0.0, 0.4)],
+])
+def test_an_inversion_is_located_however_its_hyphen_was_heard(said):
+    assert _spot("Est-ce loin", _heard(*said, (" loin", 0.5, 0.9))) == [("Est", "-ce", "verb", 0.0)]
+
+
+def test_words_that_overlap_or_have_no_time_do_not_hide_the_ones_after_an_inversion():
+    said = _heard((" Dit-il", 0.0, 0.5), (" est", 0.45, 0.7), (" là", 0.7, 1.2))
+    assert _spot("Dit-il est là", said) == [("est", "", None, 0.45)]
+    said = [*_heard((" il", 0.0, 0.2), (" est", 0.2, 0.4)), {"text": " rendez-vous"}, {"text": " l'est"}]
+    assert _spot("il est rendez-vous", said) == [("est", "", None, 0.2)]
+
+
+def test_a_missing_word_is_aligned_with_the_whole_inversion_beside_it():
+    asked = []
+
+    def aligner(audio, words, *, start, end):
+        asked.append((words, start, end))
+        return [{"start": float(i), "end": i + 0.5} for i, _ in enumerate(words)]
+
+    said = _heard((" Oui", 0.0, 0.3), (" parle-t-il", 0.3, 0.8), (" et", 0.8, 1.0), (" encore", 1.0, 1.4),
+                  (" dit-il", 1.4, 2.0), (" là", 2.0, 2.4))
+    found = _spot("Oui parle-t-il est encore dit-il là", said, align_missing=aligner)
+    assert found == [("est", "", None, 4.0)]
+    [(words, start, end)] = asked
+    assert words == ["Oui", "parle", "-t", "-il", "est", "encore", "dit", "-il"]
+    assert (start, end) == (0.0, pytest.approx(2.15))
+
+
+def test_audit_verifier_knows_an_inversion_by_its_place():
+    said = _heard((" Est-ce", 0.0, 0.4), (" là", 0.5, 0.9))
+    options = dict(readings={"est": READINGS}, words_of=lambda audio: said, scorer="spot",
+                   emitter=lambda *a: (log_probs_from_path([5], vocab_size=len(VOCAB)), VOCAB))
+    verify = audit_verifier(["Oui", "Est-ce là"], expected={"est-ce": "noun"}, **options)
+    [found] = verify("Est-ce là", "take.wav", 2)
+    assert (found.risk.line, found.risk.pronouns, found.expected) == (2, "-ce", "noun")
+    with pytest.raises(ValueError, match="est-ce"):
+        audit_verifier(["Est-ce là"], expected={"est-ce": "noun"}, pronouns=(), **options)
+
+
+def test_a_piece_of_a_compound_is_not_the_plain_word():
+    from voxy.splice import find_phrase
+
+    said = _heard((" Le", 0.0, 0.4), (" sud", 1.0, 1.4), ("-est", 2.0, 2.4), (" est", 3.0, 3.4), (" froid", 4.0, 4.4))
+    assert word_spans(said, "est") == [(3.0, 3.4)]
+    assert _spot("Le sud-est est froid", said) == [("est", "", None, 3.0)]
+    misheard = [w if w["start"] != 3.0 else {**w, "text": " et"} for w in said]
+    assert _spot("Le sud-est est froid", misheard) == [("est", "", None, None)]
+    bas = _heard((" là", 0.0, 0.4), ("-bas", 0.4, 0.8), (" un", 1.0, 1.2), (" bas", 1.2, 1.5))
+    assert find_phrase(bas, "bas")[:2] == (3, 3)
+
+
+def test_a_dash_before_a_reply_is_not_a_hyphen():
+    from voxy.pronounce import split_elisions
+    from voxy.speechtext import INVERSIONS
+
+    for said in ([" -", " Ce", " soir"], [" oui-", " il", " est"], ["-", "Ce"]):
+        words = _heard(*((t, i, i + 0.5) for i, t in enumerate(said)))
+        assert [w["text"] for w in split_elisions(words, pronouns=INVERSIONS["fr"])] == said
+
+
+def test_an_inversion_beside_words_with_no_time_or_the_same_time():
+    untimed = [*_heard((" Dit-il", 0.0, 0.5)), {"text": " euh"}, *_heard((" est", 0.45, 0.7), (" là", 0.7, 1.2))]
+    assert _spot("Dit-il est là", untimed) == [("est", "", None, 0.45)]
+    together = _heard((" Dit-il", 0.0, 0.5), (" est", 0.0, 0.7), (" là", 0.7, 1.2))
+    assert _spot("Dit-il est là", together) == [("est", "", None, 0.0)]
+
+
+def test_a_mapping_cannot_name_an_inversion_that_is_never_flagged():
+    table = {"convient": {"convenir": "ɛ", "convier": "ɛst"}}
+    said = _heard((" Convient", 0.0, 0.3), ("-il", 0.3, 0.4), (" ici", 0.5, 0.8), (" il", 0.8, 0.9), (" convient", 1.0, 1.4))
+    with pytest.raises(ValueError, match="convient-il"):
+        _spot("Convient-il", said, readings=table, expected={"convient-il": "convenir"})
+    # and the plain word of the line is found in its own place
+    assert _spot("Convient-il ici, il convient", said, readings=table) == [("convient", "", None, 1.0)]

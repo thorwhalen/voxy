@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import inspect
 import os
+import re
 import warnings
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -45,10 +46,13 @@ from voxy.envs import EnvSpec
 from voxy.worker import WorkerPool
 from voxy.speechtext import (
     ELISIONS,
+    INVERSIONS,
     NOUN_CLITICS,
     elided_words,
     flag_risks,
     split_clitic,
+    split_pronouns,
+    VERB_READING,
 )
 
 #: The phoneme recogniser: wav2vec2 fine-tuned to emit espeak IPA (CTC, 16 kHz).
@@ -99,6 +103,9 @@ VARIANT_SEPARATOR = "~"
 
 #: Punctuation stripped from the edges of an ASR or text word before it is matched or spoken.
 EDGE_PUNCTUATION = '.,;:!?«»"()…“”'
+
+#: A hyphen as written, and the two Unicode ones an ASR or a typographer may use.
+HYPHENS = "-\u2010\u2011"
 
 #: The CTC blank of the recogniser's vocabulary (wav2vec2 uses its pad token).
 BLANK_SYMBOL = "<pad>"
@@ -441,8 +448,8 @@ def checks_from_risks(
     Lexique-derived heteronym list the caller supplies; ``expected`` names the
     reading each word should have, and otherwise the risks' own ``expected`` (what a
     detector such as ``voxy.speechtext.pos_detector`` found) is used. Words with no
-    entry are skipped, and so are words elided onto a clitic (a risk with a ``clitic``,
-    "l'Est"), whose differing reading then leaves the word's open: ``verify_words``
+    entry are skipped, and so are words elided onto a clitic or followed by a pronoun (a
+    risk with a ``clitic``, "l'Est", or ``pronouns``, "Est-ce"), whose differing reading then leaves the word's open: ``verify_words``
     matches spellings, not places (``render_verified``'s default verifier checks
     places). Each word is checked once: ``verify_words`` finds every place
     it is spoken, so a word whose risks name *different* readings gets none here
@@ -451,8 +458,14 @@ def checks_from_risks(
     table = {k.casefold(): v for k, v in readings.items()}
     wanted = {k.casefold(): v for k, v in (expected or {}).items()}
     words, found = {}, {}  # first spelling seen; the risks' expected readings
+    inverted: dict[str, set] = {}  # those of the words before a pronoun
     for risk in risks:
         key = risk.word.casefold()
+        if getattr(risk, "pronouns", ""):
+            # "Lis-tu": not checked here either; its verb must not become the reading of
+            # a plain "lis" whose own is unknown
+            inverted.setdefault(key, set()).add(getattr(risk, "expected", None))
+            continue
         if getattr(risk, "clitic", ""):
             # "l'Est": verify_words matches spellings, not places, so it is not checked,
             # but its reading counts: one that differs from the plain word's ("l'Est"
@@ -468,7 +481,9 @@ def checks_from_risks(
     def reading_of(key):
         if key in wanted:
             return wanted[key]
-        named = found.get(key, ())
+        if not (named := found.get(key, set())):
+            return None
+        named = named | inverted.get(key, set())
         return next(iter(named)) if len(named) == 1 else None
 
     checks = [(word, table[key], reading_of(key)) for key, word in words.items()]
@@ -669,7 +684,8 @@ def spoken_context(
     (``L'`` | ``homme``, or Whisper's ``l`` | ``'aube``). One left at the end (its word
     is the flagged one, or outside the window) is written from ``elisions`` instead of
     being left to the phonemizer, which reads a standalone ``l'`` as /ɛl/. Anything
-    not in ``elisions`` (an English quote, ``James'``) is left as it is.
+    not in ``elisions`` (an English quote, ``James'``) is left as it is. A word that ASR
+    split at its hyphen (``Est`` | ``-ce``) is joined back too.
 
     >>> fr = {"l'": "l", "d'": "d"}
     >>> spoken_context([{"text": " L'"}, {"text": " homme,"}, {"text": " d’"}], elisions=fr)
@@ -678,6 +694,8 @@ def spoken_context(
     ("avant l'aube", '')
     >>> spoken_context([{"text": " read"}, {"text": " 'War"}], elisions=fr)
     ("read 'War", '')
+    >>> spoken_context([{"text": " qu'est"}, {"text": "-ce"}, {"text": " que"}])
+    ("qu'est-ce que", '')
     """
     elisions = elisions or {}
     text = ""
@@ -686,7 +704,15 @@ def spoken_context(
         if not token:
             continue
         last = text.rpartition(" ")[2].casefold()
-        joined = last in elisions or (token[0] == "'" and last + "'" in elisions)
+        # "-ce" goes on from the word before it ("Est" | "-ce")
+        hyphenated = token[0] == "-" and token[1:2].isalpha()
+        if hyphenated and not text:
+            token = token[1:]
+        joined = (
+            hyphenated
+            or last in elisions
+            or (token[0] == "'" and last + "'" in elisions)
+        )
         text += token if joined or not text else " " + token
     head, _, last = text.rpartition(" ")
     tail = elisions.get(last.casefold())
@@ -1070,9 +1096,8 @@ def _known_proposals(proposals: Mapping[int, list], options: Mapping | None) -> 
     """``proposals`` (by real line) with every expected reading the readings table
     lacks dropped, all reported in one warning with their real lines (``audit`` would
     see each line alone, as line 1, and warn once per identical message)."""
-    keys = ("readings", "language", "elisions", "clitics")
-    table, _, _ = _audit_tables(
-        **{k: v for k, v in (options or {}).items() if k in keys}
+    table, *_ = _audit_tables(
+        **{k: v for k, v in (options or {}).items() if k in _TABLE_OPTIONS}
     )
     dropped, kept = [], {}
     for line, risks in proposals.items():
@@ -1231,33 +1256,58 @@ def _clitic_key(clitic: str) -> str:
     return clitic.replace("’", "'").casefold()
 
 
-def _text_words(
-    text: str, *, elisions: Collection[str] = ()
-) -> list[tuple[int, str, str]]:
-    """``(line, word, clitic)`` of every word of ``text``, in order (lines count from 1).
+def _hyphen_pieces(tail: str) -> list[str]:
+    """``"-t-il"`` as ``["-t", "-il"]``: Whisper cuts a word before each hyphen."""
+    return re.findall(r"-[^-]+", tail)
+
+
+def _text_parts(
+    text: str,
+    *,
+    elisions: Collection[str] = (),
+    pronouns: Collection[str] = (),
+    whole: Collection[str] = (),
+) -> list[tuple[int, str, str, str]]:
+    """``(line, word, clitic, pronouns)`` of every word of ``text``, in order (lines
+    count from 1).
 
     A word elided onto one of ``elisions`` is two words, as ASR's are once split
-    (:func:`split_elisions`): "l'Est" is ``"l'"`` then ``"Est"`` (clitic ``"l'"``).
+    (:func:`split_elisions`): "l'Est" is ``"l'"`` then ``"Est"`` (clitic ``"l'"``). So is
+    one followed by ``pronouns``: "Est-ce" is ``"Est"`` (pronouns ``"-ce"``) then ``"-ce"``,
+    unless it is in ``whole`` (:func:`voxy.speechtext.split_pronouns`).
     """
     out = []
     for number, line in enumerate(text.split("\n"), 1):
         for word, clitic in elided_words(line, elisions):
+            word, tail = split_pronouns(word, pronouns, whole=whole)
             if clitic:
-                out.append((number, clitic, ""))
-            out.append((number, word, clitic))
+                out.append((number, clitic, "", ""))
+            out.append((number, word, clitic, tail))
+            out += [(number, piece, "", "") for piece in _hyphen_pieces(tail)]
     return out
 
 
+def _text_words(text: str, **splits) -> list[tuple[int, str, str]]:
+    """``(line, word, clitic)`` of :func:`_text_parts`."""
+    return [part[:3] for part in _text_parts(text, **splits)]
+
+
 def split_elisions(
-    words: Iterable[Mapping], *, elisions: Collection[str] = ()
+    words: Iterable[Mapping],
+    *,
+    elisions: Collection[str] = (),
+    pronouns: Collection[str] = (),
+    whole: Collection[str] = (),
 ) -> list[dict]:
-    """Timed words split at each elision of ``elisions``, as :func:`_text_words` splits
-    the text, so :func:`align_words` can match them.
+    """Timed words split at each elision of ``elisions`` and before ``pronouns``, as
+    :func:`_text_parts` splits the text, so :func:`align_words` can match them.
 
     Whisper's ``" l" | "'est"`` becomes ``" l'" | "est"`` (the apostrophe moved back);
     a word heard whole, ``" l'est"``, becomes ``" l'"`` (empty, at its start) and
-    ``"est"`` (its whole span). Other apostrophes (an English opening quote) are left
-    alone.
+    ``"est"`` (its whole span); ``" Est-ce"`` heard whole becomes ``" Est"`` (its whole
+    span) and ``"-ce"`` (empty, at its end, or where the next word starts if that is
+    earlier), and ``" Est-" | "ce"`` becomes ``" Est" | "-ce"``.
+    Other apostrophes (an English opening quote) are left alone.
 
     >>> words = [{"text": " à", "start": 0, "end": 1}, {"text": " l", "start": 1, "end": 2},
     ...          {"text": "'est", "start": 2, "end": 3}, {"text": " l'est", "start": 3, "end": 4},
@@ -1266,8 +1316,8 @@ def split_elisions(
     [(' à', 0, 1), (" l'", 1, 2), ('est', 2, 3), (" l'", 3, 3), ('est', 3, 4), (" 'War", 4, 5)]
     """
     out: list[dict] = []
-    for word in words:
-        word = dict(word)
+    words = [dict(word) for word in words]
+    for i, word in enumerate(words):
         text = word["text"].lstrip()
         if (
             out
@@ -1276,12 +1326,39 @@ def split_elisions(
         ):
             out[-1]["text"] = out[-1]["text"].rstrip() + text[0]
             word["text"] = text[1:]
+        if (
+            out
+            and out[-1]["text"][-1:] in tuple(HYPHENS)
+            and normal_word(out[-1]["text"][:-1])  # not a dash that opens a reply
+            and word["text"] == text  # and no space between them
+            and "-" + normal_word(text) in pronouns
+        ):
+            out[-1]["text"] = out[-1]["text"][:-1]
+            word["text"] = "-" + text
         clitic, rest = split_clitic(word["text"].strip(), elisions)
         if clitic:
             lead = word["text"][: len(word["text"]) - len(word["text"].lstrip())]
-            out.append({**word, "text": lead + clitic, "end": word["start"]})
+            out.append({**word, "text": lead + clitic, "end": word.get("start")})
+            word["text"] = rest
+        core = word["text"].rstrip().rstrip(EDGE_PUNCTUATION)
+        plain = re.sub(f"[{HYPHENS}]", "-", core)
+        rest, tail = split_pronouns(plain.lstrip(), pronouns, whole=whole)
+        rest = plain[: len(plain) - len(tail)]
+        if not normal_word(rest):
+            rest, tail = core, ""
+        if tail:
+            after = word["text"][len(core) :]
             word["text"] = rest
         out.append(word)
+        if tail:
+            pieces = _hyphen_pieces(tail)
+            pieces[-1] += after
+            at = word.get("end")
+            if _timed(word):  # words may overlap a little
+                following = next(filter(_timed, words[i + 1 :]), None)
+                if following and following["start"] >= word["start"]:
+                    at = min(at, following["start"])
+            out += [{**word, "text": p, "start": at, "end": at} for p in pieces]
     return out
 
 
@@ -1292,7 +1369,12 @@ def _timed(word: Mapping) -> bool:
 
 
 def align_words(
-    text: str, words: Sequence[Mapping], *, elisions: Collection[str] = ()
+    text: str,
+    words: Sequence[Mapping],
+    *,
+    elisions: Collection[str] = (),
+    pronouns: Collection[str] = (),
+    whole: Collection[str] = (),
 ) -> dict[int, int]:
     """``{index of a word of text: index of the ASR word heard for it}``.
 
@@ -1301,7 +1383,8 @@ def align_words(
     word kept whole (``split_elisions`` has already cut it as the text is cut). A word
     ASR missed, merged or added elsewhere does not shift the others; a text word with no
     exact counterpart is left out, and so is a heard word that is only punctuation. A
-    word elided onto one of ``elisions`` counts as two (:func:`_text_words`). Heard
+    word elided onto one of ``elisions`` counts as two, and so does one followed by
+    ``pronouns`` that is not in ``whole`` (:func:`_text_parts`). Heard
     words are timed (``start``, ``end``); they are put in time order here, and an untimed one is ignored.
 
     >>> heard = [{"text": " Il", "start": 0.0, "end": 0.2}, {"text": " et", "start": 0.2, "end": 0.4},
@@ -1311,7 +1394,8 @@ def align_words(
     """
     from mixing.transcript import align_words as align
 
-    said = [w for _, w, _ in _text_words(text, elisions=elisions)]
+    splits = dict(elisions=elisions, pronouns=pronouns, whole=whole)
+    said = [w for _, w, _ in _text_words(text, **splits)]
     # a ``words_of=`` seam may give words a few ms out of order, or untimed: the aligner
     # wants them in time order, so order the timed ones and map the indices back
     order = sorted(
@@ -1324,23 +1408,26 @@ def align_words(
 
 
 def _risk_places(
-    text: str, risks: Sequence, *, elisions: Collection[str] = ()
+    text: str,
+    risks: Sequence,
+    **splits,
 ) -> list[int | None]:
-    """The index in ``_text_words(text)`` of each risk (by line, clitic and order on the
-    line: the "est" of "c'est" is not the risk "est")."""
+    """The index in ``_text_words(text)`` of each risk (by line, clitic, pronouns and
+    order on the line: the "est" of "c'est" or "est-ce" is not the risk "est")."""
     taken: set[int] = set()
-    tokens = _text_words(text, elisions=elisions)
+    tokens = _text_parts(text, **splits)
     places = []
     for risk in risks:
-        clitic = _clitic_key(getattr(risk, "clitic", ""))
+        _, _, clitic, tail = _place_key(risk)
         place = next(
             (
                 i
-                for i, (line, word, elided) in enumerate(tokens)
+                for i, (line, word, elided, followed) in enumerate(tokens)
                 if i not in taken
                 and line == risk.line
                 and word == risk.word
                 and _clitic_key(elided) == clitic
+                and _clitic_key(followed) == tail
             ),
             None,
         )
@@ -1386,14 +1473,21 @@ def _listing(heading: str, problems: Iterable[str]) -> str:
     return "\n  ".join([heading, *problems])
 
 
+#: :func:`audit`'s options that :func:`_audit_tables` fills in.
+_TABLE_OPTIONS = ("readings", "language", "elisions", "clitics", "pronouns")
+
+
 def _audit_tables(
     *,
     readings: Mapping[str, Mapping[str, str]] | None = None,
     language: str = DFLT_LANGUAGE,
     elisions: Mapping[str, str] | None = None,
     clitics: Collection[str] | None = None,
-) -> tuple[dict[str, dict[str, str]], Mapping[str, str], Collection[str]]:
-    """``(readings table, elisions, clitics)``, with :func:`audit`'s defaults."""
+    pronouns: Collection[str] | None = None,
+) -> tuple[
+    dict[str, dict[str, str]], Mapping[str, str], Collection[str], Collection[str]
+]:
+    """``(readings table, elisions, clitics, pronouns)``, with :func:`audit`'s defaults."""
     table = {
         k.casefold(): dict(v)
         for k, v in (readings or heteronym_readings(language)).items()
@@ -1402,7 +1496,9 @@ def _audit_tables(
         elisions = ELISIONS.get(language, {})
     if clitics is None:
         clitics = NOUN_CLITICS.get(language, ())
-    return table, elisions, clitics
+    if pronouns is None:
+        pronouns = INVERSIONS.get(language, ())
+    return table, elisions, clitics, pronouns
 
 
 def _reading_names(table: Mapping[str, Mapping[str, str]], word: str) -> list[str]:
@@ -1414,11 +1510,12 @@ def _checked_mapping(
     expected: Mapping[str, str],
     table: Mapping[str, Mapping[str, str]],
     clitics: Collection[str],
+    pronouns: Collection[str] = (),
 ) -> dict[str, str]:
     """``expected`` keyed as :func:`audit` looks it up, every entry checked first.
 
     Each key must be a word of ``table``, possibly elided onto one of ``clitics``
-    (``"l'est"`` is ``"est"``), and its value one of that word's readings: a
+    or followed by ``pronouns`` (``"l'est"`` and ``"est-ce"`` are ``"est"``), and its value one of that word's readings: a
     ``ValueError`` lists the entries that are not (a key typo would never match).
 
     >>> _checked_mapping({"L’Est": "noun"}, {"est": {"verb": "ɛ", "noun": "ɛst"}}, ["l'"])
@@ -1427,9 +1524,15 @@ def _checked_mapping(
     bad = []
     for key, want in expected.items():
         word = split_clitic(key, clitics)[1]
+        word, tail = split_pronouns(word, pronouns, whole=table)
         have = _reading_names(table, word)
         if not have:
             bad.append(f"{key!r}: {word!r} is not a word of the readings table")
+        elif tail and VERB_READING not in have:
+            bad.append(
+                f"{key!r}: {word!r} has no {VERB_READING!r} reading, so it is not "
+                f"flagged before {tail!r}"
+            )
         elif want is not None and reading_name(want) not in have:
             bad.append(f"{key!r}: {want!r} not in {have}")
     if bad:
@@ -1437,14 +1540,15 @@ def _checked_mapping(
     return {_clitic_key(k): v for k, v in expected.items()}
 
 
-def _place_key(risk) -> tuple[int, str, str]:
-    """Where a risk is on its line: "l'Est" is not "est"."""
-    return risk.line, risk.word.casefold(), _clitic_key(getattr(risk, "clitic", ""))
+def _place_key(risk) -> tuple[int, str, str, str]:
+    """Where a risk is on its line: "l'Est" and "est-ce" are not "est"."""
+    clitic, tail = (_clitic_key(getattr(risk, f, "")) for f in ("clitic", "pronouns"))
+    return risk.line, risk.word.casefold(), clitic, tail
 
 
-def _proposed_readings(proposals: Iterable) -> dict[tuple[int, str, str], list]:
+def _proposed_readings(proposals: Iterable) -> dict[tuple[int, str, str, str], list]:
     """The readings that detectors' ``proposals`` name, by place, in text order."""
-    proposed: dict[tuple[int, str, str], list] = {}
+    proposed: dict[tuple[int, str, str, str], list] = {}
     for risk in proposals:
         if getattr(risk, "expected", None) is not None:
             proposed.setdefault(_place_key(risk), []).append(risk.expected)
@@ -1484,25 +1588,28 @@ def _expected_readings(
     risks: Sequence,
     *,
     expected: Mapping[str, str] | Callable[[object], "str | None"] | None,
-    proposed: Mapping[tuple[int, str, str], Sequence],
+    proposed: Mapping[tuple[int, str, str, str], Sequence],
     table: Mapping[str, Mapping[str, str]],
 ) -> list:
     """The expected reading of each of ``risks``, vetted (:func:`_vet_expected`).
 
     The caller's ``expected`` wins: ``risk -> reading``, or a mapping keyed as
-    :func:`_checked_mapping` returns it. Otherwise the n-th reading ``proposed`` for a
+    :func:`_checked_mapping` returns it. Then the risk's own, which its place gives
+    ("Est-ce" is a verb). Otherwise the n-th reading ``proposed`` for a
     place goes to the n-th occurrence of the word there.
     """
     on_line: dict[tuple, int] = {}
 
     def expected_of(risk) -> tuple[str | None, bool]:
         """``(expected reading, whether the caller named it)``; else a detector's."""
-        _, word, clitic = key = _place_key(risk)
+        _, word, clitic, tail = key = _place_key(risk)
         nth, on_line[key] = on_line.get(key, 0), on_line.get(key, 0) + 1
         if callable(expected):
             return expected(risk), True
-        if expected is not None and clitic + word in expected:
-            return expected[clitic + word], True
+        if expected is not None and clitic + word + tail in expected:
+            return expected[clitic + word + tail], True
+        if risk.expected is not None:
+            return risk.expected, False
         found = proposed.get(key, ())
         return (found[nth] if nth < len(found) else None), False
 
@@ -1520,12 +1627,13 @@ def _vet_caller_expected(text: str, options: Mapping) -> None:
     expected = options.get("expected")
     if expected is None:
         return
-    tables = ("readings", "language", "elisions", "clitics")
-    table, _, clitics = _audit_tables(**{k: options[k] for k in tables if k in options})
+    table, _, clitics, pronouns = _audit_tables(
+        **{k: options[k] for k in _TABLE_OPTIONS if k in options}
+    )
     if isinstance(expected, Mapping):
-        _checked_mapping(expected, table, clitics)
+        _checked_mapping(expected, table, clitics, pronouns)
     else:
-        risks = flag_risks(text, heteronyms=table, clitics=clitics)
+        risks = flag_risks(text, heteronyms=table, clitics=clitics, pronouns=pronouns)
         _expected_readings(risks, expected=expected, proposed={}, table=table)
 
 
@@ -1535,21 +1643,29 @@ GAP_ANCHORS = 2
 GAP_MARGIN_S = 0.15
 
 
-def _gap_located(text, audio, align_missing, *, asr_words, heard_at, elisions):
+def _gap_located(text, audio, align_missing, *, asr_words, heard_at, **splits):
     """A function ``(place) -> (timed words, index) | None`` for a text word ASR did not
     place: the text between the nearest words ASR did place on either side (those
     included, as context) is force-aligned in the audio between them, once per gap.
     None when ``align_missing`` is None, the alignment fails (e.g. a gap longer than
     the aligner takes), or it leaves the word untimed."""
-    tokens = [word for _, word, _ in _text_words(text, elisions=elisions)]
+    tokens = [word for _, word, _ in _text_words(text, **splits)]
     placed = sorted(k for k, v in heard_at.items() if v is not None and k is not None)
+    # a pronoun cut from its word has no audio of its own: it goes with that word
+    empty_tail = {
+        k
+        for k in placed
+        if tokens[k][0] in HYPHENS
+        and asr_words[heard_at[k]]["start"] == asr_words[heard_at[k]]["end"]
+    }
+    anchors = [k for k in placed if k not in empty_tail]
     cache: dict = {}
 
     def gap(place):
         # two placed words each side (a clitic placed by ASR has no length, and a
         # tight stretch makes the aligner squeeze), plus a margin of audio
-        before = [k for k in placed if k < place][-GAP_ANCHORS:]
-        after = [k for k in placed if k > place][:GAP_ANCHORS]
+        before = [k for k in anchors if k < place][-GAP_ANCHORS:]
+        after = [k for k in anchors if k > place][:GAP_ANCHORS]
         lo = before[0] if before else 0
         hi = after[-1] if after else len(tokens) - 1
         start = (
@@ -1558,6 +1674,8 @@ def _gap_located(text, audio, align_missing, *, asr_words, heard_at, elisions):
             else None
         )
         end = asr_words[heard_at[hi]]["end"] + GAP_MARGIN_S if after else None
+        while hi + 1 in empty_tail:  # the last word's audio holds its pronouns
+            hi += 1
         return lo, hi, start, end
 
     def located(place):
@@ -1595,6 +1713,7 @@ def audit(
     language: str = DFLT_LANGUAGE,
     elisions: Mapping[str, str] | None = None,
     clitics: Collection[str] | None = None,
+    pronouns: Collection[str] | None = None,
     expected: Mapping[str, str] | Callable[[object], "str | None"] | None = None,
     detectors: Iterable[Callable[[str], Iterable]] = (),
     emitter: Emitter | None = None,
@@ -1625,11 +1744,14 @@ def audit(
             ``ELISIONS[language]``): text and ASR words are split there to be aligned.
         clitics: The clitics a heteronym is still flagged after (default
             ``NOUN_CLITICS[language]``): "l'Est" is the risk ``Est``, clitic ``l'``.
+        pronouns: What follows a verb after a hyphen (default ``INVERSIONS[language]``):
+            "Est-ce" is the risk ``Est``, pronouns ``-ce``, expected a verb.
         expected: The reading each word should have: ``{word: reading}``, or
             ``risk -> reading`` to decide per occurrence (``risk.line``, ``risk.word``,
             ``risk.clitic``). A mapping names an elided form by its clitic
             (``{"est": "verb", "l'est": "noun"}``); ``"est"`` alone does not cover
-            "l'Est". Otherwise what a ``detectors`` entry found for that word on that
+            "l'Est" nor "est-ce". Otherwise "verb" for a word before a pronoun
+            (``pronouns``), else what a ``detectors`` entry found for that word on that
             line (e.g. :func:`voxy.speechtext.pos_detector`), else None (just report).
         detectors: ``text -> risks`` proposers of expected readings.
         emitter: The phoneme recogniser; default :func:`phoneme_emitter`.
@@ -1664,12 +1786,16 @@ def audit(
             a key typo is caught too). A detector's proposal naming no reading of its
             word is dropped instead, with a warning: that word is reported, not checked.
     """
-    table, elisions, clitics = _audit_tables(
-        readings=readings, language=language, elisions=elisions, clitics=clitics
+    table, elisions, clitics, pronouns = _audit_tables(
+        readings=readings,
+        language=language,
+        elisions=elisions,
+        clitics=clitics,
+        pronouns=pronouns,
     )
     if isinstance(expected, Mapping):
-        expected = _checked_mapping(expected, table, clitics)
-    risks = flag_risks(text, heteronyms=table, clitics=clitics)
+        expected = _checked_mapping(expected, table, clitics, pronouns)
+    risks = flag_risks(text, heteronyms=table, clitics=clitics, pronouns=pronouns)
     proposed = _proposed_readings(r for d in detectors for r in d(text))
     if scorer is None:
         options = dict(
@@ -1693,17 +1819,18 @@ def audit(
     wants = _expected_readings(  # before any ASR or scoring
         risks, expected=expected, proposed=proposed, table=table
     )
-    words = split_elisions(words_of(str(audio)), elisions=elisions)
-    heard_at = align_words(text, words, elisions=elisions)
+    splits = dict(elisions=elisions, pronouns=pronouns, whole=table)
+    words = split_elisions(words_of(str(audio)), **splits)
+    heard_at = align_words(text, words, **splits)
 
-    places = _risk_places(text, risks, elisions=elisions)
+    places = _risk_places(text, risks, **splits)
     gap_located = _gap_located(
         text,
         audio,
         align_missing,
         asr_words=words,
         heard_at=heard_at,
-        elisions=elisions,
+        **splits,
     )
     findings = []
     for risk, place, want in zip(risks, places, wants):
