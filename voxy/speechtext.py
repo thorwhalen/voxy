@@ -64,6 +64,49 @@ ELISIONS: dict[str, dict[str, str]] = {
 #: "n'est") only the verb fits, and flagging every "c'est" would swamp a French text.
 NOUN_CLITICS: dict[str, tuple[str, ...]] = {"fr": ("l'", "d'")}
 
+#: Pronouns that follow a verb after a hyphen, by language ("Est-ce", "a-t-il", "lis-le").
+#: Before one of them only the verb reading of a heteronym fits.
+INVERSIONS: dict[str, tuple[str, ...]] = {
+    "fr": (
+        *(
+            "-je",
+            "-tu",
+            "-il",
+            "-elle",
+            "-on",
+            "-ce",
+            "-nous",
+            "-vous",
+            "-ils",
+            "-elles",
+        ),
+        *("-t-il", "-t-elle", "-t-on", "-t-ils", "-t-elles"),
+        *("-moi", "-toi", "-le", "-la", "-les", "-lui", "-leur", "-y", "-en"),
+    ),
+}
+
+
+def split_pronouns(word: str, pronouns: Collection[str]) -> tuple[str, str]:
+    """``(rest, tail)`` of ``word`` when it ends with one or more of ``pronouns``
+    (written with their hyphen, lowercase), else ``(word, "")``.
+
+    >>> fr = INVERSIONS["fr"]
+    >>> [split_pronouns(w, fr) for w in ("Est-ce", "a-t-il", "dis-le-moi")]
+    [('Est', '-ce'), ('a', '-t-il'), ('dis', '-le-moi')]
+    >>> [split_pronouns(w, fr)[1] for w in ("là-bas", "Plus-que-parfait", "est")]
+    ['', '', '']
+    """
+    longest_first = sorted(pronouns, key=len, reverse=True)
+    rest = word
+    while True:
+        low = rest.casefold()
+        found = next(
+            (p for p in longest_first if low.endswith(p) and len(rest) > len(p)), None
+        )
+        if found is None:
+            return rest, word[len(rest) :]
+        rest = rest[: -len(found)]
+
 
 def split_clitic(word: str, clitics: Collection[str]) -> tuple[str, str]:
     """``(clitic, rest)`` of ``word`` when it starts with one of ``clitics`` (written
@@ -82,6 +125,8 @@ def split_clitic(word: str, clitics: Collection[str]) -> tuple[str, str]:
 
 
 _WORD = re.compile(r"[^\W\d_][\w'’-]*", re.UNICODE)
+#: The rest of the written word at a place inside it ("-ce" after "Est").
+_GLUED = re.compile(r"[\w'’-]*", re.UNICODE)
 _LEADING_WORD = re.compile(r"^(\s*[\"'“‘«(\[—–-]*\s*)([^\W\d_][\w'’-]*)", re.UNICODE)
 
 
@@ -120,6 +165,8 @@ class Risk:
     expected: str | None = None
     #: The clitic the word is elided onto, as written ("l'" of "l'Est"); ``word`` is "Est".
     clitic: str = ""
+    #: The pronouns that follow it after a hyphen, as written ("-ce" of "Est-ce").
+    pronouns: str = ""
 
 
 def _starts_sentence(previous_line: str | None) -> bool:
@@ -222,6 +269,7 @@ def flag_risks(
     heteronyms: Mapping[str, Iterable[str]] | Collection[str] = (),
     extra: Iterable[Callable[[str], Iterable[Risk]]] = (),
     clitics: Collection[str] = (),
+    pronouns: Collection[str] = INVERSIONS["fr"],
 ) -> list[Risk]:
     """Words of ``text`` a model may misread, in text order.
 
@@ -235,6 +283,13 @@ def flag_risks(
         clitics: Clitics a heteronym may be elided onto and still be flagged
             (e.g. :data:`NOUN_CLITICS`): "l'Est" is then the risk ``Est`` with
             ``clitic="l'"``.
+        pronouns: What follows a verb after a hyphen (:data:`INVERSIONS`): "Est-ce" is
+            then the risk ``Est`` with ``pronouns="-ce"`` and the ``expected`` reading
+            "verb". A word whose readings are given and hold no "verb" is left whole.
+
+    >>> [r] = flag_risks("Est-ce vous ?", heteronyms={"est": ("verb", "noun")})
+    >>> r.word, r.pronouns, r.expected
+    ('Est', '-ce', 'verb')
 
     A heteronym that is capitalised at a line start where no sentence begins is flagged
     with ``line_initial_capital=True``: that is where the capital trigger bites.
@@ -250,8 +305,15 @@ def flag_risks(
         lead = _LEADING_WORD.match(line)
         for match in _WORD.finditer(line):
             clitic, word = split_clitic(match.group(0), clitics)
+            tail, expected = "", None
             if word.casefold() not in table:
-                continue
+                word, tail = split_pronouns(word, pronouns)
+                readings = table.get(word.casefold())
+                if not tail or readings is None:
+                    continue
+                if readings and _VERB_READING not in readings:
+                    continue  # not a verb: a compound, not an inversion
+                expected = _VERB_READING if readings else None
             first = bool(lead) and match.start() == lead.start(2)
             capital_trigger = (
                 first and match.group(0)[0].isupper() and not _starts_sentence(previous)
@@ -262,10 +324,14 @@ def flag_risks(
                     word,
                     "a capital at the start of a verse line that does not start a sentence"
                     if capital_trigger
+                    else f"a word with more than one reading; before {tail!r} only the verb fits"
+                    if tail
                     else "a word with more than one reading",
                     table[word.casefold()],
                     capital_trigger,
+                    expected=expected,
                     clitic=clitic,
+                    pronouns=tail,
                 )
             )
         previous = line if line.strip() else None
@@ -300,6 +366,8 @@ FRENCH_READING_NAMES: Mapping[str, str] = {
     "SCONJ": "conjunction",
     "INTJ": "interjection",
 }
+#: The reading a word has before a pronoun of :data:`INVERSIONS`.
+_VERB_READING = FRENCH_READING_NAMES["VERB"]
 
 
 def _reading_names(*tags: str) -> dict[str, str]:
@@ -398,6 +466,7 @@ def pos_detector(
     *,
     tagger: Tagger | None = None,
     clitics: Collection[str] = tuple(ELISIONS["fr"]),
+    pronouns: Collection[str] = INVERSIONS["fr"],
 ) -> Callable[[str], list[Risk]]:
     """A :func:`flag_risks` ``extra`` detector: heteronyms whose part of speech picks the reading.
 
@@ -412,6 +481,8 @@ def pos_detector(
         clitics: Elision clitics (straight apostrophe, lowercase): a risk right after
             one of them ("l'" then "Est") gets it as its ``clitic``; an opening quote
             does not count.
+        pronouns: As for :func:`flag_risks`: before one of them ("Est" of "Est-ce") the
+            verb reading is expected, whatever the tag.
 
     >>> fake = lambda text: [(0, "Il", "PRON"), (3, "est", "AUX"), (7, "parti", "VERB")]
     >>> [(r.word, r.expected) for r in pos_detector(tagger=fake)("Il est parti")]
@@ -440,17 +511,24 @@ def pos_detector(
             by_tag = table.get(token.casefold())
             if not by_tag:
                 continue
-            reading = by_tag.get(pos)
+            glued = _GLUED.match(text, offset + len(token)).group()
+            tail = split_pronouns(token + glued, pronouns)
+            tail = tail[1] if tail[0] == token else ""
+            if tail and _VERB_READING in by_tag.values():
+                reading, why = _VERB_READING, f"before {tail!r} only the verb fits"
+            elif reading := by_tag.get(pos):
+                why = f"tagged {pos}: its part of speech picks the reading"
+            else:
+                why = f"tagged {pos}, which picks no known reading"
             risks.append(
                 Risk(
                     text.count("\n", 0, offset) + 1,
                     token,
-                    f"tagged {pos}: its part of speech picks the reading"
-                    if reading
-                    else f"tagged {pos}, which picks no known reading",
+                    why,
                     tuple(dict.fromkeys(by_tag.values())),
                     expected=reading,
                     clitic=clitic,
+                    pronouns=tail,
                 )
             )
         return risks
@@ -505,6 +583,36 @@ def elided_words(line: str, clitics: Collection[str]) -> list[tuple[str, str]]:
     return out
 
 
+def _word_places(
+    line: str, clitics: Collection[str], pronouns: Collection[str]
+) -> list[tuple[int, str, str, str]]:
+    """``(place, word, clitic, pronouns)`` of each word of ``line``; a word followed by
+    pronouns ("Est-ce") is listed whole and without them, at the same place."""
+    out = []
+    for i, (word, clitic) in enumerate(elided_words(line, clitics)):
+        out.append((i, word, clitic, ""))
+        rest, tail = split_pronouns(word, pronouns)
+        if tail:
+            out.append((i, rest, clitic, tail))
+    return out
+
+
+def _runs(line: str, asked: str) -> list[int]:
+    """Where ``asked``, several words or a number, stands on ``line`` as whole words and
+    whole numbers (case, apostrophes and the width of spaces aside).
+
+    >>> _runs("Jean  Petit, né en 1802, 11 802 pas", "jean petit"), _runs("1802, 1,802", "802")
+    ([0], [])
+    """
+    if not re.search(r"\s|\d", asked) or not re.search(r"\w", asked):
+        return []
+    body = r"\s+".join(re.escape(part) for part in asked.replace("’", "'").split())
+    whole = rf"(?<![\w-])(?<!\d[.,]){body}(?![\w-])(?![.,]\d)"
+    return [
+        m.start() for m in re.finditer(whole, line.replace("’", "'"), re.IGNORECASE)
+    ]
+
+
 def _same_clitic(a: str, b: str) -> bool:
     return a.replace("’", "'").casefold() == b.replace("’", "'").casefold()
 
@@ -512,18 +620,21 @@ def _same_clitic(a: str, b: str) -> bool:
 def _proposed_risk(
     item,
     lines: list[str],
-    used: set[tuple[int, int]],
+    used: set[tuple[int, int | str]],
     *,
     clitics: Collection[str] = (),
+    pronouns: Collection[str] = (),
 ) -> Risk | None:
-    """``item`` as a :class:`Risk` if it names a word really on its line, else ``None``.
+    """``item`` as a :class:`Risk` if it names a word really on its line, or a run of
+    words or a number there, else ``None``.
 
     A word elided onto one of ``clitics`` ("l'Est") is the risk ``Est`` with that
     ``clitic``. The model may write it elided or bare: a bare word takes the place whose
     spelling (case included) fits, the plain word before an elided one; the n-th
     proposal of a word takes the n-th place (``used`` holds those taken), so a bare
     word that fits several elided places equally ("c'est", "l'est") takes the first:
-    write it elided to say which.
+    write it elided to say which. A bare word also fits before ``pronouns`` ("est" in
+    "Est-ce"); the hyphenated word written whole stays whole.
     """
     if not isinstance(item, dict):
         return None
@@ -535,23 +646,28 @@ def _proposed_risk(
     bare = word.rstrip(".")  # "Dr." is the word "Dr"
     asked_clitic, asked = split_clitic(bare, clitics)
     places = [
-        (i, token)
-        for i, token in enumerate(elided_words(lines[line - 1], clitics))
-        if (line, i) not in used
-        and token[0].casefold() == asked.casefold()
-        and (not asked_clitic or _same_clitic(token[1], asked_clitic))
+        place
+        for place in _word_places(lines[line - 1], clitics, pronouns)
+        if (line, place[0]) not in used
+        and place[1].casefold() == asked.casefold()
+        and (not asked_clitic or _same_clitic(place[2], asked_clitic))
     ]
-    clitic = ""
+    clitic = tail = ""
     if places:
 
         def fit(place):  # the spelling fits (case included), then the plain word first
-            _, (spelled, elided) = place
-            return spelled != asked, elided != ""
+            _, spelled, elided, followed = place
+            return spelled != asked, bool(elided or followed)
 
         places.sort(key=fit)  # stable: ties go in text order
-        (i, (_, clitic)) = places[0]
+        i, _, clitic, tail = places[0]
         used.add((line, i))
         word = asked if asked_clitic else word
+    elif runs := _runs(lines[line - 1], bare):
+        taken = next((at for at in runs if (line, f"run {at}") not in used), None)
+        if taken is None:
+            return None
+        used.add((line, f"run {taken}"))
     else:  # "d'ici" holds "ici" (an apostrophe that is not one of the clitics)
         parts = {
             part.casefold()
@@ -574,6 +690,7 @@ def _proposed_risk(
         if isinstance(expected, str) and expected in readings
         else None,
         clitic=clitic,
+        pronouns=tail,
     )
 
 
@@ -583,10 +700,12 @@ def llm_detector(
     language: str = "French",
     prompt: str = LLM_RISK_PROMPT,
     clitics: Collection[str] = tuple(ELISIONS["fr"]),
+    pronouns: Collection[str] = INVERSIONS["fr"],
 ) -> Callable[[str], list[Risk]]:
     """A :func:`flag_risks` ``extra`` detector that asks a language model for risky words.
 
-    The model's proposals are kept only when the word is really on the line it names,
+    The model's proposals are kept only when the word (or the run of words, such as a
+    full name, or the number in digits) is really on the line it names,
     and an ``expected`` reading only when it is one of the proposed ``readings``; a
     reply that is not a JSON list proposes nothing.
 
@@ -602,6 +721,7 @@ def llm_detector(
         clitics: The clitics a word is elided onto in ``language`` (as ``pos_detector``); a proposal for
             "l'Est" (or for "Est", when the line only has it elided) carries the
             ``clitic``, as :func:`flag_risks` gives it.
+        pronouns: Likewise, the pronouns of ``language`` that follow a verb after a hyphen.
 
     >>> fake = lambda prompt: '[{"line": 1, "word": "est", "readings": ["verb", "noun"], "expected": "verb"}]'
     >>> [(r.line, r.word, r.expected) for r in llm_detector(chat=fake)("Il est parti")]
@@ -626,9 +746,9 @@ def llm_detector(
         reply = chat(template.substitute(language=language, text=numbered))
         if not isinstance(reply, str):  # a streaming chat yields chunks
             reply = "".join(reply)
-        used: set[tuple[int, int]] = set()
+        used: set[tuple[int, int | str]] = set()
         risks = (
-            _proposed_risk(item, lines, used, clitics=clitics)
+            _proposed_risk(item, lines, used, clitics=clitics, pronouns=pronouns)
             for item in _json_list(reply)
         )
         return [r for r in risks if r is not None]

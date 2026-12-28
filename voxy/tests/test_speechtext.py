@@ -208,3 +208,63 @@ def test_llm_detector_places_a_bare_word_by_case_apostrophe_and_occurrence():
     assert detect("C'est le vent de l'est", "l'est") == [("est", "l'")]  # elided: that place
     assert detect("l'Est et d'Est", "Est", "Est") == [("Est", "l'"), ("Est", "d'")]
 
+
+# pronouns after a hyphen ---------------------------------------------------------
+
+
+def test_flag_risks_reads_a_verb_before_its_pronoun():
+    from voxy.pronounce import heteronym_readings
+
+    table = heteronym_readings("fr")
+
+    def flagged(text, **options):
+        risks = flag_risks(text, heteronyms=table, **options)
+        return [(r.word, r.pronouns, r.expected) for r in risks]
+
+    assert flagged("Est-ce vous ?") == [("Est", "-ce", "verb")]
+    assert flagged("Où est-il, et lis-le-moi") == [("est", "-il", "verb"), ("lis", "-le-moi", "verb")]
+    # the plain word is as before, and a compound is not an inversion
+    assert flagged("Il est là") == [("est", "", None)]
+    assert flagged("Plus-que-parfait, là-bas, sud-est, est-ouest, fils-en") == []
+    assert flagged("Est-ce vous ?", pronouns=()) == []
+    [risk] = flag_risks("Il dort\nEst-ce loin", heteronyms=table)
+    assert risk.line_initial_capital and risk.line == 2
+    # readings not given: flagged, with no name to expect
+    [risk] = flag_risks("Est-ce loin", heteronyms={"est"})
+    assert (risk.word, risk.expected) == ("Est", None)
+
+
+def test_pos_detector_expects_the_verb_before_a_pronoun_whatever_the_tag():
+    from voxy.speechtext import pos_detector
+
+    tags = [(0, "Est", "X"), (3, "-ce", "PRON"), (7, "l'", "DET"), (9, "est", "NOUN"), (13, "?", "PUNCT")]
+    risks = pos_detector(tagger=lambda text: tags)("Est-ce l'est ?")
+    assert [(r.word, r.pronouns, r.expected) for r in risks] == [("Est", "-ce", "verb"), ("est", "", "noun")]
+
+
+def _proposals(text, *words):
+    import json
+
+    from voxy.speechtext import llm_detector
+
+    items = [{"line": 1, "word": w, "readings": ["verb", "noun"], "expected": "verb"} for w in words]
+    return [(r.word, r.pronouns) for r in llm_detector(chat=lambda _: json.dumps(items))(text)]
+
+
+def test_llm_detector_keeps_a_word_before_its_pronoun():
+    assert _proposals("Est-ce vous ?", "Est") == [("Est", "-ce")]
+    assert _proposals("Est-ce qu'il est là ?", "Est", "est") == [("Est", "-ce"), ("est", "")]
+    assert _proposals("Est-ce qu'il est là ?", "est", "Est") == [("est", ""), ("Est", "-ce")]
+    # written whole, it stays whole: a compound is not taken apart
+    assert _proposals("Un rendez-vous", "rendez-vous") == [("rendez-vous", "")]
+    assert _proposals("Il va là-bas", "bas") == []
+
+
+def test_llm_detector_keeps_names_of_several_words_and_numbers():
+    text = "En 1802, Marie  Dupont-Leroy paya 11 450 francs et 3,75 sous au 24bis."
+    for word in ("1802", "Marie Dupont-Leroy", "11 450", "3,75"):
+        assert _proposals(text, word) == [(word, "")], word
+    for word in ("802", "Marie Dupont", "Marie Durand", "75", "24", "1 450", " ", "?!"):
+        assert _proposals(text, word) == [], word
+    # one place, one risk
+    assert _proposals("Jean Petit et Jean Petit", *["Jean Petit"] * 3) == [("Jean Petit", "")] * 2

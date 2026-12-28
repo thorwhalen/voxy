@@ -915,3 +915,56 @@ def test_align_words_ignores_a_heard_word_with_no_times():
 
     heard = [{"text": " so"}, {"text": " so", "start": 0.0, "end": 0.3}, {"text": " yes", "start": 0.3, "end": 0.6}]
     assert align_words("so yes", heard) == {0: 1, 1: 2}
+
+
+# a verb before its pronoun -------------------------------------------------------
+
+
+@pytest.mark.parametrize("said", [
+    [" Est", "-ce", " vous", " à", " l", "'est?"],  # Whisper's cut: before the hyphen
+    [" Est-ce", " vous", " à", " l'est?"],
+])
+def test_audit_checks_the_verb_of_an_inversion_where_it_was_said(said):
+    words = [{"start": float(i), "end": i + 0.3, "text": w} for i, w in enumerate(said)]
+
+    def emitter(audio, start, end):  # everything is said as the noun
+        return log_probs_from_path(_ids(["a", "ɛ", "ɛ", "s", "s", "t", "t", "a"]), vocab_size=len(VOCAB)), VOCAB
+
+    first, second = audit("Est-ce vous à l'est ?", "take.wav", readings={"est": READINGS}, scoring="spot",
+                          context=0, emitter=emitter, words_of=lambda audio: words)
+    assert (first.risk.word, first.risk.pronouns, first.expected) == ("Est", "-ce", "verb")
+    assert first.verdict.start == 0.0 and first.ok is False  # misread, with no detector to say so
+    assert second.risk.clitic == "l'" and second.verdict.start == float(len(said) - 1)
+
+
+def test_audit_keeps_an_inversion_and_the_plain_word_apart():
+    from voxy.speechtext import Risk
+
+    text = "Est-ce que l'aube est là"
+    words = [{"start": float(i), "end": i + 0.3, "text": w}
+             for i, w in enumerate([" Est", "-ce", " que", " l", "'aube", " est", " là"])]
+    detector = lambda text: [Risk(1, "est", "x", expected="noun")]  # noqa: E731
+
+    def run(**options):
+        found = audit(text, "take.wav", readings={"est": READINGS}, scoring="spot", context=0,
+                      emitter=lambda *a: (log_probs_from_path([4], vocab_size=len(VOCAB)), VOCAB),
+                      words_of=lambda audio: words, **options)
+        return [(f.risk.pronouns, f.expected, f.verdict.start) for f in found]
+
+    assert run() == [("-ce", "verb", 0.0), ("", None, 5.0)]
+    assert run(detectors=[detector]) == [("-ce", "verb", 0.0), ("", "noun", 5.0)]
+    assert run(expected={"est": "noun"}) == [("-ce", "verb", 0.0), ("", "noun", 5.0)]
+    assert run(expected={"Est-ce": "noun"}) == [("-ce", "noun", 0.0), ("", None, 5.0)]
+    assert run(pronouns=()) == [("", None, 5.0)]
+
+
+def test_words_split_before_each_pronoun_as_whisper_cuts_them():
+    from voxy.pronounce import split_elisions, spoken_context
+    from voxy.speechtext import INVERSIONS
+
+    words = [{"text": " A-t-il,", "start": 0, "end": 1}, {"text": " là-bas", "start": 1, "end": 2}]
+    assert [(w["text"], w["start"], w["end"]) for w in split_elisions(words, pronouns=INVERSIONS["fr"])] == [
+        (" A", 0, 1), ("-t", 1, 1), ("-il,", 1, 1), (" là-bas", 1, 2)]
+    # the neighbours of the flagged word are spoken as one written word
+    assert spoken_context([{"text": "-ce"}, {"text": " vous"}]) == ("ce vous", "")
+    assert spoken_context([{"text": " a"}, {"text": "-t"}, {"text": "-il"}, {"text": " -5"}]) == ("a-t-il -5", "")
