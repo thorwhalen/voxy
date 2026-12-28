@@ -13,7 +13,10 @@ from voxy.wavutil import (
     _ffmpeg_path,
     _adts_seconds,
     _media_seconds,
+    _mp3_frame,
+    _mp3_seconds,
     _run_ffmpeg,
+    ffmpeg_decode,
     ffmpeg_encode,
     pcm_to_float,
     read_wav,
@@ -250,6 +253,94 @@ def test_a_damaged_adts_stream_is_not_walked_to_a_wrong_duration(tmp_path):
         path.write_bytes(data)
         counted = _adts_seconds(path)
         assert counted[0] and counted[1] == (seconds and pytest.approx(seconds))
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+@pytest.mark.parametrize("sample_rate, channels", [(44_100, 2), (22_050, 1), (8_000, 1)])
+@pytest.mark.parametrize("header", [True, False])
+def test_the_duration_of_a_variable_rate_mp3(tmp_path, header, sample_rate, channels):
+    """Silence then noise: a guess from the first frames' bitrate is far off (#168)."""
+    noise = np.random.default_rng(0).uniform(-0.5, 0.5, 2 * sample_rate)
+    samples = np.concatenate([np.zeros(3 * sample_rate), noise]).astype(np.float32)
+    path = tmp_path / "speech.mp3"
+    cmd = [_ffmpeg_path(None), "-loglevel", "error", "-i", "pipe:0", "-ac", str(channels),
+           "-c:a", "libmp3lame", "-q:a", "4", "-write_xing", str(int(header)), str(path)]
+    _run_ffmpeg(cmd, write_wav(samples, sample_rate), "encode")
+    assert _mp3_seconds(path)[0] is not header
+    # with no header, the encoder's padding (up to three frames) counts as audio
+    slack = 0.01 if header else 3 * 1152 / sample_rate
+    assert _media_seconds(path) == pytest.approx(5.0, abs=slack)
+    if not header:
+        decoded, rate = ffmpeg_decode(path.read_bytes())
+        assert _media_seconds(path) == pytest.approx(len(decoded) / rate, abs=0.001)
+
+
+def test_mp3_frames_are_counted_by_their_headers(tmp_path):
+    def frame(second, third, length):
+        return bytes([0xFF, second, third, 0xC4]) + b"\x00" * (length - 4)
+
+    v1 = frame(0xFB, 0x90, 417)  # MPEG 1, 128 kbit/s, 44.1 kHz
+    padded = frame(0xFB, 0x92, 418)
+    louder = frame(0xFB, 0xE0, 1044)  # 320 kbit/s
+    v2 = frame(0xF3, 0x80, 208)  # MPEG 2, 64 kbit/s, 22.05 kHz
+    v25 = frame(0xE3, 0x48, 288)  # MPEG 2.5, 32 kbit/s, 8 kHz
+    id3 = b"ID3\x04\x00\x00\x00\x00\x00\x05" + b"\x00" * 5
+    end = b"TAG" + b"\x00" * 125
+    ape = b"APETAGEX" + struct.pack("<IIII8x", 2000, 40, 1, 0xA0000000) + b"\x01" * 40
+    path = tmp_path / "x.mp3"
+    for data, seconds in [
+        (v1 * 10, 10 * 1152 / 44100),
+        (id3 + v1 + padded + louder + end, 3 * 1152 / 44100),
+        (v2 * 10, 10 * 576 / 22050),
+        (v25 * 10, 10 * 576 / 8000),
+        (v1 * 10 + b"junk" * 10, None),  # damaged: not walked to a wrong duration
+        (v1 * 10 + end + v1, None),  # a tag that does not close the file
+        # cut in its last frame, zeros after it, an APE tag with or without an ID3v1 one
+        (v1 * 9 + v1[:100], 10 * 1152 / 44100),
+        (v1 * 10 + b"\x00" * 100_000, 10 * 1152 / 44100),
+        (v1 * 10 + b"\x00" * 100_000 + b"x", None),
+        (v1 * 10 + ape, 10 * 1152 / 44100),
+        (v1 * 10 + ape + end, 10 * 1152 / 44100),
+        (v1 * 10 + ape + v1, None),
+        # a tag of 200 bytes (its size in 7-bit groups), with a footer
+        (b"ID3\x04\x00\x10\x00\x00\x01\x48" + b"\x01" * 210 + v1 * 10, 10 * 1152 / 44100),
+    ]:
+        path.write_bytes(data)
+        counted = _mp3_seconds(path)
+        assert counted[0] and counted[1] == (seconds and pytest.approx(seconds))
+    aac = bytes([0xFF, 0xF1, 0x60, 0x40, 0x01, 0x00, 0xFC, 0])
+    for other in (b"", b"RIFF" * 20, aac * 10):
+        path.write_bytes(other)
+        assert _mp3_seconds(path) == (False, None)
+    for at, mark, states in [
+        (36, b"Xing\x00\x00\x00\x01", True),
+        (38, b"Xing\x00\x00\x00\x0f", True),  # after a checksum
+        (21, b"Info\x00\x00\x00\x01", True),
+        (36, b"VBRI", True),
+        (36, b"Xing\x00\x00\x00\x02", False),  # a mark that gives no count
+    ]:
+        path.write_bytes(v1[:at] + mark + v1[at + len(mark) :] + v1 * 10)
+        assert _mp3_seconds(path)[0] is not states, (at, mark)
+
+
+def test_every_mp3_header_gives_the_length_the_standard_says():
+    kbps = {  # layer III, by version bits
+        3: "32 40 48 56 64 80 96 112 128 160 192 224 256 320",
+        2: "8 16 24 32 40 48 56 64 80 96 112 128 144 160",
+    }
+    rates = {3: (44100, 48000, 32000), 2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}
+    for second in range(256):
+        version, layer = second >> 3 & 3, second >> 1 & 3
+        for third in range(256):
+            got = _mp3_frame(bytes([0xFF, second, third, 0]))
+            bitrate, rate = third >> 4, third >> 2 & 3
+            if second < 0xE0 or version == 1 or layer != 1 or bitrate in (0, 15) or rate == 3:
+                assert got is None
+                continue
+            hz = rates[version][rate]
+            bits = 1000 * int(kbps[version or 2].split()[bitrate - 1])
+            samples = 1152 if version == 3 else 576
+            assert got == (samples * bits // (8 * hz) + (third >> 1 & 1), samples / hz)
 
 
 @pytest.mark.parametrize("rate", [8000, 16000, 24000, 44100])
