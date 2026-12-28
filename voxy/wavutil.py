@@ -409,14 +409,48 @@ def _mp3_frame(head: bytes) -> tuple[int, float] | None:
 
 def _states_its_length(frame: bytes) -> bool:
     """Whether an mp3's first frame is the header that says how long the file is."""
-    return any(tag in frame for tag in (b"Xing", b"Info", b"VBRI"))
+    for mark in (b"Xing", b"Info"):
+        at = frame.find(mark)
+        if at != -1:  # then flags, whose lowest bit says a count of frames follows
+            return len(frame) > at + 7 and bool(frame[at + 7] & 0x01)
+    return b"VBRI" in frame
 
 
-def _counted_seconds(path, frame: _FrameReader) -> tuple[bool, float | None]:
+def _adts_ends(f, position: int, size: int) -> bool:
+    """Whether raw AAC may end at ``position``: only a partial header or a closing ID3v1
+    tag may trail the last frame. A last frame longer than the file is truncated, or its
+    stated length is damaged."""
+    f.seek(position)
+    rest = size - position
+    return 0 <= rest < 7 or (rest == 128 and f.read(3) == b"TAG")
+
+
+def _mp3_ends(f, position: int, size: int) -> bool:
+    """Whether an mp3 may end at ``position``: tags or zeros may trail the last frame. One
+    longer than the file was cut short; its length is no guess (its header gives it, at
+    most some 1400 bytes), so it is the last."""
+    f.seek(position)
+    head = f.read(32)
+    if head[:8] == b"APETAGEX":  # its size counts all but this header
+        position += 32 + int.from_bytes(head[12:16], "little")
+        f.seek(position)
+        head = f.read(32)
+    rest = size - position
+    if rest < 7 or (rest == 128 and head[:3] == b"TAG"):
+        return True
+    if any(head):
+        return False
+    return not any(any(chunk) for chunk in iter(lambda: f.read(1 << 16), b""))
+
+
+def _counted_seconds(
+    path, frame: _FrameReader, ends: Callable[..., bool]
+) -> tuple[bool, float | None]:
     """``(does the file start with such a frame, its duration)``, by walking the frames.
 
-    Nothing is decoded. The duration is ``None`` when the walk stops before the end (a
-    damaged stream). ID3v2 tags before the audio are skipped.
+    Nothing is decoded. The duration is ``None`` when the walk stops where the audio does
+    not end (``ends(file, position, size)``): a damaged stream. ID3v2 tags before the
+    audio are skipped.
     """
     with open(path, "rb") as f:
         size = f.seek(0, os.SEEK_END)
@@ -430,13 +464,9 @@ def _counted_seconds(path, frame: _FrameReader) -> tuple[bool, float | None]:
                 break
             position += found[0]
             seconds += found[1]
-    if position == start:
-        return False, None
-    # only a partial header or a closing ID3v1 tag may trail the last frame; a negative
-    # rest is a frame longer than the file (truncated, or a damaged length)
-    rest = size - position
-    complete = 0 <= rest < 7 or (rest == 128 and head[:3] == b"TAG")
-    return True, seconds if complete else None
+        if position == start:
+            return False, None
+        return True, seconds if ends(f, position, size) else None
 
 
 def _after_id3v2(f) -> int:
@@ -455,21 +485,22 @@ def _after_id3v2(f) -> int:
 
 def _adts_seconds(path) -> tuple[bool, float | None]:
     """``(is it raw ADTS AAC, its duration)`` (:func:`_counted_seconds`)."""
-    return _counted_seconds(path, _adts_frame)
+    return _counted_seconds(path, _adts_frame, _adts_ends)
 
 
 def _mp3_seconds(path) -> tuple[bool, float | None]:
     """``(is it an mp3 that does not say how long it is, its duration)``.
 
     An mp3 written to a file has a first frame (Xing, Info or VBRI) with its length;
-    one written to a pipe or cut from another has none (:func:`_counted_seconds`).
+    one written to a pipe, or cut from another between two frames, has none
+    (:func:`_counted_seconds`). One cut inside a frame is not recognised.
     """
     with open(path, "rb") as f:
         f.seek(_after_id3v2(f))
         first = f.read(_MP3_HEADER_BYTES)
     if _mp3_frame(first) is None or _states_its_length(first):
         return False, None
-    return _counted_seconds(path, _mp3_frame)
+    return _counted_seconds(path, _mp3_frame, _mp3_ends)
 
 
 def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
