@@ -13,7 +13,9 @@ from voxy.wavutil import (
     _ffmpeg_path,
     _adts_seconds,
     _media_seconds,
+    _mp3_seconds,
     _run_ffmpeg,
+    ffmpeg_decode,
     ffmpeg_encode,
     pcm_to_float,
     read_wav,
@@ -250,6 +252,56 @@ def test_a_damaged_adts_stream_is_not_walked_to_a_wrong_duration(tmp_path):
         path.write_bytes(data)
         counted = _adts_seconds(path)
         assert counted[0] and counted[1] == (seconds and pytest.approx(seconds))
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+@pytest.mark.parametrize("sample_rate, channels", [(44_100, 2), (22_050, 1), (8_000, 1)])
+@pytest.mark.parametrize("header", [True, False])
+def test_the_duration_of_a_variable_rate_mp3(tmp_path, header, sample_rate, channels):
+    """Silence then noise: a guess from the first frames' bitrate is far off (#168)."""
+    noise = np.random.default_rng(0).uniform(-0.5, 0.5, 2 * sample_rate)
+    samples = np.concatenate([np.zeros(3 * sample_rate), noise]).astype(np.float32)
+    path = tmp_path / "speech.mp3"
+    cmd = [_ffmpeg_path(None), "-loglevel", "error", "-i", "pipe:0", "-ac", str(channels),
+           "-c:a", "libmp3lame", "-q:a", "4", "-write_xing", str(int(header)), str(path)]
+    _run_ffmpeg(cmd, write_wav(samples, sample_rate), "encode")
+    assert _mp3_seconds(path)[0] is not header
+    # with no header, the encoder's padding (up to three frames) counts as audio
+    slack = 0.01 if header else 3 * 1152 / sample_rate
+    assert _media_seconds(path) == pytest.approx(5.0, abs=slack)
+    if not header:
+        decoded, rate = ffmpeg_decode(path.read_bytes())
+        assert _media_seconds(path) == pytest.approx(len(decoded) / rate, abs=0.001)
+
+
+def test_mp3_frames_are_counted_by_their_headers(tmp_path):
+    def frame(second, third, length):
+        return bytes([0xFF, second, third, 0xC4]) + b"\x00" * (length - 4)
+
+    v1 = frame(0xFB, 0x90, 417)  # MPEG 1, 128 kbit/s, 44.1 kHz
+    padded = frame(0xFB, 0x92, 418)
+    louder = frame(0xFB, 0xE0, 1044)  # 320 kbit/s
+    v2 = frame(0xF3, 0x80, 208)  # MPEG 2, 64 kbit/s, 22.05 kHz
+    v25 = frame(0xE3, 0x48, 288)  # MPEG 2.5, 32 kbit/s, 8 kHz
+    id3 = b"ID3\x04\x00\x00\x00\x00\x00\x05" + b"\x00" * 5
+    end = b"TAG" + b"\x00" * 125
+    path = tmp_path / "x.mp3"
+    for data, seconds in [
+        (v1 * 10, 10 * 1152 / 44100),
+        (id3 + v1 + padded + louder + end, 3 * 1152 / 44100),
+        (v2 * 10, 10 * 576 / 22050),
+        (v25 * 10, 10 * 576 / 8000),
+        (v1 * 10 + b"junk" * 10, None),  # damaged: not walked to a wrong duration
+        (v1 * 10 + v1[:100], None),
+    ]:
+        path.write_bytes(data)
+        counted = _mp3_seconds(path)
+        assert counted[0] and counted[1] == (seconds and pytest.approx(seconds))
+    aac = bytes([0xFF, 0xF1, 0x60, 0x40, 0x01, 0x00, 0xFC, 0])
+    stated = v1[:36] + b"Xing" + v1[40:]
+    for other in (b"", b"RIFF" * 20, aac * 10, stated + v1 * 10):
+        path.write_bytes(other)
+        assert _mp3_seconds(path) == (False, None)
 
 
 @pytest.mark.parametrize("rate", [8000, 16000, 24000, 44100])
