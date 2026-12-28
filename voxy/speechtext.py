@@ -316,9 +316,9 @@ def flag_risks(
             word, tail = split_pronouns(word, pronouns, whole=table)
             if (readings := table.get(word.casefold())) is None:
                 continue
-            if tail and readings and _VERB_READING not in readings:
+            if tail and readings and VERB_READING not in readings:
                 continue
-            expected = _VERB_READING if tail and readings else None
+            expected = VERB_READING if tail and readings else None
             first = bool(lead) and match.start() == lead.start(2)
             capital_trigger = (
                 first and match.group(0)[0].isupper() and not _starts_sentence(previous)
@@ -372,7 +372,7 @@ FRENCH_READING_NAMES: Mapping[str, str] = {
     "INTJ": "interjection",
 }
 #: The reading a word has before a pronoun of :data:`INVERSIONS`.
-_VERB_READING = FRENCH_READING_NAMES["VERB"]
+VERB_READING = FRENCH_READING_NAMES["VERB"]
 
 
 def _reading_names(*tags: str) -> dict[str, str]:
@@ -519,8 +519,8 @@ def pos_detector(
             glued = _GLUED.match(text, offset + len(token)).group()
             tail = split_pronouns(token + glued, pronouns)
             tail = tail[1] if tail[0] == token else ""
-            if tail and _VERB_READING in by_tag.values():
-                reading, why = _VERB_READING, f"before {tail!r} only the verb fits"
+            if tail and VERB_READING in by_tag.values():
+                reading, why = VERB_READING, f"before {tail!r} only the verb fits"
             elif reading := by_tag.get(pos):
                 why = f"tagged {pos}: its part of speech picks the reading"
             else:

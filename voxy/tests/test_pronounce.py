@@ -1043,3 +1043,40 @@ def test_audit_verifier_knows_an_inversion_by_its_place():
     assert (found.risk.line, found.risk.pronouns, found.expected) == (2, "-ce", "noun")
     with pytest.raises(ValueError, match="est-ce"):
         audit_verifier(["Est-ce là"], expected={"est-ce": "noun"}, pronouns=(), **options)
+
+
+def test_a_piece_of_a_compound_is_not_the_plain_word():
+    from voxy.splice import find_phrase
+
+    said = _heard((" Le", 0.0, 0.4), (" sud", 1.0, 1.4), ("-est", 2.0, 2.4), (" est", 3.0, 3.4), (" froid", 4.0, 4.4))
+    assert word_spans(said, "est") == [(3.0, 3.4)]
+    assert _spot("Le sud-est est froid", said) == [("est", "", None, 3.0)]
+    misheard = [w if w["start"] != 3.0 else {**w, "text": " et"} for w in said]
+    assert _spot("Le sud-est est froid", misheard) == [("est", "", None, None)]
+    bas = _heard((" là", 0.0, 0.4), ("-bas", 0.4, 0.8), (" un", 1.0, 1.2), (" bas", 1.2, 1.5))
+    assert find_phrase(bas, "bas")[:2] == (3, 3)
+
+
+def test_a_dash_before_a_reply_is_not_a_hyphen():
+    from voxy.pronounce import split_elisions
+    from voxy.speechtext import INVERSIONS
+
+    for said in ([" -", " Ce", " soir"], [" oui-", " il", " est"], ["-", "Ce"]):
+        words = _heard(*((t, i, i + 0.5) for i, t in enumerate(said)))
+        assert [w["text"] for w in split_elisions(words, pronouns=INVERSIONS["fr"])] == said
+
+
+def test_an_inversion_beside_words_with_no_time_or_the_same_time():
+    untimed = [*_heard((" Dit-il", 0.0, 0.5)), {"text": " euh"}, *_heard((" est", 0.45, 0.7), (" là", 0.7, 1.2))]
+    assert _spot("Dit-il est là", untimed) == [("est", "", None, 0.45)]
+    together = _heard((" Dit-il", 0.0, 0.5), (" est", 0.0, 0.7), (" là", 0.7, 1.2))
+    assert _spot("Dit-il est là", together) == [("est", "", None, 0.0)]
+
+
+def test_a_mapping_cannot_name_an_inversion_that_is_never_flagged():
+    table = {"convient": {"convenir": "ɛ", "convier": "ɛst"}}
+    said = _heard((" Convient", 0.0, 0.3), ("-il", 0.3, 0.4), (" ici", 0.5, 0.8), (" il", 0.8, 0.9), (" convient", 1.0, 1.4))
+    with pytest.raises(ValueError, match="convient-il"):
+        _spot("Convient-il", said, readings=table, expected={"convient-il": "convenir"})
+    # and the plain word of the line is found in its own place
+    assert _spot("Convient-il ici, il convient", said, readings=table) == [("convient", "", None, 1.0)]

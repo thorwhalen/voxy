@@ -52,6 +52,7 @@ from voxy.speechtext import (
     flag_risks,
     split_clitic,
     split_pronouns,
+    VERB_READING,
 )
 
 #: The phoneme recogniser: wav2vec2 fine-tuned to emit espeak IPA (CTC, 16 kHz).
@@ -1243,13 +1244,12 @@ def heteronym_readings(language: str = DFLT_LANGUAGE) -> dict[str, dict[str, str
 
 
 def normal_word(word: str) -> str:
-    """``word`` as compared with ASR words: stripped, edge punctuation and hyphens off,
-    casefolded.
+    """``word`` as compared with ASR words: stripped, edge punctuation off, casefolded.
 
-    >>> normal_word(" Smith’s,"), normal_word("-ce")
-    ("smith's", 'ce')
+    >>> normal_word(" Smith’s,")
+    "smith's"
     """
-    return word.strip().strip(EDGE_PUNCTUATION + HYPHENS).replace("’", "'").casefold()
+    return word.strip().strip(EDGE_PUNCTUATION).replace("’", "'").casefold()
 
 
 def _clitic_key(clitic: str) -> str:
@@ -1306,7 +1306,8 @@ def split_elisions(
     a word heard whole, ``" l'est"``, becomes ``" l'"`` (empty, at its start) and
     ``"est"`` (its whole span); ``" Est-ce"`` heard whole becomes ``" Est"`` (its whole
     span) and ``"-ce"`` (empty, at its end, or where the next word starts if that is
-    earlier). Other apostrophes (an English opening quote) are left alone.
+    earlier), and ``" Est-" | "ce"`` becomes ``" Est" | "-ce"``.
+    Other apostrophes (an English opening quote) are left alone.
 
     >>> words = [{"text": " à", "start": 0, "end": 1}, {"text": " l", "start": 1, "end": 2},
     ...          {"text": "'est", "start": 2, "end": 3}, {"text": " l'est", "start": 3, "end": 4},
@@ -1316,7 +1317,7 @@ def split_elisions(
     """
     out: list[dict] = []
     words = [dict(word) for word in words]
-    for word, following in zip(words, [*words[1:], {}]):
+    for i, word in enumerate(words):
         text = word["text"].lstrip()
         if (
             out
@@ -1325,6 +1326,15 @@ def split_elisions(
         ):
             out[-1]["text"] = out[-1]["text"].rstrip() + text[0]
             word["text"] = text[1:]
+        if (
+            out
+            and out[-1]["text"][-1:] in tuple(HYPHENS)
+            and normal_word(out[-1]["text"][:-1])  # not a dash that opens a reply
+            and word["text"] == text  # and no space between them
+            and "-" + normal_word(text) in pronouns
+        ):
+            out[-1]["text"] = out[-1]["text"][:-1]
+            word["text"] = "-" + text
         clitic, rest = split_clitic(word["text"].strip(), elisions)
         if clitic:
             lead = word["text"][: len(word["text"]) - len(word["text"].lstrip())]
@@ -1344,12 +1354,10 @@ def split_elisions(
             pieces = _hyphen_pieces(tail)
             pieces[-1] += after
             at = word.get("end")
-            if (
-                _timed(word)
-                and _timed(following)
-                and following["start"] > word["start"]
-            ):
-                at = min(at, following["start"])  # words may overlap a little
+            if _timed(word):  # words may overlap a little
+                following = next(filter(_timed, words[i + 1 :]), None)
+                if following and following["start"] >= word["start"]:
+                    at = min(at, following["start"])
             out += [{**word, "text": p, "start": at, "end": at} for p in pieces]
     return out
 
@@ -1516,10 +1524,15 @@ def _checked_mapping(
     bad = []
     for key, want in expected.items():
         word = split_clitic(key, clitics)[1]
-        word = split_pronouns(word, pronouns, whole=table)[0]
+        word, tail = split_pronouns(word, pronouns, whole=table)
         have = _reading_names(table, word)
         if not have:
             bad.append(f"{key!r}: {word!r} is not a word of the readings table")
+        elif tail and VERB_READING not in have:
+            bad.append(
+                f"{key!r}: {word!r} has no {VERB_READING!r} reading, so it is not "
+                f"flagged before {tail!r}"
+            )
         elif want is not None and reading_name(want) not in have:
             bad.append(f"{key!r}: {want!r} not in {have}")
     if bad:
@@ -1737,7 +1750,8 @@ def audit(
             ``risk -> reading`` to decide per occurrence (``risk.line``, ``risk.word``,
             ``risk.clitic``). A mapping names an elided form by its clitic
             (``{"est": "verb", "l'est": "noun"}``); ``"est"`` alone does not cover
-            "l'Est" nor "est-ce". Otherwise what a ``detectors`` entry found for that word on that
+            "l'Est" nor "est-ce". Otherwise "verb" for a word before a pronoun
+            (``pronouns``), else what a ``detectors`` entry found for that word on that
             line (e.g. :func:`voxy.speechtext.pos_detector`), else None (just report).
         detectors: ``text -> risks`` proposers of expected readings.
         emitter: The phoneme recogniser; default :func:`phoneme_emitter`.
