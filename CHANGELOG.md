@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.108] - 2026-12-28
+
+- Hyphenated words: a verb before its pronoun (Est-ce) is flagged and checked ([#178](https://github.com/thorwhalen/voxy/pull/178))
+
 ## [0.0.107] - 2026-12-28
 
 - An mp3 with no length in its first frame has its frames counted ([#177](https://github.com/thorwhalen/voxy/pull/177))
