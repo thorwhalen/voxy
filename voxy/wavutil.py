@@ -19,6 +19,7 @@ import subprocess
 import tempfile
 import warnings
 import wave
+from collections.abc import Callable
 
 import numpy as np
 
@@ -43,6 +44,16 @@ RAW_FORMATS = {"pcm": "s16le", "ulaw": "mulaw", "alaw": "alaw"}
 FFMPEG_MUXERS = {"mp3": "mp3", "flac": "flac", "ogg": "ogg", "opus": "opus",
                  "aac": "adts", **RAW_FORMATS}  # fmt: skip
 
+
+#: Layer III: bitrates (kbit/s) by header index from 1, for MPEG 1 then MPEG 2 and 2.5;
+#: MPEG 1 sample rates (halved for MPEG 2, and again for 2.5).
+_MP3_KBPS = (
+    (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320),
+    (8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160),
+)
+_MP3_RATES = (44100, 48000, 32000)
+#: Bytes of a first mp3 frame that hold its Xing, Info or VBRI mark, if it has one.
+_MP3_HEADER_BYTES = 48
 
 #: ADTS's sampling_frequency_index, in order.
 _ADTS_RATES = (96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050,
@@ -362,58 +373,149 @@ def _run_ffmpeg(
     return out
 
 
-def _adts_seconds(path) -> tuple[bool, float | None]:
-    """``(is it raw ADTS AAC, its duration)``, by walking the frame headers.
+#: One frame of a stream that states nothing about its whole length: ``head`` (its first
+#: bytes) -> ``(bytes to the next frame, seconds)``, or ``None`` when no frame starts there.
+_FrameReader = Callable[[bytes], "tuple[int, float] | None"]
 
-    ADTS states no duration, but each frame states its length, its sample rate and
-    how many blocks of 1024 samples it holds, so nothing has to be decoded. The
-    duration is ``None`` when the walk stops before the end (a damaged stream).
-    ID3v2 tags before the audio are skipped.
+
+def _adts_frame(head: bytes) -> tuple[int, float] | None:
+    """A frame of raw AAC: 1024 samples per block, its length stated."""
+    # twelve sync bits, then a layer of 00 (MPEG audio such as mp3 has another)
+    if len(head) < 7 or head[0] != 0xFF or head[1] & 0xF6 != 0xF0:
+        return None
+    rate_index = head[2] >> 2 & 0x0F
+    length = (head[3] & 0x03) << 11 | head[4] << 3 | head[5] >> 5
+    if rate_index >= len(_ADTS_RATES) or length < 7:
+        return None
+    return length, 1024 * ((head[6] & 0x03) + 1) / _ADTS_RATES[rate_index]
+
+
+def _mp3_frame(head: bytes) -> tuple[int, float] | None:
+    """A frame of mp3 (MPEG audio layer III): its length follows from its bitrate."""
+    # eleven sync bits, a version (01 is reserved), then the layer: 01 is III
+    if len(head) < 4 or head[0] != 0xFF or head[1] & 0xE6 != 0xE2:
+        return None
+    version = head[1] >> 3 & 0x03  # 3: MPEG 1, 2: MPEG 2, 0: MPEG 2.5
+    bitrate_index, rate_index = head[2] >> 4, head[2] >> 2 & 0x03
+    if version == 1 or bitrate_index in (0, 15) or rate_index == 3:
+        return None
+    halvings = {3: 0, 2: 1, 0: 2}[version]
+    rate = _MP3_RATES[rate_index] >> halvings
+    kbps = _MP3_KBPS[version != 3][bitrate_index - 1]
+    samples = 1152 if version == 3 else 576
+    padding = head[2] >> 1 & 0x01
+    return samples // 8 * kbps * 1000 // rate + padding, samples / rate
+
+
+def _states_its_length(frame: bytes) -> bool:
+    """Whether an mp3's first frame is the header that says how long the file is."""
+    for mark in (b"Xing", b"Info"):
+        at = frame.find(mark)
+        if at != -1:  # then flags, whose lowest bit says a count of frames follows
+            return len(frame) > at + 7 and bool(frame[at + 7] & 0x01)
+    return b"VBRI" in frame
+
+
+def _adts_ends(f, position: int, size: int) -> bool:
+    """Whether raw AAC may end at ``position``: only a partial header or a closing ID3v1
+    tag may trail the last frame. A last frame longer than the file is truncated, or its
+    stated length is damaged."""
+    f.seek(position)
+    rest = size - position
+    return 0 <= rest < 7 or (rest == 128 and f.read(3) == b"TAG")
+
+
+def _mp3_ends(f, position: int, size: int) -> bool:
+    """Whether an mp3 may end at ``position``: tags or zeros may trail the last frame. One
+    longer than the file was cut short; its length is no guess (its header gives it, at
+    most some 1400 bytes), so it is the last."""
+    f.seek(position)
+    head = f.read(32)
+    if head[:8] == b"APETAGEX":  # its size counts all but this header
+        position += 32 + int.from_bytes(head[12:16], "little")
+        f.seek(position)
+        head = f.read(32)
+    rest = size - position
+    if rest < 7 or (rest == 128 and head[:3] == b"TAG"):
+        return True
+    if any(head):
+        return False
+    return not any(any(chunk) for chunk in iter(lambda: f.read(1 << 16), b""))
+
+
+def _counted_seconds(
+    path, frame: _FrameReader, ends: Callable[..., bool]
+) -> tuple[bool, float | None]:
+    """``(does the file start with such a frame, its duration)``, by walking the frames.
+
+    Nothing is decoded. The duration is ``None`` when the walk stops where the audio does
+    not end (``ends(file, position, size)``): a damaged stream. ID3v2 tags before the
+    audio are skipped.
     """
     with open(path, "rb") as f:
         size = f.seek(0, os.SEEK_END)
-        start = 0
-        while True:
-            f.seek(start)
-            head = f.read(10)
-            if head[:3] != b"ID3" or len(head) < 10:
-                break
-            tag = 0
-            for byte in head[6:10]:  # four 7-bit groups
-                tag = tag << 7 | byte & 0x7F
-            start += 10 + tag + (10 if head[5] & 0x10 else 0)  # and the footer
+        start = _after_id3v2(f)
         seconds, position = 0.0, start
         while True:
             f.seek(position)
             head = f.read(7)
-            # twelve sync bits, then a layer of 00 (MPEG audio such as mp3 has another)
-            if len(head) < 7 or head[0] != 0xFF or head[1] & 0xF6 != 0xF0:
+            found = frame(head)
+            if found is None:
                 break
-            rate_index = head[2] >> 2 & 0x0F
-            length = (head[3] & 0x03) << 11 | head[4] << 3 | head[5] >> 5
-            if rate_index >= len(_ADTS_RATES) or length < 7:
-                break
-            seconds += 1024 * ((head[6] & 0x03) + 1) / _ADTS_RATES[rate_index]
-            position += length
-    if position == start:
+            position += found[0]
+            seconds += found[1]
+        if position == start:
+            return False, None
+        return True, seconds if ends(f, position, size) else None
+
+
+def _after_id3v2(f) -> int:
+    """Where the audio of the open file ``f`` starts, after any ID3v2 tags."""
+    start = 0
+    while True:
+        f.seek(start)
+        head = f.read(10)
+        if head[:3] != b"ID3" or len(head) < 10:
+            return start
+        tag = 0
+        for byte in head[6:10]:  # four 7-bit groups
+            tag = tag << 7 | byte & 0x7F
+        start += 10 + tag + (10 if head[5] & 0x10 else 0)  # and the footer
+
+
+def _adts_seconds(path) -> tuple[bool, float | None]:
+    """``(is it raw ADTS AAC, its duration)`` (:func:`_counted_seconds`)."""
+    return _counted_seconds(path, _adts_frame, _adts_ends)
+
+
+def _mp3_seconds(path) -> tuple[bool, float | None]:
+    """``(is it an mp3 that does not say how long it is, its duration)``.
+
+    An mp3 written to a file has a first frame (Xing, Info or VBRI) with its length;
+    one written to a pipe, or cut from another between two frames, has none
+    (:func:`_counted_seconds`). One cut inside a frame is not recognised.
+    """
+    with open(path, "rb") as f:
+        f.seek(_after_id3v2(f))
+        first = f.read(_MP3_HEADER_BYTES)
+    if _mp3_frame(first) is None or _states_its_length(first):
         return False, None
-    # only a partial header or a closing ID3v1 tag may trail the last frame; a negative
-    # rest is a frame longer than the file (truncated, or a damaged length)
-    rest = size - position
-    complete = 0 <= rest < 7 or (rest == 128 and head[:3] == b"TAG")
-    return True, seconds if complete else None
+    return _counted_seconds(path, _mp3_frame, _mp3_ends)
 
 
 def _media_seconds(path, *, ffmpeg: str | None = None) -> float:
     """Duration of an audio file, by the fleet's probe (``mixing.probe``, no ffprobe
     needed; ffmpeg's banner states it in 10 ms steps). A file whose header states
     none (FLAC written to a pipe) is decoded and its samples counted. For raw AAC,
-    ffmpeg states a guess from the bitrate that can be many times off, so its frames
-    are counted instead."""
+    and an mp3 with no length in its first frame, ffmpeg states a guess from the bitrate
+    that can be many times off, so the frames are counted instead."""
     from mixing.probe import DEFAULT_PROBE_DURATION_TIMEOUT, probe
 
-    is_adts, seconds = _adts_seconds(path)
-    if not is_adts:
+    for counted in (_adts_seconds, _mp3_seconds):
+        states_none, seconds = counted(path)
+        if states_none:
+            break
+    else:
         seconds = probe(
             path,
             ffprobe=None,
