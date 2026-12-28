@@ -49,6 +49,7 @@ without torch.
 | [`DFLT_SCORING`](#voxy.pronounce.DFLT_SCORING)         | How readings are scored unless told otherwise (a name in [`SCORERS`](#voxy.pronounce.SCORERS)).                                                                                                                                     |
 | [`VARIANT_SEPARATOR`](#voxy.pronounce.VARIANT_SEPARATOR)    | In a reading name, what separates a reading from one of its variants (`verb~liaison`).                                                                                                                                                                  |
 | [`EDGE_PUNCTUATION`](#voxy.pronounce.EDGE_PUNCTUATION)     | Punctuation stripped from the edges of an ASR or text word before it is matched or spoken.                                                                                                                                                              |
+| [`HYPHENS`](#voxy.pronounce.HYPHENS)              | A hyphen as written, and the two Unicode ones an ASR or a typographer may use.                                                                                                                                                                          |
 | [`BLANK_SYMBOL`](#voxy.pronounce.BLANK_SYMBOL)         | The CTC blank of the recogniser's vocabulary (wav2vec2 uses its pad token).                                                                                                                                                                             |
 | [`Emitter`](#voxy.pronounce.Emitter)              | `(audio, start, end) -> (log_probs [frames x vocab], vocab)`.                                                                                                                                                                                           |
 | [`SCORERS`](#voxy.pronounce.SCORERS)              | The ways a reading can be scored in the audio, by name (see [`reading_scorer()`](#voxy.pronounce.reading_scorer)); each scorer carries the margin it is calibrated for (see [`DFLT_MARGIN`](#voxy.pronounce.DFLT_MARGIN)). |
@@ -61,7 +62,7 @@ without torch.
 
 ### Functions
 
-| [`align_words`](#voxy.pronounce.align_words)(text, words, \*[, elisions])           | `{index of a word of text: index of the ASR word heard for it}`.                                                                                                                                                                     |
+| [`align_words`](#voxy.pronounce.align_words)(text, words, \*[, elisions, ...])      | `{index of a word of text: index of the ASR word heard for it}`.                                                                                                                                                                     |
 |-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`audit`](#voxy.pronounce.audit)(text, audio, \*[, readings, language, ...])  | Which reading did each heteronym of `text` get in the finished `audio`?                                                                                                                                                              |
 | [`audit_verifier`](#voxy.pronounce.audit_verifier)(lines, \*[, emitter, ...])          | A [`Verifier`](#voxy.pronounce.Verifier) over [`audit()`](#voxy.pronounce.audit), for the `lines` that will be rendered.                                                                    |
@@ -87,7 +88,7 @@ without torch.
 | [`render_verified`](#voxy.pronounce.render_verified)(lines, \*, render[, verify, ...])  | Render each line, and re-render the ones whose flagged words came out wrong.                                                                                                                                                         |
 | [`score_readings`](#voxy.pronounce.score_readings)(log_probs, vocab, readings, \*)     | Each reading's CTC log-likelihood per target symbol (higher is better).                                                                                                                                                              |
 | [`speech_renderer`](#voxy.pronounce.speech_renderer)(model[, voice, outdir, ...])       | A `render` for [`render_verified()`](#voxy.pronounce.render_verified) over a [`voxy.base.SpeechModel`](voxy.base.html.md#voxy.base.SpeechModel).                                               |
-| [`split_elisions`](#voxy.pronounce.split_elisions)(words, \*[, elisions])              | Timed words split at each elision of `elisions`, as `_text_words()` splits the text, so [`align_words()`](#voxy.pronounce.align_words) can match them.                                                               |
+| [`split_elisions`](#voxy.pronounce.split_elisions)(words, \*[, elisions, ...])         | Timed words split at each elision of `elisions` and before `pronouns`, as `_text_parts()` splits the text, so [`align_words()`](#voxy.pronounce.align_words) can match them.                                         |
 | [`spoken_context`](#voxy.pronounce.spoken_context)(words, \*[, elisions])              | `(text, tail)`: what `words` say, for a phonemizer, and the IPA of an elided clitic they end with.                                                                                                                                   |
 | [`spot_log_likelihood`](#voxy.pronounce.spot_log_likelihood)(log_probs, target, \*[, ...])  | `log P` of `target` said somewhere in `log_probs`, the rest being filler.                                                                                                                                                            |
 | [`spot_readings`](#voxy.pronounce.spot_readings)(log_probs, vocab, readings, \*)      | Each reading's [`spot_log_likelihood()`](#voxy.pronounce.spot_log_likelihood), less that of filler alone (higher is better).                                                                                                 |
@@ -217,6 +218,10 @@ Audio added on each side of that stretch (s).
 
 The heteronym tables voxy ships, one `<language>.json` per language.
 
+### voxy.pronounce.HYPHENS *= '-‐‑'*
+
+A hyphen as written, and the two Unicode ones an ASR or a typographer may use.
+
 ### *class* voxy.pronounce.LineTakes(line, text, takes=tuple())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -329,7 +334,7 @@ what the audio of one line says about its words.
 
 alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[Finding]]
 
-### voxy.pronounce.align_words(text, words, `*`, elisions=())
+### voxy.pronounce.align_words(text, words, `*`, elisions=(), pronouns=(), whole=())
 
 `{index of a word of text: index of the ASR word heard for it}`.
 
@@ -338,7 +343,8 @@ braidio), on voxy’s terms: words compared as [`normal_word()`](#voxy.pronounce
 word kept whole (`split_elisions` has already cut it as the text is cut). A word
 ASR missed, merged or added elsewhere does not shift the others; a text word with no
 exact counterpart is left out, and so is a heard word that is only punctuation. A
-word elided onto one of `elisions` counts as two (`_text_words()`). Heard
+word elided onto one of `elisions` counts as two, and so does one followed by
+`pronouns` that is not in `whole` (`_text_parts()`). Heard
 words are timed (`start`, `end`); they are put in time order here, and an untimed one is ignored.
 
 ```pycon
@@ -351,7 +357,7 @@ words are timed (`start`, `end`); they are put in time order here, and an untime
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### voxy.pronounce.audit(text, audio, \*, readings=None, language='fr', elisions=None, clitics=None, expected=None, detectors=(), emitter=None, words_of=<function \_transcribed_words>, scoring='phrase', phonemize=None, context=1, filler_penalty=1.0, padding=0.08, margin=None, scorer=None, align_missing=None)
+### voxy.pronounce.audit(text, audio, \*, readings=None, language='fr', elisions=None, clitics=None, pronouns=None, expected=None, detectors=(), emitter=None, words_of=<function \_transcribed_words>, scoring='phrase', phonemize=None, context=1, filler_penalty=1.0, padding=0.08, margin=None, scorer=None, align_missing=None)
 
 Which reading did each heteronym of `text` get in the finished `audio`?
 
@@ -370,11 +376,14 @@ readings with the phoneme recogniser.
     `ELISIONS[language]`): text and ASR words are split there to be aligned.
   * **clitics** ([`Collection`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The clitics a heteronym is still flagged after (default
     `NOUN_CLITICS[language]`): “l’Est” is the risk `Est`, clitic `l'`.
+  * **pronouns** ([`Collection`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – What follows a verb after a hyphen (default `INVERSIONS[language]`):
+    “Est-ce” is the risk `Est`, pronouns `-ce`, expected a verb.
   * **expected** ([`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`object`](https://docs.python.org/3/builtins/functions.html#object)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The reading each word should have: `{word: reading}`, or
     `risk -> reading` to decide per occurrence (`risk.line`, `risk.word`,
     `risk.clitic`). A mapping names an elided form by its clitic
     (`{"est": "verb", "l'est": "noun"}`); `"est"` alone does not cover
-    “l’Est”. Otherwise what a `detectors` entry found for that word on that
+    “l’Est” nor “est-ce”. Otherwise “verb” for a word before a pronoun
+    (`pronouns`), else what a `detectors` entry found for that word on that
     line (e.g. [`voxy.speechtext.pos_detector()`](voxy.speechtext.html.md#voxy.speechtext.pos_detector)), else None (just report).
   * **detectors** ([`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)]]) – `text -> risks` proposers of expected readings.
   * **emitter** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)], [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The phoneme recogniser; default [`phoneme_emitter()`](#voxy.pronounce.phoneme_emitter).
@@ -460,8 +469,8 @@ occurrence; this feeds `render_verified`’s `checks=` adapter.
 Lexique-derived heteronym list the caller supplies; `expected` names the
 reading each word should have, and otherwise the risks’ own `expected` (what a
 detector such as `voxy.speechtext.pos_detector` found) is used. Words with no
-entry are skipped, and so are words elided onto a clitic (a risk with a `clitic`,
-“l’Est”), whose differing reading then leaves the word’s open: `verify_words`
+entry are skipped, and so are words elided onto a clitic or followed by a pronoun (a
+risk with a `clitic`, “l’Est”, or `pronouns`, “Est-ce”), whose differing reading then leaves the word’s open: `verify_words`
 matches spellings, not places (`render_verified`’s default verifier checks
 places). Each word is checked once: `verify_words` finds every place
 it is spoken, so a word whose risks name *different* readings gets none here
@@ -748,15 +757,17 @@ a new take; without it, the model is simply called again.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### voxy.pronounce.split_elisions(words, `*`, elisions=())
+### voxy.pronounce.split_elisions(words, `*`, elisions=(), pronouns=(), whole=())
 
-Timed words split at each elision of `elisions`, as `_text_words()` splits
-the text, so [`align_words()`](#voxy.pronounce.align_words) can match them.
+Timed words split at each elision of `elisions` and before `pronouns`, as
+`_text_parts()` splits the text, so [`align_words()`](#voxy.pronounce.align_words) can match them.
 
 Whisper’s `" l" | "'est"` becomes `" l'" | "est"` (the apostrophe moved back);
 a word heard whole, `" l'est"`, becomes `" l'"` (empty, at its start) and
-`"est"` (its whole span). Other apostrophes (an English opening quote) are left
-alone.
+`"est"` (its whole span); `" Est-ce"` heard whole becomes `" Est"` (its whole
+span) and `"-ce"` (empty, at its end, or where the next word starts if that is
+earlier), and `" Est-" | "ce"` becomes `" Est" | "-ce"`.
+Other apostrophes (an English opening quote) are left alone.
 
 ```pycon
 >>> words = [{"text": " à", "start": 0, "end": 1}, {"text": " l", "start": 1, "end": 2},
@@ -779,7 +790,8 @@ from its word is joined back to it, whichever side the apostrophe went
 (`L'` | `homme`, or Whisper’s `l` | `'aube`). One left at the end (its word
 is the flagged one, or outside the window) is written from `elisions` instead of
 being left to the phonemizer, which reads a standalone `l'` as /ɛl/. Anything
-not in `elisions` (an English quote, `James'`) is left as it is.
+not in `elisions` (an English quote, `James'`) is left as it is. A word that ASR
+split at its hyphen (`Est` | `-ce`) is joined back too.
 
 ```pycon
 >>> fr = {"l'": "l", "d'": "d"}
@@ -789,6 +801,8 @@ not in `elisions` (an English quote, `James'`) is left as it is.
 ("avant l'aube", '')
 >>> spoken_context([{"text": " read"}, {"text": " 'War"}], elisions=fr)
 ("read 'War", '')
+>>> spoken_context([{"text": " qu'est"}, {"text": "-ce"}, {"text": " que"}])
+("qu'est-ce que", '')
 ```
 
 * **Return type:**

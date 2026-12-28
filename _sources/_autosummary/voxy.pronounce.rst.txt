@@ -22,6 +22,7 @@ voxy.pronounce
       DFLT_SCORING
       VARIANT_SEPARATOR
       EDGE_PUNCTUATION
+      HYPHENS
       BLANK_SYMBOL
       Emitter
       SCORERS

@@ -11,9 +11,11 @@ voxy.speechtext
       SENTENCE_END
       ELISIONS
       NOUN_CLITICS
+      INVERSIONS
       Tagger
       DFLT_SPACY_MODEL
       FRENCH_READING_NAMES
+      VERB_READING
       LLM_RISK_PROMPT
    
    .. rubric:: Functions
@@ -27,6 +29,7 @@ voxy.speechtext
       prepare_speech_text
       spacy_tagger
       split_clitic
+      split_pronouns
    
    .. rubric:: Classes
 

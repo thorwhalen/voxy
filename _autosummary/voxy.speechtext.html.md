@@ -39,21 +39,24 @@ True
 |-----------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`ELISIONS`](#voxy.speechtext.ELISIONS)             | a phonemizer reads one left standalone (`l'` split by ASR from `Est`) as a letter name (espeak: `l'` /ɛl/, `d'` /de/, `j'` /ʒi/), a vowel that is not in the audio. |
 | [`NOUN_CLITICS`](#voxy.speechtext.NOUN_CLITICS)         | those that can come before its noun reading ("l'Est", "vent d'est").                                                                                                |
+| [`INVERSIONS`](#voxy.speechtext.INVERSIONS)           | Pronouns that follow a verb after a hyphen, by language ("Est-ce", "a-t-il", "lis-le").                                                                             |
 | [`Tagger`](#voxy.speechtext.Tagger)               | `text -> (char offset, token, universal POS tag)` for every token.                                                                                                  |
 | [`DFLT_SPACY_MODEL`](#voxy.speechtext.DFLT_SPACY_MODEL)     | The spaCy model [`spacy_tagger()`](#voxy.speechtext.spacy_tagger) loads by default (French).                                                          |
 | [`FRENCH_READING_NAMES`](#voxy.speechtext.FRENCH_READING_NAMES) | the names of voxy's French table (`voxy.pronounce.heteronym_readings`), of `FRENCH_POS_HETERONYMS` and of the readings `voxy.lexique` derives.                      |
+| [`VERB_READING`](#voxy.speechtext.VERB_READING)         | The reading a word has before a pronoun of [`INVERSIONS`](#voxy.speechtext.INVERSIONS).                                                             |
 | [`LLM_RISK_PROMPT`](#voxy.speechtext.LLM_RISK_PROMPT)      | The prompt [`llm_detector()`](#voxy.speechtext.llm_detector) sends; `$language` and `$text` are filled in.                                            |
 
 ### Functions
 
-| [`elided_words`](#voxy.speechtext.elided_words)(line, clitics)                        | `(word, clitic)` of each word of `line`, as written (clitic `""` when none).                                                         |
-|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| [`flag_risks`](#voxy.speechtext.flag_risks)(text, \*[, heteronyms, extra, clitics]) | Words of `text` a model may misread, in text order.                                                                                  |
-| [`llm_detector`](#voxy.speechtext.llm_detector)(\*[, chat, language, prompt, ...])    | A [`flag_risks()`](#voxy.speechtext.flag_risks) `extra` detector that asks a language model for risky words.         |
-| [`pos_detector`](#voxy.speechtext.pos_detector)([rules, tagger, clitics])             | A [`flag_risks()`](#voxy.speechtext.flag_risks) `extra` detector: heteronyms whose part of speech picks the reading. |
-| [`prepare_speech_text`](#voxy.speechtext.prepare_speech_text)(text, \*[, ...])               | Display text in, speech text out, with a record of every change.                                                                     |
-| [`spacy_tagger`](#voxy.speechtext.spacy_tagger)([model])                              | A [`Tagger`](#voxy.speechtext.Tagger) over a spaCy pipeline, loaded on first use.                                |
-| [`split_clitic`](#voxy.speechtext.split_clitic)(word, clitics)                        | `(clitic, rest)` of `word` when it starts with one of `clitics` (written with a straight apostrophe, lowercase), else `("", word)`.  |
+| [`elided_words`](#voxy.speechtext.elided_words)(line, clitics)                      | `(word, clitic)` of each word of `line`, as written (clitic `""` when none).                                                         |
+|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| [`flag_risks`](#voxy.speechtext.flag_risks)(text, \*[, heteronyms, extra, ...])   | Words of `text` a model may misread, in text order.                                                                                  |
+| [`llm_detector`](#voxy.speechtext.llm_detector)(\*[, chat, language, prompt, ...])  | A [`flag_risks()`](#voxy.speechtext.flag_risks) `extra` detector that asks a language model for risky words.         |
+| [`pos_detector`](#voxy.speechtext.pos_detector)([rules, tagger, clitics, pronouns]) | A [`flag_risks()`](#voxy.speechtext.flag_risks) `extra` detector: heteronyms whose part of speech picks the reading. |
+| [`prepare_speech_text`](#voxy.speechtext.prepare_speech_text)(text, \*[, ...])             | Display text in, speech text out, with a record of every change.                                                                     |
+| [`spacy_tagger`](#voxy.speechtext.spacy_tagger)([model])                            | A [`Tagger`](#voxy.speechtext.Tagger) over a spaCy pipeline, loaded on first use.                                |
+| [`split_clitic`](#voxy.speechtext.split_clitic)(word, clitics)                      | `(clitic, rest)` of `word` when it starts with one of `clitics` (written with a straight apostrophe, lowercase), else `("", word)`.  |
+| [`split_pronouns`](#voxy.speechtext.split_pronouns)(word, pronouns, \*[, whole])      | `(rest, tail)` of `word` when it ends with one or more of `pronouns` (written with their hyphen, lowercase), else `(word, "")`.      |
 
 ### Classes
 
@@ -90,6 +93,11 @@ of voxy’s French table (`voxy.pronounce.heteronym_readings`), of
 * **Type:**
   French reading names by universal POS tag, the one place they are spelled
 
+### voxy.speechtext.INVERSIONS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]]* *= {'fr': ('-je', '-tu', '-il', '-elle', '-on', '-ce', '-nous', '-vous', '-ils', '-elles', '-t-il', '-t-elle', '-t-on', '-t-ils', '-t-elles', '-moi', '-toi', '-le', '-la', '-les', '-lui', '-leur', '-y', '-en')}*
+
+Pronouns that follow a verb after a hyphen, by language (“Est-ce”, “a-t-il”, “lis-le”).
+Before one of them only the verb reading of a heteronym fits.
+
 ### voxy.speechtext.LLM_RISK_PROMPT *= 'You help a text-to-speech system avoid misreadings. Below is a $language text, its lines numbered. List the words a speech model may misread: heteronyms (words with more than one pronunciation, such as French "est" as a verb or as a noun), names, abbreviations. For each, give the line, the word exactly as written, short names of its possible readings, and the reading this context needs.\\n\\nAnswer with a JSON list only, one object per word:\\n[{"line": 2, "word": "est", "readings": ["verb", "noun"], "expected": "verb", "why": "..."}]\\nUse "expected": null when the context does not decide. Answer [] if nothing is risky.\\n\\n$text\\n'*
 
 The prompt [`llm_detector()`](#voxy.speechtext.llm_detector) sends; `$language` and `$text` are filled in.
@@ -103,7 +111,7 @@ before its noun reading (“l’Est”, “vent d’est”). After the others (�
 * **Type:**
   Clitics after which a heteronym is still flagged, by language
 
-### *class* voxy.speechtext.Risk(line, word, reason, readings=(), line_initial_capital=False, expected=None, clitic='')
+### *class* voxy.speechtext.Risk(line, word, reason, readings=(), line_initial_capital=False, expected=None, clitic='', pronouns='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -116,6 +124,10 @@ The clitic the word is elided onto, as written (“l’” of “l’Est”); `w
 #### expected *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 The reading the context picks (a name among `readings`), when a detector knows it.
+
+#### pronouns *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= ''*
+
+The pronouns that follow it after a hyphen, as written (“-ce” of “Est-ce”).
 
 ### voxy.speechtext.SENTENCE_END *= re.compile('[.!?…][\\'\\\\"”’»)\\\\]]\*\\\\s\*$')*
 
@@ -139,6 +151,10 @@ The text to show (`display`), the text to speak (`speech`) and what changed.
 
 alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
 
+### voxy.speechtext.VERB_READING *= 'verb'*
+
+The reading a word has before a pronoun of [`INVERSIONS`](#voxy.speechtext.INVERSIONS).
+
 ### voxy.speechtext.elided_words(line, clitics)
 
 `(word, clitic)` of each word of `line`, as written (clitic `""` when none).
@@ -151,7 +167,7 @@ alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#col
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### voxy.speechtext.flag_risks(text, `*`, heteronyms=(), extra=(), clitics=())
+### voxy.speechtext.flag_risks(text, `*`, heteronyms=(), extra=(), clitics=(), pronouns=('-je', '-tu', '-il', '-elle', '-on', '-ce', '-nous', '-vous', '-ils', '-elles', '-t-il', '-t-elle', '-t-on', '-t-ils', '-t-elles', '-moi', '-toi', '-le', '-la', '-les', '-lui', '-leur', '-y', '-en'))
 
 Words of `text` a model may misread, in text order.
 
@@ -165,17 +181,30 @@ Words of `text` a model may misread, in text order.
   * **clitics** ([`Collection`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Clitics a heteronym may be elided onto and still be flagged
     (e.g. [`NOUN_CLITICS`](#voxy.speechtext.NOUN_CLITICS)): “l’Est” is then the risk `Est` with
     `clitic="l'"`.
+  * **pronouns** ([`Collection`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – What follows a verb after a hyphen ([`INVERSIONS`](#voxy.speechtext.INVERSIONS)): “Est-ce” is
+    then the risk `Est` with `pronouns="-ce"` and the `expected` reading
+    “verb”. Not flagged when the readings are given and none is named “verb” (two
+    verbs told apart by lemma, such as “convient”), nor split when
+    `heteronyms` lists the hyphenated word. French by default: pass `()` for
+    a text in another language.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Risk`](#voxy.speechtext.Risk)]
+
+```pycon
+>>> [r] = flag_risks("Est-ce vous ?", heteronyms={"est": ("verb", "noun")})
+>>> r.word, r.pronouns, r.expected
+('Est', '-ce', 'verb')
+```
 
 A heteronym that is capitalised at a line start where no sentence begins is flagged
 with `line_initial_capital=True`: that is where the capital trigger bites.
 
-### voxy.speechtext.llm_detector(`*`, chat=None, language='French', prompt='You help a text-to-speech system avoid misreadings. Below is a $language text, its lines numbered. List the words a speech model may misread: heteronyms (words with more than one pronunciation, such as French "est" as a verb or as a noun), names, abbreviations. For each, give the line, the word exactly as written, short names of its possible readings, and the reading this context needs.\\n\\nAnswer with a JSON list only, one object per word:\\n[{"line": 2, "word": "est", "readings": ["verb", "noun"], "expected": "verb", "why": "..."}]\\nUse "expected": null when the context does not decide. Answer [] if nothing is risky.\\n\\n$text\\n', clitics=("l'", "d'", "j'", "m'", "t'", "s'", "n'", "c'", "qu'", "jusqu'", "lorsqu'", "puisqu'", "quoiqu'"))
+### voxy.speechtext.llm_detector(`*`, chat=None, language='French', prompt='You help a text-to-speech system avoid misreadings. Below is a $language text, its lines numbered. List the words a speech model may misread: heteronyms (words with more than one pronunciation, such as French "est" as a verb or as a noun), names, abbreviations. For each, give the line, the word exactly as written, short names of its possible readings, and the reading this context needs.\\n\\nAnswer with a JSON list only, one object per word:\\n[{"line": 2, "word": "est", "readings": ["verb", "noun"], "expected": "verb", "why": "..."}]\\nUse "expected": null when the context does not decide. Answer [] if nothing is risky.\\n\\n$text\\n', clitics=("l'", "d'", "j'", "m'", "t'", "s'", "n'", "c'", "qu'", "jusqu'", "lorsqu'", "puisqu'", "quoiqu'"), pronouns=('-je', '-tu', '-il', '-elle', '-on', '-ce', '-nous', '-vous', '-ils', '-elles', '-t-il', '-t-elle', '-t-on', '-t-ils', '-t-elles', '-moi', '-toi', '-le', '-la', '-les', '-lui', '-leur', '-y', '-en'))
 
 A [`flag_risks()`](#voxy.speechtext.flag_risks) `extra` detector that asks a language model for risky words.
 
-The model’s proposals are kept only when the word is really on the line it names,
+The model’s proposals are kept only when the word (or the run of words, such as a
+full name, or the number in digits) is really on the line it names,
 and an `expected` reading only when it is one of the proposed `readings`; a
 reply that is not a JSON list proposes nothing.
 
@@ -191,6 +220,7 @@ one 20 and 5 with two models (thorwhalen/voxy#20). What it adds is mostly names.
   * **clitics** ([`Collection`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – The clitics a word is elided onto in `language` (as `pos_detector`); a proposal for
     “l’Est” (or for “Est”, when the line only has it elided) carries the
     `clitic`, as [`flag_risks()`](#voxy.speechtext.flag_risks) gives it.
+  * **pronouns** ([`Collection`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Likewise, the pronouns of `language` that follow a verb after a hyphen.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Risk`](#voxy.speechtext.Risk)]]
 
@@ -200,7 +230,7 @@ one 20 and 5 with two models (thorwhalen/voxy#20). What it adds is mostly names.
 [(1, 'est', 'verb')]
 ```
 
-### voxy.speechtext.pos_detector(rules={'affections': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'affluent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'as': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'content': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'convergent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'couvent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'coïncident': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'divergent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'est': {'ADJ': 'noun', 'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'excellent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'exceptions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'expédient': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'ferment': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'fier': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'influent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'insolent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'intentions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'inventions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'lis': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'mentions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'négligent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'options': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'parent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'portions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'président': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'relations': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'résident': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'sens': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'somnolent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'talent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'tous': {'DET': 'det', 'PRON': 'pronoun'}, 'urgent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'violent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'vis': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'éditions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'émergent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'équivalent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'évident': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}}, `*`, tagger=None, clitics=("l'", "d'", "j'", "m'", "t'", "s'", "n'", "c'", "qu'", "jusqu'", "lorsqu'", "puisqu'", "quoiqu'"))
+### voxy.speechtext.pos_detector(rules={'affections': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'affluent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'as': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'content': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'convergent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'couvent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'coïncident': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'divergent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'est': {'ADJ': 'noun', 'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'excellent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'exceptions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'expédient': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'ferment': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'fier': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'influent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'insolent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'intentions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'inventions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'lis': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'mentions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'négligent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'options': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'parent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'portions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'président': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'relations': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'résident': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'sens': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'somnolent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'talent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'tous': {'DET': 'det', 'PRON': 'pronoun'}, 'urgent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'violent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'vis': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'éditions': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'émergent': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}, 'équivalent': {'AUX': 'verb', 'NOUN': 'noun', 'PROPN': 'noun', 'VERB': 'verb'}, 'évident': {'ADJ': 'adjective', 'AUX': 'verb', 'VERB': 'verb'}}, `*`, tagger=None, clitics=("l'", "d'", "j'", "m'", "t'", "s'", "n'", "c'", "qu'", "jusqu'", "lorsqu'", "puisqu'", "quoiqu'"), pronouns=('-je', '-tu', '-il', '-elle', '-on', '-ce', '-nous', '-vous', '-ils', '-elles', '-t-il', '-t-elle', '-t-on', '-t-ils', '-t-elles', '-moi', '-toi', '-le', '-la', '-les', '-lui', '-leur', '-y', '-en'))
 
 A [`flag_risks()`](#voxy.speechtext.flag_risks) `extra` detector: heteronyms whose part of speech picks the reading.
 
@@ -215,6 +245,8 @@ capital fools the tagger the same way it fools the speech model.
   * **clitics** ([`Collection`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Elision clitics (straight apostrophe, lowercase): a risk right after
     one of them (“l’” then “Est”) gets it as its `clitic`; an opening quote
     does not count.
+  * **pronouns** ([`Collection`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – As for [`flag_risks()`](#voxy.speechtext.flag_risks): before one of them (“Est” of “Est-ce”) the
+    verb reading is expected, whatever the tag (French by default, as `rules`).
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Risk`](#voxy.speechtext.Risk)]]
 
@@ -270,6 +302,23 @@ with a straight apostrophe, lowercase), else `("", word)`.
 (('L’', 'Est'), ('', "c'est"))
 >>> split_clitic("l'", ("l'",))  # a clitic alone is a word
 ('', "l'")
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### voxy.speechtext.split_pronouns(word, pronouns, `*`, whole=())
+
+`(rest, tail)` of `word` when it ends with one or more of `pronouns`
+(written with their hyphen, lowercase), else `(word, "")`. A word of `whole`
+(casefolded: those a readings table lists as they are) is never split.
+
+```pycon
+>>> fr = INVERSIONS["fr"]
+>>> [split_pronouns(w, fr) for w in ("Est-ce", "a-t-il", "dis-le-moi")]
+[('Est', '-ce'), ('a', '-t-il'), ('dis', '-le-moi')]
+>>> [split_pronouns(w, fr)[1] for w in ("là-bas", "Plus-que-parfait", "est")]
+['', '', '']
 ```
 
 * **Return type:**
