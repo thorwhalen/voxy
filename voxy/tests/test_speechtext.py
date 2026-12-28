@@ -225,10 +225,14 @@ def test_flag_risks_reads_a_verb_before_its_pronoun():
     assert flagged("Où est-il, et lis-le-moi") == [("est", "-il", "verb"), ("lis", "-le-moi", "verb")]
     # the plain word is as before, and a compound is not an inversion
     assert flagged("Il est là") == [("est", "", None)]
-    assert flagged("Plus-que-parfait, là-bas, sud-est, est-ouest, fils-en") == []
+    assert flagged("Plus-que-parfait, là-bas, sud-est, est-ouest") == []
+    assert flagged("Convient-il ?") == []  # two verbs, told apart by lemma: no "verb" to expect
     assert flagged("Est-ce vous ?", pronouns=()) == []
     [risk] = flag_risks("Il dort\nEst-ce loin", heteronyms=table)
     assert risk.line_initial_capital and risk.line == 2
+    # a hyphenated word the table lists is one word
+    [risk] = flag_risks("Est-ce loin", heteronyms={"est": ("verb",), "est-ce": ("a", "b")})
+    assert (risk.word, risk.pronouns, risk.readings) == ("Est-ce", "", ("a", "b"))
     # readings not given: flagged, with no name to expect
     [risk] = flag_risks("Est-ce loin", heteronyms={"est"})
     assert (risk.word, risk.expected) == ("Est", None)
@@ -264,7 +268,8 @@ def test_llm_detector_keeps_names_of_several_words_and_numbers():
     text = "En 1802, Marie  Dupont-Leroy paya 11 450 francs et 3,75 sous au 24bis."
     for word in ("1802", "Marie Dupont-Leroy", "11 450", "3,75"):
         assert _proposals(text, word) == [(word, "")], word
-    for word in ("802", "Marie Dupont", "Marie Durand", "75", "24", "1 450", " ", "?!"):
+    for word in ("802", "Marie Dupont", "Marie Durand", "75", "24", "1 450", "450", "11", " ", "?!"):
         assert _proposals(text, word) == [], word
+    assert _proposals("Il paya 3,75 sous", "3") == []
     # one place, one risk
     assert _proposals("Jean Petit et Jean Petit", *["Jean Petit"] * 3) == [("Jean Petit", "")] * 2

@@ -1,6 +1,7 @@
 """Tests for voxy.pronounce: CTC scoring of candidate readings, with a fake recogniser."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -968,3 +969,77 @@ def test_words_split_before_each_pronoun_as_whisper_cuts_them():
     # the neighbours of the flagged word are spoken as one written word
     assert spoken_context([{"text": "-ce"}, {"text": " vous"}]) == ("ce vous", "")
     assert spoken_context([{"text": " a"}, {"text": "-t"}, {"text": "-il"}, {"text": " -5"}]) == ("a-t-il -5", "")
+
+
+def test_checks_by_line_does_not_lend_an_inversions_verb_to_the_plain_word():
+    def risks(text, **expected):
+        found = flag_risks(text, heteronyms={"est": READINGS})
+        return [replace(r, expected=expected.get("plain")) if not r.pronouns else r for r in found]
+
+    table = {"est": READINGS}
+    assert checks_by_line(risks("Est-ce l est"), readings=table) == {1: [("est", READINGS, None)]}
+    assert checks_by_line(risks("Est-ce l est", plain="verb"), readings=table) == {1: [("est", READINGS, "verb")]}
+    # an ASR hearing "Est" | "-ce" would judge that verb by the noun: left open
+    assert checks_by_line(risks("Est-ce l est", plain="noun"), readings=table) == {1: [("est", READINGS, None)]}
+    assert checks_by_line(risks("Est-ce loin"), readings=table) == {}
+
+
+def _spot(text, said, **options):
+    """``[(word, pronouns, expected, start)]`` of an audit that hears nothing decisive."""
+    options = {"readings": {"est": READINGS}, **options}
+    found = audit(text, "take.wav", scoring="spot", context=0, words_of=lambda audio: said,
+                  emitter=lambda *a: (log_probs_from_path([5], vocab_size=len(VOCAB)), VOCAB), **options)
+    return [(f.risk.word, f.risk.pronouns, f.expected, f.verdict and f.verdict.start) for f in found]
+
+
+def _heard(*words):
+    return [{"text": t, "start": a, "end": b} for t, a, b in words]
+
+
+def test_a_hyphenated_word_the_table_lists_is_located_whole():
+    said = _heard((" Est-ce", 0.0, 0.4), (" vous", 0.5, 0.9))
+    assert _spot("Est-ce vous", said, readings={"est-ce": READINGS}) == [("Est-ce", "", None, 0.0)]
+    assert _spot("Est-ce vous", said, readings={"est-ce": READINGS}, expected={"est-ce": "noun"})[0][2] == "noun"
+
+
+@pytest.mark.parametrize("said", [
+    [(" Est-", 0.0, 0.2), ("ce", 0.2, 0.4)],
+    [(" Est", 0.0, 0.2), (" -ce", 0.2, 0.4)],
+    [(" Est\u2011ce", 0.0, 0.4)],
+])
+def test_an_inversion_is_located_however_its_hyphen_was_heard(said):
+    assert _spot("Est-ce loin", _heard(*said, (" loin", 0.5, 0.9))) == [("Est", "-ce", "verb", 0.0)]
+
+
+def test_words_that_overlap_or_have_no_time_do_not_hide_the_ones_after_an_inversion():
+    said = _heard((" Dit-il", 0.0, 0.5), (" est", 0.45, 0.7), (" là", 0.7, 1.2))
+    assert _spot("Dit-il est là", said) == [("est", "", None, 0.45)]
+    said = [*_heard((" il", 0.0, 0.2), (" est", 0.2, 0.4)), {"text": " rendez-vous"}, {"text": " l'est"}]
+    assert _spot("il est rendez-vous", said) == [("est", "", None, 0.2)]
+
+
+def test_a_missing_word_is_aligned_with_the_whole_inversion_beside_it():
+    asked = []
+
+    def aligner(audio, words, *, start, end):
+        asked.append((words, start, end))
+        return [{"start": float(i), "end": i + 0.5} for i, _ in enumerate(words)]
+
+    said = _heard((" Oui", 0.0, 0.3), (" parle-t-il", 0.3, 0.8), (" et", 0.8, 1.0), (" encore", 1.0, 1.4),
+                  (" dit-il", 1.4, 2.0), (" là", 2.0, 2.4))
+    found = _spot("Oui parle-t-il est encore dit-il là", said, align_missing=aligner)
+    assert found == [("est", "", None, 4.0)]
+    [(words, start, end)] = asked
+    assert words == ["Oui", "parle", "-t", "-il", "est", "encore", "dit", "-il"]
+    assert (start, end) == (0.0, pytest.approx(2.15))
+
+
+def test_audit_verifier_knows_an_inversion_by_its_place():
+    said = _heard((" Est-ce", 0.0, 0.4), (" là", 0.5, 0.9))
+    options = dict(readings={"est": READINGS}, words_of=lambda audio: said, scorer="spot",
+                   emitter=lambda *a: (log_probs_from_path([5], vocab_size=len(VOCAB)), VOCAB))
+    verify = audit_verifier(["Oui", "Est-ce là"], expected={"est-ce": "noun"}, **options)
+    [found] = verify("Est-ce là", "take.wav", 2)
+    assert (found.risk.line, found.risk.pronouns, found.expected) == (2, "-ce", "noun")
+    with pytest.raises(ValueError, match="est-ce"):
+        audit_verifier(["Est-ce là"], expected={"est-ce": "noun"}, pronouns=(), **options)

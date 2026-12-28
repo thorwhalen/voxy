@@ -86,9 +86,12 @@ INVERSIONS: dict[str, tuple[str, ...]] = {
 }
 
 
-def split_pronouns(word: str, pronouns: Collection[str]) -> tuple[str, str]:
+def split_pronouns(
+    word: str, pronouns: Collection[str], *, whole: Collection[str] = ()
+) -> tuple[str, str]:
     """``(rest, tail)`` of ``word`` when it ends with one or more of ``pronouns``
-    (written with their hyphen, lowercase), else ``(word, "")``.
+    (written with their hyphen, lowercase), else ``(word, "")``. A word of ``whole``
+    (casefolded: those a readings table lists as they are) is never split.
 
     >>> fr = INVERSIONS["fr"]
     >>> [split_pronouns(w, fr) for w in ("Est-ce", "a-t-il", "dis-le-moi")]
@@ -96,6 +99,8 @@ def split_pronouns(word: str, pronouns: Collection[str]) -> tuple[str, str]:
     >>> [split_pronouns(w, fr)[1] for w in ("là-bas", "Plus-que-parfait", "est")]
     ['', '', '']
     """
+    if word.casefold() in whole:
+        return word, ""
     longest_first = sorted(pronouns, key=len, reverse=True)
     rest = word
     while True:
@@ -285,7 +290,10 @@ def flag_risks(
             ``clitic="l'"``.
         pronouns: What follows a verb after a hyphen (:data:`INVERSIONS`): "Est-ce" is
             then the risk ``Est`` with ``pronouns="-ce"`` and the ``expected`` reading
-            "verb". A word whose readings are given and hold no "verb" is left whole.
+            "verb". Not flagged when the readings are given and none is named "verb" (two
+            verbs told apart by lemma, such as "convient"), nor split when
+            ``heteronyms`` lists the hyphenated word. French by default: pass ``()`` for
+            a text in another language.
 
     >>> [r] = flag_risks("Est-ce vous ?", heteronyms={"est": ("verb", "noun")})
     >>> r.word, r.pronouns, r.expected
@@ -305,15 +313,12 @@ def flag_risks(
         lead = _LEADING_WORD.match(line)
         for match in _WORD.finditer(line):
             clitic, word = split_clitic(match.group(0), clitics)
-            tail, expected = "", None
-            if word.casefold() not in table:
-                word, tail = split_pronouns(word, pronouns)
-                readings = table.get(word.casefold())
-                if not tail or readings is None:
-                    continue
-                if readings and _VERB_READING not in readings:
-                    continue  # not a verb: a compound, not an inversion
-                expected = _VERB_READING if readings else None
+            word, tail = split_pronouns(word, pronouns, whole=table)
+            if (readings := table.get(word.casefold())) is None:
+                continue
+            if tail and readings and _VERB_READING not in readings:
+                continue
+            expected = _VERB_READING if tail and readings else None
             first = bool(lead) and match.start() == lead.start(2)
             capital_trigger = (
                 first and match.group(0)[0].isupper() and not _starts_sentence(previous)
@@ -325,7 +330,7 @@ def flag_risks(
                     "a capital at the start of a verse line that does not start a sentence"
                     if capital_trigger
                     else f"a word with more than one reading; before {tail!r} only the verb fits"
-                    if tail
+                    if expected
                     else "a word with more than one reading",
                     table[word.casefold()],
                     capital_trigger,
@@ -482,7 +487,7 @@ def pos_detector(
             one of them ("l'" then "Est") gets it as its ``clitic``; an opening quote
             does not count.
         pronouns: As for :func:`flag_risks`: before one of them ("Est" of "Est-ce") the
-            verb reading is expected, whatever the tag.
+            verb reading is expected, whatever the tag (French by default, as ``rules``).
 
     >>> fake = lambda text: [(0, "Il", "PRON"), (3, "est", "AUX"), (7, "parti", "VERB")]
     >>> [(r.word, r.expected) for r in pos_detector(tagger=fake)("Il est parti")]
@@ -599,7 +604,8 @@ def _word_places(
 
 def _runs(line: str, asked: str) -> list[int]:
     """Where ``asked``, several words or a number, stands on ``line`` as whole words and
-    whole numbers (case, apostrophes and the width of spaces aside).
+    whole numbers ("450" is not in "11 450"; case, apostrophes and the width of spaces
+    aside).
 
     >>> _runs("Jean  Petit, né en 1802, 11 802 pas", "jean petit"), _runs("1802, 1,802", "802")
     ([0], [])
@@ -607,6 +613,10 @@ def _runs(line: str, asked: str) -> list[int]:
     if not re.search(r"\s|\d", asked) or not re.search(r"\w", asked):
         return []
     body = r"\s+".join(re.escape(part) for part in asked.replace("’", "'").split())
+    if re.match(r"\d{3}(?!\d)", asked):  # not the end of a number in groups of three
+        body = r"(?<!\d\s)" + body
+    if re.search(r"(?<!\d)\d{1,3}$", asked):  # nor the start of one
+        body += r"(?!\s\d{3}(?!\d))"
     whole = rf"(?<![\w-])(?<!\d[.,]){body}(?![\w-])(?![.,]\d)"
     return [
         m.start() for m in re.finditer(whole, line.replace("’", "'"), re.IGNORECASE)

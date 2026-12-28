@@ -103,6 +103,9 @@ VARIANT_SEPARATOR = "~"
 #: Punctuation stripped from the edges of an ASR or text word before it is matched or spoken.
 EDGE_PUNCTUATION = '.,;:!?«»"()…“”'
 
+#: A hyphen as written, and the two Unicode ones an ASR or a typographer may use.
+HYPHENS = "-\u2010\u2011"
+
 #: The CTC blank of the recogniser's vocabulary (wav2vec2 uses its pad token).
 BLANK_SYMBOL = "<pad>"
 
@@ -444,8 +447,8 @@ def checks_from_risks(
     Lexique-derived heteronym list the caller supplies; ``expected`` names the
     reading each word should have, and otherwise the risks' own ``expected`` (what a
     detector such as ``voxy.speechtext.pos_detector`` found) is used. Words with no
-    entry are skipped, and so are words elided onto a clitic (a risk with a ``clitic``,
-    "l'Est"), whose differing reading then leaves the word's open: ``verify_words``
+    entry are skipped, and so are words elided onto a clitic or followed by a pronoun (a
+    risk with a ``clitic``, "l'Est", or ``pronouns``, "Est-ce"), whose differing reading then leaves the word's open: ``verify_words``
     matches spellings, not places (``render_verified``'s default verifier checks
     places). Each word is checked once: ``verify_words`` finds every place
     it is spoken, so a word whose risks name *different* readings gets none here
@@ -454,8 +457,14 @@ def checks_from_risks(
     table = {k.casefold(): v for k, v in readings.items()}
     wanted = {k.casefold(): v for k, v in (expected or {}).items()}
     words, found = {}, {}  # first spelling seen; the risks' expected readings
+    inverted: dict[str, set] = {}  # those of the words before a pronoun
     for risk in risks:
         key = risk.word.casefold()
+        if getattr(risk, "pronouns", ""):
+            # "Lis-tu": not checked here either; its verb must not become the reading of
+            # a plain "lis" whose own is unknown
+            inverted.setdefault(key, set()).add(getattr(risk, "expected", None))
+            continue
         if getattr(risk, "clitic", ""):
             # "l'Est": verify_words matches spellings, not places, so it is not checked,
             # but its reading counts: one that differs from the plain word's ("l'Est"
@@ -471,7 +480,9 @@ def checks_from_risks(
     def reading_of(key):
         if key in wanted:
             return wanted[key]
-        named = found.get(key, ())
+        if not (named := found.get(key, set())):
+            return None
+        named = named | inverted.get(key, set())
         return next(iter(named)) if len(named) == 1 else None
 
     checks = [(word, table[key], reading_of(key)) for key, word in words.items()]
@@ -692,8 +703,8 @@ def spoken_context(
         if not token:
             continue
         last = text.rpartition(" ")[2].casefold()
-        # "-ce" with no space before it goes on from the word before ("Est" | "-ce")
-        hyphenated = word["text"][:1] == "-" and token[1:2].isalpha()
+        # "-ce" goes on from the word before it ("Est" | "-ce")
+        hyphenated = token[0] == "-" and token[1:2].isalpha()
         if hyphenated and not text:
             token = token[1:]
         joined = (
@@ -1232,12 +1243,13 @@ def heteronym_readings(language: str = DFLT_LANGUAGE) -> dict[str, dict[str, str
 
 
 def normal_word(word: str) -> str:
-    """``word`` as compared with ASR words: stripped, edge punctuation off, casefolded.
+    """``word`` as compared with ASR words: stripped, edge punctuation and hyphens off,
+    casefolded.
 
-    >>> normal_word(" Smith’s,")
-    "smith's"
+    >>> normal_word(" Smith’s,"), normal_word("-ce")
+    ("smith's", 'ce')
     """
-    return word.strip().strip(EDGE_PUNCTUATION).replace("’", "'").casefold()
+    return word.strip().strip(EDGE_PUNCTUATION + HYPHENS).replace("’", "'").casefold()
 
 
 def _clitic_key(clitic: str) -> str:
@@ -1250,19 +1262,24 @@ def _hyphen_pieces(tail: str) -> list[str]:
 
 
 def _text_parts(
-    text: str, *, elisions: Collection[str] = (), pronouns: Collection[str] = ()
+    text: str,
+    *,
+    elisions: Collection[str] = (),
+    pronouns: Collection[str] = (),
+    whole: Collection[str] = (),
 ) -> list[tuple[int, str, str, str]]:
     """``(line, word, clitic, pronouns)`` of every word of ``text``, in order (lines
     count from 1).
 
     A word elided onto one of ``elisions`` is two words, as ASR's are once split
     (:func:`split_elisions`): "l'Est" is ``"l'"`` then ``"Est"`` (clitic ``"l'"``). So is
-    one followed by ``pronouns``: "Est-ce" is ``"Est"`` (pronouns ``"-ce"``) then ``"-ce"``.
+    one followed by ``pronouns``: "Est-ce" is ``"Est"`` (pronouns ``"-ce"``) then ``"-ce"``,
+    unless it is in ``whole`` (:func:`voxy.speechtext.split_pronouns`).
     """
     out = []
     for number, line in enumerate(text.split("\n"), 1):
         for word, clitic in elided_words(line, elisions):
-            word, tail = split_pronouns(word, pronouns)
+            word, tail = split_pronouns(word, pronouns, whole=whole)
             if clitic:
                 out.append((number, clitic, "", ""))
             out.append((number, word, clitic, tail))
@@ -1280,15 +1297,16 @@ def split_elisions(
     *,
     elisions: Collection[str] = (),
     pronouns: Collection[str] = (),
+    whole: Collection[str] = (),
 ) -> list[dict]:
-    """Timed words split at each elision of ``elisions`` and before ``pronouns``, as :func:`_text_words` splits
-    the text, so :func:`align_words` can match them.
+    """Timed words split at each elision of ``elisions`` and before ``pronouns``, as
+    :func:`_text_parts` splits the text, so :func:`align_words` can match them.
 
     Whisper's ``" l" | "'est"`` becomes ``" l'" | "est"`` (the apostrophe moved back);
     a word heard whole, ``" l'est"``, becomes ``" l'"`` (empty, at its start) and
     ``"est"`` (its whole span); ``" Est-ce"`` heard whole becomes ``" Est"`` (its whole
-    span) and ``"-ce"`` (empty, at its end). Other apostrophes (an English opening quote) are left
-    alone.
+    span) and ``"-ce"`` (empty, at its end, or where the next word starts if that is
+    earlier). Other apostrophes (an English opening quote) are left alone.
 
     >>> words = [{"text": " à", "start": 0, "end": 1}, {"text": " l", "start": 1, "end": 2},
     ...          {"text": "'est", "start": 2, "end": 3}, {"text": " l'est", "start": 3, "end": 4},
@@ -1297,8 +1315,8 @@ def split_elisions(
     [(' à', 0, 1), (" l'", 1, 2), ('est', 2, 3), (" l'", 3, 3), ('est', 3, 4), (" 'War", 4, 5)]
     """
     out: list[dict] = []
-    for word in words:
-        word = dict(word)
+    words = [dict(word) for word in words]
+    for word, following in zip(words, [*words[1:], {}]):
         text = word["text"].lstrip()
         if (
             out
@@ -1310,10 +1328,12 @@ def split_elisions(
         clitic, rest = split_clitic(word["text"].strip(), elisions)
         if clitic:
             lead = word["text"][: len(word["text"]) - len(word["text"].lstrip())]
-            out.append({**word, "text": lead + clitic, "end": word["start"]})
+            out.append({**word, "text": lead + clitic, "end": word.get("start")})
             word["text"] = rest
         core = word["text"].rstrip().rstrip(EDGE_PUNCTUATION)
-        rest, tail = split_pronouns(core, pronouns)
+        plain = re.sub(f"[{HYPHENS}]", "-", core)
+        rest, tail = split_pronouns(plain.lstrip(), pronouns, whole=whole)
+        rest = plain[: len(plain) - len(tail)]
         if not normal_word(rest):
             rest, tail = core, ""
         if tail:
@@ -1323,7 +1343,14 @@ def split_elisions(
         if tail:
             pieces = _hyphen_pieces(tail)
             pieces[-1] += after
-            out += [{**word, "text": p, "start": word["end"]} for p in pieces]
+            at = word.get("end")
+            if (
+                _timed(word)
+                and _timed(following)
+                and following["start"] > word["start"]
+            ):
+                at = min(at, following["start"])  # words may overlap a little
+            out += [{**word, "text": p, "start": at, "end": at} for p in pieces]
     return out
 
 
@@ -1339,6 +1366,7 @@ def align_words(
     *,
     elisions: Collection[str] = (),
     pronouns: Collection[str] = (),
+    whole: Collection[str] = (),
 ) -> dict[int, int]:
     """``{index of a word of text: index of the ASR word heard for it}``.
 
@@ -1348,7 +1376,7 @@ def align_words(
     ASR missed, merged or added elsewhere does not shift the others; a text word with no
     exact counterpart is left out, and so is a heard word that is only punctuation. A
     word elided onto one of ``elisions`` counts as two, and so does one followed by
-    ``pronouns`` (:func:`_text_parts`). Heard
+    ``pronouns`` that is not in ``whole`` (:func:`_text_parts`). Heard
     words are timed (``start``, ``end``); they are put in time order here, and an untimed one is ignored.
 
     >>> heard = [{"text": " Il", "start": 0.0, "end": 0.2}, {"text": " et", "start": 0.2, "end": 0.4},
@@ -1358,7 +1386,8 @@ def align_words(
     """
     from mixing.transcript import align_words as align
 
-    said = [w for _, w, _ in _text_words(text, elisions=elisions, pronouns=pronouns)]
+    splits = dict(elisions=elisions, pronouns=pronouns, whole=whole)
+    said = [w for _, w, _ in _text_words(text, **splits)]
     # a ``words_of=`` seam may give words a few ms out of order, or untimed: the aligner
     # wants them in time order, so order the timed ones and map the indices back
     order = sorted(
@@ -1373,14 +1402,12 @@ def align_words(
 def _risk_places(
     text: str,
     risks: Sequence,
-    *,
-    elisions: Collection[str] = (),
-    pronouns: Collection[str] = (),
+    **splits,
 ) -> list[int | None]:
     """The index in ``_text_words(text)`` of each risk (by line, clitic, pronouns and
     order on the line: the "est" of "c'est" or "est-ce" is not the risk "est")."""
     taken: set[int] = set()
-    tokens = _text_parts(text, elisions=elisions, pronouns=pronouns)
+    tokens = _text_parts(text, **splits)
     places = []
     for risk in risks:
         _, _, clitic, tail = _place_key(risk)
@@ -1489,8 +1516,7 @@ def _checked_mapping(
     bad = []
     for key, want in expected.items():
         word = split_clitic(key, clitics)[1]
-        if word.casefold() not in table:
-            word = split_pronouns(word, pronouns)[0]
+        word = split_pronouns(word, pronouns, whole=table)[0]
         have = _reading_names(table, word)
         if not have:
             bad.append(f"{key!r}: {word!r} is not a word of the readings table")
@@ -1604,25 +1630,29 @@ GAP_ANCHORS = 2
 GAP_MARGIN_S = 0.15
 
 
-def _gap_located(
-    text, audio, align_missing, *, asr_words, heard_at, elisions, pronouns=()
-):
+def _gap_located(text, audio, align_missing, *, asr_words, heard_at, **splits):
     """A function ``(place) -> (timed words, index) | None`` for a text word ASR did not
     place: the text between the nearest words ASR did place on either side (those
     included, as context) is force-aligned in the audio between them, once per gap.
     None when ``align_missing`` is None, the alignment fails (e.g. a gap longer than
     the aligner takes), or it leaves the word untimed."""
-    tokens = [
-        word for _, word, _ in _text_words(text, elisions=elisions, pronouns=pronouns)
-    ]
+    tokens = [word for _, word, _ in _text_words(text, **splits)]
     placed = sorted(k for k, v in heard_at.items() if v is not None and k is not None)
+    # a pronoun cut from its word has no audio of its own: it goes with that word
+    empty_tail = {
+        k
+        for k in placed
+        if tokens[k][0] in HYPHENS
+        and asr_words[heard_at[k]]["start"] == asr_words[heard_at[k]]["end"]
+    }
+    anchors = [k for k in placed if k not in empty_tail]
     cache: dict = {}
 
     def gap(place):
         # two placed words each side (a clitic placed by ASR has no length, and a
         # tight stretch makes the aligner squeeze), plus a margin of audio
-        before = [k for k in placed if k < place][-GAP_ANCHORS:]
-        after = [k for k in placed if k > place][:GAP_ANCHORS]
+        before = [k for k in anchors if k < place][-GAP_ANCHORS:]
+        after = [k for k in anchors if k > place][:GAP_ANCHORS]
         lo = before[0] if before else 0
         hi = after[-1] if after else len(tokens) - 1
         start = (
@@ -1631,6 +1661,8 @@ def _gap_located(
             else None
         )
         end = asr_words[heard_at[hi]]["end"] + GAP_MARGIN_S if after else None
+        while hi + 1 in empty_tail:  # the last word's audio holds its pronouns
+            hi += 1
         return lo, hi, start, end
 
     def located(place):
@@ -1773,7 +1805,7 @@ def audit(
     wants = _expected_readings(  # before any ASR or scoring
         risks, expected=expected, proposed=proposed, table=table
     )
-    splits = dict(elisions=elisions, pronouns=pronouns)
+    splits = dict(elisions=elisions, pronouns=pronouns, whole=table)
     words = split_elisions(words_of(str(audio)), **splits)
     heard_at = align_words(text, words, **splits)
 
